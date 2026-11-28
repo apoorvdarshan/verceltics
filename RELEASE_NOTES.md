@@ -12,6 +12,10 @@ What's New upload for it fails. Each tag may have only one section.
 
 Verceltics now supports landscape on iPhone, including the inner display on iPhone Duo.
 
+## android-v1.0.4
+
+The LinkedIn link in About now opens the Verceltics company page.
+
 ## android-v1.0.3
 
 This update refreshes the Android app’s underlying libraries. Your existing workspace and provider connections carry over.
