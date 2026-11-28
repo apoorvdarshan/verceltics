@@ -359,7 +359,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Our [Code 
 - Email: [ad13dtu@gmail.com](mailto:ad13dtu@gmail.com)
 - X: [@apoorvdarshan](https://x.com/apoorvdarshan)
 - Instagram: [@apoorvxi](https://www.instagram.com/apoorvxi/)
-- LinkedIn: [Verceltics](https://www.linkedin.com/showcase/verceltics)
+- LinkedIn: [Verceltics](https://www.linkedin.com/company/verceltics)
 - Discord: [Verceltics community](https://discord.gg/qv5nsTmkxA)
 - Support: [ko-fi.com/apoorvdarshan](https://ko-fi.com/apoorvdarshan)
 - Issues: [github.com/apoorvdarshan/verceltics/issues](https://github.com/apoorvdarshan/verceltics/issues)
