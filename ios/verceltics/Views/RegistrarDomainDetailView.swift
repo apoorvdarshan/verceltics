@@ -3,6 +3,7 @@ import SwiftUI
 struct RegistrarDomainDetailView: View {
     let account: RegistrarAccount
     let domain: RegistrarDomain
+    var isSample = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var provider: RegistrarProvider { account.provider }
@@ -17,28 +18,7 @@ struct RegistrarDomainDetailView: View {
                         properties
                         nameservers
                     }
-                    NavigationLink {
-                        ProviderFullAPICatalogView(account: account)
-                    } label: {
-                        HStack(spacing: 12) {
-                            AppIconTile(icon: "terminal.fill", tint: provider.accentColor, size: 38)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Complete registrar API")
-                                    .font(.subheadline.weight(.semibold))
-                                Text("Search every indexed read and write operation, then inspect the full raw response")
-                                    .font(.caption)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                    .lineLimit(2)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundStyle(AppTheme.textTertiary)
-                        }
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .padding(16)
-                        .appSurface()
-                    }
-                    .buttonStyle(PressScaleButtonStyle())
+                    if !isSample { liveCatalogLink }
                 }
                 .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
                 .padding(.vertical, 16)
@@ -48,6 +28,31 @@ struct RegistrarDomainDetailView: View {
         }
         .navigationTitle(domain.name)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var liveCatalogLink: some View {
+        NavigationLink {
+            ProviderFullAPICatalogView(account: account)
+        } label: {
+            HStack(spacing: 12) {
+                AppIconTile(icon: "terminal.fill", tint: provider.accentColor, size: 38)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Complete registrar API")
+                        .font(.subheadline.weight(.semibold))
+                    Text("Search every indexed read and write operation, then inspect the full raw response")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(2)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(AppTheme.textTertiary)
+            }
+            .foregroundStyle(AppTheme.textPrimary)
+            .padding(16)
+            .appSurface()
+        }
+        .buttonStyle(PressScaleButtonStyle())
     }
 
     private var detailColumns: [GridItem] {
@@ -92,10 +97,10 @@ struct RegistrarDomainDetailView: View {
             }
 
             HStack(spacing: 10) {
-                if let url = URL(string: "https://\(domain.name)") {
+                if !isSample, let url = URL(string: "https://\(domain.name)") {
                     Button { UIApplication.shared.open(url) } label: { action("Open domain", icon: "arrow.up.right") }
                 }
-                if let url = provider.dashboardURL {
+                if !isSample, let url = provider.dashboardURL {
                     Button { UIApplication.shared.open(url) } label: { action("Registrar", icon: "safari.fill") }
                 }
             }

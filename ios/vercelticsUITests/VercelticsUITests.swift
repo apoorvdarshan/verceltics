@@ -43,6 +43,37 @@ final class VercelticsUITests: XCTestCase {
     }
 
     @MainActor
+    func testExploreAndExitSampleWorkspace() {
+        let app = launch()
+        let open = app.buttons["sample.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: launchTimeout))
+        open.tap()
+        app.buttons["Project analytics"].tap()
+        XCTAssertTrue(app.buttons["Refresh analytics"].waitForExistence(timeout: stepTimeout))
+        app.buttons["Refresh analytics"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Production deployment"].tap()
+        XCTAssertTrue(app.staticTexts["Build Events"].waitForExistence(timeout: stepTimeout))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["DNS records"].tap()
+        app.buttons["Edit sample A record"].tap()
+        app.buttons["192.0.2.24"].tap()
+        app.buttons["Save sample change"].tap()
+        XCTAssertFalse(app.buttons["Save sample change"].exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Site performance report"].tap()
+        app.buttons["Refresh report"].tap()
+        app.buttons["sample.exit"].tap()
+        XCTAssertTrue(app.buttons["firstConnection.continue"].waitForExistence(timeout: stepTimeout))
+        app.buttons["firstConnection.continue"].tap()
+        open.tap()
+        app.buttons["DNS records"].tap()
+        XCTAssertTrue(app.staticTexts["192.0.2.12"].exists)
+        app.buttons["sample.exit"].tap()
+        XCTAssertTrue(app.buttons["connect.hosting.vercel"].exists)
+    }
+
+    @MainActor
     func testWelcomeScreensStayDismissedAfterRelaunch() {
         let app = launch(Argument.developerWelcome)
         XCTAssertTrue(app.buttons["developerWelcome.close"].waitForExistence(timeout: launchTimeout))

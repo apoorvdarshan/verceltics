@@ -33,6 +33,15 @@ final class DeploymentDetailViewModel {
         isLoadingEvents = false
     }
 
+    func showSampleEvents(for deployment: RecentDeployment) {
+        let started = deployment.createdAt ?? 0
+        events = ["Cloned main", "Built 18 static pages", "Production deployment ready"].enumerated().map { index, text in
+            DeploymentEvent(type: "stdout", created: started + index * 12, payload: ["text": .string(text)])
+        }
+        hasLoadedEvents = true
+        isLoadingEvents = false
+    }
+
     func load(
         token: String,
         deployment: RecentDeployment,
@@ -94,7 +103,10 @@ struct DeploymentDetailView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var vm: DeploymentDetailViewModel
 
-    init(project: Project, deployment: RecentDeployment, initialToken: String? = nil) {
+    private let isSample: Bool
+
+    init(project: Project, deployment: RecentDeployment, initialToken: String? = nil, isSample: Bool = false) {
+        self.isSample = isSample
         self.project = project
         self.deployment = deployment
         _vm = State(initialValue: DeploymentDetailViewModel(
@@ -296,6 +308,10 @@ struct DeploymentDetailView: View {
     }
 
     private func loadEvents(forceRefresh: Bool = false) async {
+        if isSample {
+            vm.showSampleEvents(for: deployment)
+            return
+        }
         guard let token = authManager.token else { return }
         await vm.load(
             token: token,

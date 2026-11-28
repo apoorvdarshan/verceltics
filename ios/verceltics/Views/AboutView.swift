@@ -68,7 +68,10 @@ struct AboutView: View {
     }
 
     private var appSection: some View {
-        SectionCard(title: "App") { updateCheckRow }
+        SectionCard(title: "App") {
+            updateCheckRow
+            SampleWorkspaceButton().padding()
+        }
     }
 
     private var appearanceSection: some View {
