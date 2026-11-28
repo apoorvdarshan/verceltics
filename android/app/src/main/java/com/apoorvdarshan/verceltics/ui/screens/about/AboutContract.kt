@@ -85,7 +85,7 @@ val AboutUpdateState.showsUpdateBadge: Boolean
 enum class AboutDestination(val uri: String) {
     WEBSITE("https://verceltics.com"),
     SOURCE_CODE("https://github.com/apoorvdarshan/verceltics"),
-    LINKED_IN("https://www.linkedin.com/showcase/verceltics"),
+    LINKED_IN("https://www.linkedin.com/company/verceltics"),
     X_PROFILE("https://x.com/apoorvdarshan"),
     INSTAGRAM_PROFILE("https://www.instagram.com/apoorvxi/"),
     DISCORD("https://discord.gg/qv5nsTmkxA"),

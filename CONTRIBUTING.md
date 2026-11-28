@@ -195,7 +195,7 @@ follow the private reporting process in [SECURITY.md](SECURITY.md) instead.
 - **Discord**: [Verceltics community](https://discord.gg/qv5nsTmkxA)
 - **X**: [@apoorvdarshan](https://x.com/apoorvdarshan)
 - **Instagram**: [@apoorvxi](https://www.instagram.com/apoorvxi/)
-- **LinkedIn**: [Verceltics](https://www.linkedin.com/showcase/verceltics)
+- **LinkedIn**: [Verceltics](https://www.linkedin.com/company/verceltics)
 - **Support**: [ko-fi.com/apoorvdarshan](https://ko-fi.com/apoorvdarshan)
 
 ## License
