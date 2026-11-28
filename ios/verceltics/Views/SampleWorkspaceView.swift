@@ -76,6 +76,10 @@ private struct SampleDNSRecords: View {
         List {
             Section("juniper.example") {
                 LabeledContent("A · @", value: address)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("A record")
+                    .accessibilityValue(address)
+                    .accessibilityIdentifier("sample.address")
                 LabeledContent("CNAME · www", value: "juniper.example")
                 Button("Edit sample A record") { draft = address; editing = true }
             }

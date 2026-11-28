@@ -59,16 +59,21 @@ final class VercelticsUITests: XCTestCase {
         app.buttons["Edit sample A record"].tap()
         app.buttons["192.0.2.24"].tap()
         app.buttons["Save sample change"].tap()
-        XCTAssertFalse(app.buttons["Save sample change"].exists)
+        let record = app.descendants(matching: .any)["sample.address"].firstMatch
+        XCTAssertEqual(record.value as? String, "192.0.2.24")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Site performance report"].tap()
         app.buttons["Refresh report"].tap()
         app.buttons["sample.exit"].tap()
         XCTAssertTrue(app.buttons["firstConnection.continue"].waitForExistence(timeout: stepTimeout))
         app.buttons["firstConnection.continue"].tap()
+        // Re-enter from the stable provider picker after the welcome transition.
+        relaunchKeepingData(app)
+        XCTAssertTrue(app.buttons["connect.hosting.vercel"].waitForExistence(timeout: launchTimeout))
         open.tap()
+        XCTAssertTrue(app.buttons["DNS records"].waitForExistence(timeout: stepTimeout))
         app.buttons["DNS records"].tap()
-        XCTAssertTrue(app.staticTexts["192.0.2.12"].exists)
+        XCTAssertEqual(record.value as? String, "192.0.2.12")
         app.buttons["sample.exit"].tap()
         XCTAssertTrue(app.buttons["connect.hosting.vercel"].exists)
     }
