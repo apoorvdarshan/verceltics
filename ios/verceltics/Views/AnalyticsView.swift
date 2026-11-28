@@ -385,7 +385,10 @@ struct AnalyticsView: View {
     @State private var refreshSpin: Double = 0
     @State private var loadTask: Task<Void, Never>?
 
-    init(project: Project, initialToken: String? = nil) {
+    private let isSample: Bool
+
+    init(project: Project, initialToken: String? = nil, isSample: Bool = false) {
+        self.isSample = isSample
         self.project = project
         _vm = State(wrappedValue: AnalyticsViewModel(project: project, token: initialToken))
     }
@@ -895,7 +898,7 @@ struct AnalyticsView: View {
             DeploymentDetailView(
                 project: project,
                 deployment: deployment,
-                initialToken: authManager.token
+                initialToken: isSample ? nil : authManager.token, isSample: isSample
             )
         } label: {
             deploymentRowContent(deployment)
@@ -1095,6 +1098,16 @@ struct AnalyticsView: View {
     }
 
     private func loadData(forceRefresh: Bool = false) async {
+        if isSample {
+            vm.data = SampleProject.traffic(range: vm.selectedRange, environment: vm.selectedEnvironment)
+            vm.recentDeployments = [SampleProject.deployment]
+            vm.hasLongAnalyticsHistory = true
+            vm.displayedRange = vm.selectedRange
+            vm.displayedEnvironment = vm.selectedEnvironment
+            vm.isLoading = false
+            lastUpdated = .now
+            return
+        }
         guard let token = authManager.token else { return }
         let accountId = authManager.activeAccountId
         let result = await vm.load(

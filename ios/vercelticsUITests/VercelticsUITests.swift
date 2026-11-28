@@ -43,6 +43,42 @@ final class VercelticsUITests: XCTestCase {
     }
 
     @MainActor
+    func testExploreAndExitSampleWorkspace() {
+        let app = launch()
+        let open = app.buttons["sample.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: launchTimeout))
+        open.tap()
+        app.buttons["Project analytics"].tap()
+        XCTAssertTrue(app.buttons["Refresh analytics"].waitForExistence(timeout: stepTimeout))
+        app.buttons["Refresh analytics"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Production deployment"].tap()
+        XCTAssertTrue(app.staticTexts["Build Events"].waitForExistence(timeout: stepTimeout))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["DNS records"].tap()
+        app.buttons["Edit sample A record"].tap()
+        app.buttons["192.0.2.24"].tap()
+        app.buttons["Save sample change"].tap()
+        let record = app.descendants(matching: .any)["sample.address"].firstMatch
+        XCTAssertEqual(record.value as? String, "192.0.2.24")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Site performance report"].tap()
+        app.buttons["Refresh report"].tap()
+        app.buttons["sample.exit"].tap()
+        XCTAssertTrue(app.buttons["firstConnection.continue"].waitForExistence(timeout: stepTimeout))
+        app.buttons["firstConnection.continue"].tap()
+        // Re-enter from the stable provider picker after the welcome transition.
+        relaunchKeepingData(app)
+        XCTAssertTrue(app.buttons["connect.hosting.vercel"].waitForExistence(timeout: launchTimeout))
+        open.tap()
+        XCTAssertTrue(app.buttons["DNS records"].waitForExistence(timeout: stepTimeout))
+        app.buttons["DNS records"].tap()
+        XCTAssertEqual(record.value as? String, "192.0.2.12")
+        app.buttons["sample.exit"].tap()
+        XCTAssertTrue(app.buttons["connect.hosting.vercel"].exists)
+    }
+
+    @MainActor
     func testWelcomeScreensStayDismissedAfterRelaunch() {
         let app = launch(Argument.developerWelcome)
         XCTAssertTrue(app.buttons["developerWelcome.close"].waitForExistence(timeout: launchTimeout))

@@ -171,6 +171,7 @@ struct FirstConnectionWelcomeView: View {
     private var welcomeActionBar: some View {
         VStack(spacing: 7) {
             continueButton
+            SampleWorkspaceButton()
             if !dynamicTypeSize.isAccessibilitySize {
                 Text("No Verceltics account required.")
                     .font(.caption)

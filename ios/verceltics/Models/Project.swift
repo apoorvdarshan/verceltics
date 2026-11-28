@@ -241,6 +241,12 @@ nonisolated struct DeploymentEvent: Identifiable, Decodable, Equatable {
     let created: Int
     let payload: [String: VercelJSONValue]
 
+    init(type: String, created: Int, payload: [String: VercelJSONValue]) {
+        self.type = type
+        self.created = created
+        self.payload = payload
+    }
+
     enum CodingKeys: String, CodingKey {
         case type
         case created

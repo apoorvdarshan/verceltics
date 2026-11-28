@@ -124,6 +124,7 @@ struct LoginView: View {
     private var welcomeView: some View {
         ScrollView {
             VStack(spacing: 0) {
+                SampleWorkspaceButton().padding(.top, 12)
                 categorySelector
                     .padding(.horizontal, 20)
                     .padding(.top, 18)
