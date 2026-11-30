@@ -1,5 +1,73 @@
 [
   {
+    "slug": "verify-web-release-from-phone",
+    "title": "How to verify a web release from your phone",
+    "description": "Check the production deployment, confirm the public hostname, and leave a release handoff your team can verify.",
+    "category": "Mobile workflows",
+    "published": "2026-11-30",
+    "updated": "2026-11-30",
+    "sections": [
+      {
+        "heading": "Write down what should be live",
+        "paragraphs": [
+          "Start with three details from the release you are checking: the production hostname, the expected commit or deployment ID, and one public path that should work after the change. For a docs update, use the exact page. For a redirect, keep both the source and expected destination. These are the checks you will hand off.",
+          "The 20-second video shows Verceltics across hosting, domains and site services. It uses sample data. To inspect your own release, open the appropriate connected account and refresh the resource before recording what you see."
+        ],
+        "video": {
+          "youtubeId": "96HgPaISm7E",
+          "title": "Verceltics in 20 seconds"
+        }
+      },
+      {
+        "heading": "Match the production deployment to the release",
+        "paragraphs": [
+          "In Verceltics, open Hosting, choose the correct Vercel team and project, then open the deployment for the expected release. Compare the environment, timestamp and visible identifier with the release details. If the newest attempt failed, identify the deployment serving production through Vercel’s project overview before deciding whether customers received the change.",
+          "When a build fails, open its available build events and record the first actionable error. For a 500 response after a successful deployment, note the affected path and time and inspect the provider’s runtime logs for the production deployment."
+        ]
+      },
+      {
+        "heading": "Check DNS only where it affects the release",
+        "paragraphs": [
+          "Open the exact HTTPS URL from your release notes in a normal browser. Check that it reaches the expected hostname and serves the changed page. If a release moved or added a hostname, confirm where its DNS is delegated. For a Cloudflare-managed zone, open that zone in Hosting and find the record for the full hostname. Note the record type and proxy state alongside the configured target.",
+          "If the configured record and public result differ, compare an authoritative DNS answer with a recursive resolver answer. Check the hostname, query type and TTL. A proxied Cloudflare record can return Cloudflare addresses publicly. Use the record’s proxy state when interpreting that result. A DNS lookup is a separate check from loading the page over HTTPS."
+        ]
+      },
+      {
+        "heading": "Leave a handoff someone else can repeat",
+        "items": [
+          "Release identity: note the project, environment, expected commit or deployment ID, and the version you found serving production.",
+          "Public check: record the HTTPS URL, final destination if it redirects, the visible result, and the time of the check.",
+          "DNS check for a routing change: note the authoritative provider and record type, along with the public observation. Keep internal targets and credentials out of public reports.",
+          "Remaining checks: name the paths that still need testing, such as a signed-in flow or a region-specific URL."
+        ]
+      }
+    ],
+    "related": [
+      "/guides/vercel-deployment-build-events",
+      "/guides/cloudflare-dns-record-review",
+      "/guides/try-verceltics-with-sample-data",
+      "/blog/deployment-success-is-not-website-health"
+    ],
+    "sources": [
+      {
+        "label": "Vercel deployments",
+        "url": "https://vercel.com/docs/deployments"
+      },
+      {
+        "label": "Vercel runtime logs",
+        "url": "https://vercel.com/docs/logs/runtime"
+      },
+      {
+        "label": "Cloudflare DNS troubleshooting",
+        "url": "https://developers.cloudflare.com/dns/troubleshooting/dns-issues/"
+      },
+      {
+        "label": "Cloudflare DNS proxy status",
+        "url": "https://developers.cloudflare.com/dns/proxy-status/"
+      }
+    ]
+  },
+  {
     "slug": "verceltics-android-public-release",
     "title": "Verceltics is publicly available on Google Play",
     "description": "Android 1.0.1 brings the native hosting, domain and site-service workspace from closed testing to the public Play listing.",

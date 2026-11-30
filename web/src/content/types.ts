@@ -23,7 +23,13 @@ export type ProviderDetail = {
   tasks: Task[];
 };
 
-export type ArticleSection = { heading: string; paragraphs?: string[]; items?: string[] };
+export type ArticleVideo = { youtubeId: string; title: string };
+export type ArticleSection = {
+  heading: string;
+  paragraphs?: string[];
+  items?: string[];
+  video?: ArticleVideo;
+};
 export type Article = {
   slug: string;
   title: string;
