@@ -3309,6 +3309,16 @@ main[id] {
 .reading-body ol, .reading-body ul { padding-left: 24px; margin-block: 18px; }
 .reading-body li + li { margin-top: 14px; }
 .reading-body a { color: var(--blue); text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.reading-video { display: grid; justify-items: start; gap: 12px; margin-block: 24px; }
+.reading-video .primary-control { min-height: 44px; padding: 8px 16px; }
+.reading-video iframe {
+  width: min(100%, 360px);
+  aspect-ratio: 9 / 16;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--ink);
+}
+
 .reading-references { border-top: 1px solid var(--rule); padding-top: 28px; font-size: .93rem; }
 .reading-next { margin-top: 60px; padding: 28px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
 .reading-next h2 { margin-bottom: 18px; font-size: 1.3rem; }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArticleVideoPlayer } from "@/components/content/article-video-player";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { StoreButtons } from "@/components/store-buttons";
@@ -42,6 +43,7 @@ export function ArticleShell({ article, collection }: { article: Article; collec
           {article.sections.map((section, index) => <section id={`section-${index + 1}`} key={section.heading}>
             <h2>{section.heading}</h2>
             {section.paragraphs?.map(text => <p key={text}>{text}</p>)}
+            {section.video ? <ArticleVideoPlayer video={section.video} /> : null}
             {section.items ? <ol>{section.items.map(text => <li key={text}>{text}</li>)}</ol> : null}
           </section>)}
           <section className="reading-references"><h2>References</h2><p>Product instructions reflect the supported app flows. Provider access and available operations depend on your permissions, account plan and app version.</p><ul>{article.sources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a></li>)}</ul></section>
