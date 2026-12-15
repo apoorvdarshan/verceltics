@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ArrowUpRight } from "@/components/arrow-up-right";
+import { VisitCount } from "@/components/visit-count";
 import { DISCORD, GITHUB_BUG_REPORT, GITHUB_FEATURE_REQUEST, GOOGLE_PLAY_URL, INSTAGRAM, LINKEDIN } from "@/lib/product";
 
 const APP_STORE = "https://apps.apple.com/us/app/verceltics/id6761645656";
@@ -107,7 +108,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="footer-bottom">
-        <span>© 2026 Verceltics</span>
+        <span>© 2026 Verceltics<VisitCount /></span>
         <nav aria-label="Legal links">
           <Link href="/privacy">Privacy</Link>
           <i aria-hidden="true">·</i>
