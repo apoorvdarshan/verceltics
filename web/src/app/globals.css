@@ -2191,6 +2191,7 @@ main[id] {
 }
 
 .footer-brand p,
+.footer-brand-rack > p,
 .footer-readout p {
   max-width: 270px;
   margin-top: 7px;
@@ -2198,6 +2199,10 @@ main[id] {
   font-size: 0.75rem;
   line-height: 1.5;
 }
+
+.footer-brand-rack > p { margin-top: 16px; }
+.footer-brand-rack > p a { text-decoration: underline; text-underline-offset: 3px; }
+.footer-brand-rack > p a:hover { color: var(--live); }
 
 .footer-local-links {
   display: flex;
