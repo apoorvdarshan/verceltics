@@ -10,7 +10,7 @@ const basePages = [
   { path: "/android", updated: "2026-11-27" },
   { path: "/vercel-analytics-ios", updated: "2026-11-27" },
   { path: "/integrations", updated: "2026-11-05" },
-  { path: "/privacy", updated: "2026-11-05" },
+  { path: "/privacy", updated: "2026-12-15" },
   { path: "/terms", updated: "2026-11-05" },
   { path: "/guides", updated: "2026-11-05" },
   { path: "/blog", updated: "2026-11-05" },

@@ -2416,6 +2416,12 @@ main[id] {
 
 .footer-bottom nav a:hover { color: var(--ink); }
 .footer-bottom nav i { font-style: normal; }
+.footer-visits { white-space: nowrap; animation: footer-visits-in 400ms ease both; }
+.footer-visits i { margin-inline: 9px; font-style: normal; }
+
+@keyframes footer-visits-in {
+  from { opacity: 0; }
+}
 
 /* Legal pages */
 .legal-page {
