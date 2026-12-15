@@ -112,7 +112,8 @@ export default function Privacy() {
 
       <section id="website">
         <h2>Website delivery</h2>
-        <p>The Verceltics website is deployed through Cloudflare Workers Static Assets. The site does not include client-side analytics, advertising pixels, account sign-in, or forms that collect provider credentials. Cloudflare may process standard connection, security, and delivery logs under its own policies to serve and protect the website. The visitor count in the footer comes from a counter at visits.apoorvdarshan.com that sets no cookies: your browser keeps only the date of its last counted visit in local storage, and the counter keeps a running total for the site plus a salted hash of your IP address and browser, used only to avoid counting the same visitor twice within six hours.</p>
+        <p>The Verceltics website is deployed through Cloudflare Workers Static Assets. The site does not include advertising pixels, account sign-in, or forms that collect provider credentials. Cloudflare may process standard connection, security, and delivery logs under its own policies to serve and protect the website.</p>
+        <p>This website uses <a href="https://www.cloudflare.com/web-analytics/" rel="noreferrer" target="_blank">Cloudflare Web Analytics</a> to see how many people visit and which pages they view. Cloudflare Web Analytics sets no cookies, stores nothing on your device, and does not follow you to other sites. We only see totals, such as page views, referring sites, countries, browser and device types, and page load times. The visitor count in the footer comes from a counter at visits.apoorvdarshan.com that sets no cookies: your browser keeps only the date of its last counted visit in local storage, and the counter keeps a running total for the site plus a salted hash of your IP address and browser, used only to avoid counting the same visitor twice within six hours.</p>
       </section>
 
       <section id="feedback">
