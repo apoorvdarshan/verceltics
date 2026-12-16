@@ -2,8 +2,6 @@
 
 Verceltics includes a SwiftUI iOS app, a Kotlin and Jetpack Compose Android app,
 a Next.js website, and a Cloudflare Worker that also runs Vercie on Discord.
-Community participation follows our [Code of Conduct](CODE_OF_CONDUCT.md).
-
 ## Getting Started
 
 1. Fork the repo

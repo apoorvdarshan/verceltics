@@ -18,9 +18,7 @@ today):
 **Nothing reaches a store unless its switch is on**, and merging never releases:
 only a tag push does. The two tag prefixes never start each other's pipeline. The
 callers are rendered by store-release (`run.py callers render`); Store checks fails
-when one is edited by hand or pins anything but a store-release release. Dependabot
-moves all three pins to a new store-release release in one PR of its own, seven days
-after it is published.
+when one is edited by hand or pins anything but a store-release release. Update all caller pins together when adopting a new release.
 
 How the pipeline behaves is documented in store-release (v0.3.0):
 [switches](https://github.com/apoorvdarshan/store-release/blob/v0.3.0/docs/switches.md),

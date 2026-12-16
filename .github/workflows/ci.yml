@@ -5,12 +5,6 @@ name: CI
 # and instrumentation tests on an emulator). iOS tests run in ios-tests.yml; the
 # store data is checked by store-checks.yml (apoorvdarshan/store-release).
 on:
-  # PR branches are checked by pull_request; push covers main only, so a PR's
-  # checks do not run twice.
-  pull_request:
-  push:
-    branches:
-      - main
   workflow_dispatch:
   # android-release.yml runs these checks before a tagged release.
   workflow_call:
@@ -21,62 +15,15 @@ on:
           (catalog tests, Android unit tests, lint, builds and emulator tests) but
           not the website/Worker job: a website dependency advisory never blocks
           the release, and store-release checks the store assets the release
-          uploads. Pull requests and main always run everything.
+          uploads. Manual runs include the website and Worker.
         type: boolean
         default: false
 
 permissions:
   contents: read
 
-# A newer push to a pull request supersedes its older run. Pushes to main,
-# manual runs, and release callers each keep their own run.
-concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  # Pull requests run only the jobs their files can affect (a skipped job is not
-  # a failure). Pushes to main, manual runs, and release callers run everything
-  # (android-release.yml leaves out the web job; see the input above).
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      catalog: ${{ steps.filter.outputs.catalog }}
-      web: ${{ steps.filter.outputs.web }}
-      android: ${{ steps.filter.outputs.android }}
-    steps:
-      # Trees only (no file contents): enough for git diff --name-only.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
-        with:
-          fetch-depth: 2
-          filter: blob:none
-          sparse-checkout: .github
-          persist-credentials: false
-      - id: filter
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          all() { for job in catalog web android; do echo "$job=true" >> "$GITHUB_OUTPUT"; done; }
-          [ "$EVENT" = "pull_request" ] || { all; exit 0; }
-          # pull_request checks out the PR merged into its base, so parent 1 is the base.
-          # --no-renames: a moved file counts for both its old and new folder.
-          files=$(git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD) || { all; exit 0; }
-          printf '%s\n' "$files"
-          match() { printf '%s\n' "$files" | grep -qE "$1" && echo true || echo false; }
-          {
-            # The catalog tests read the iOS catalogs, privacy manifest, and account code.
-            echo "catalog=$(match '^"?(tests/|scripts/|ios/verceltics/|\.github/workflows/ci\.yml)')"
-            echo "web=$(match '^"?(web/|\.github/workflows/ci\.yml)')"
-            # Android unit tests compare the bundled API catalogs with the iOS copies.
-            echo "android=$(match '^"?(android/|ios/verceltics/Resources/|scripts/ci/wait_for_emulator_idle\.sh|\.github/workflows/ci\.yml)')"
-          } >> "$GITHUB_OUTPUT"
-
   catalog:
-    needs: changes
-    # Runs if the filter failed, so a broken filter can never skip the check.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.catalog == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -109,9 +56,8 @@ jobs:
           fi
 
   web:
-    needs: changes
     # Never part of an Android release gate: the website and Worker are not in the app.
-    if: ${{ !cancelled() && !inputs.android-release && (needs.changes.result != 'success' || needs.changes.outputs.web == 'true') }}
+    if: ${{ !inputs.android-release }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -149,8 +95,6 @@ jobs:
         run: npm run build
 
   android:
-    needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -202,8 +146,6 @@ jobs:
           retention-days: 7
 
   android-instrumentation:
-    needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.android == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Every test still runs exactly once: AndroidJUnitRunner splits the ~310 tests across
@@ -337,7 +279,7 @@ jobs:
           script: bash scripts/ci/wait_for_emulator_idle.sh --compile
 
       # Cached right after it is made, before any app is installed or any test runs.
-      # Only main saves it: pull requests and release runs reuse main's snapshot and
+      # Only main saves it: other branches and release runs reuse main's snapshot and
       # never write a second 4 GB copy.
       - name: Cache the clean emulator snapshot (main only)
         if: steps.avd-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'

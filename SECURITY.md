@@ -150,32 +150,12 @@ provider so the relevant implementation can be examined.
 
 See [Discord setup and data handling](services/discord-bot/README.md) and the
 published [privacy policy](https://verceltics.com/privacy#discord) for operational
-details. Conduct concerns follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-## Solo-maintainer workflow
-
-Verceltics is maintained by Apoorv Darshan as its sole developer. The maintainer
-may push directly to `main`; another person's approval, code-owner approval,
-and a pull request are not required for maintainer changes. `CODEOWNERS` records
-ownership and does not create a review requirement.
-
-The `Protect main` ruleset blocks branch deletion and force pushes. CI runs
-tests, dependency auditing, fuzz tests, and CodeQL on pushes to `main`; Scorecard
-continues to run all of its checks.
-
-Scorecard's `Code-Review` and `Branch-Protection` recommendations for independent
-reviews and mandatory pre-merge gates are accepted governance exceptions for
-this solo workflow. Their alerts are dismissed with this rationale rather than
-treated as vulnerabilities repaired in application code. Revisit these
-exceptions if the project gains additional maintainers. They do not exempt
-dependency vulnerabilities or findings in application code from remediation.
+details.
 
 ## Build dependency integrity
 
 The checked-in `android/gradle/wrapper/gradle-wrapper.jar` is the standard Gradle
-bootstrap required by both `gradlew` and `gradlew.bat`. It is an intentional
-exception to Scorecard's blanket recommendation against binary artifacts, as
-recommended by the [Gradle Wrapper documentation](https://docs.gradle.org/current/userguide/gradle_wrapper.html).
+bootstrap required by both `gradlew` and `gradlew.bat`. See the [Gradle Wrapper documentation](https://docs.gradle.org/current/userguide/gradle_wrapper.html).
 It is not an application binary.
 
 - The Gradle 9.8.0 wrapper JAR SHA-256 is

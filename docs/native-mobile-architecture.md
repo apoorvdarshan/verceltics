@@ -48,8 +48,7 @@ The matrix describes source parity, not store availability. It should be updated
 
 ## Continuous integration
 
-CI keeps the native projects independent, and pull requests run only the jobs their
-files can affect:
+Run the native checks manually or through the corresponding release workflow:
 
 - `ios-tests.yml` builds the app and runs the unit (`vercelticsTests`) and UI
   (`vercelticsUITests`) tests with `xcodebuild` on an iOS simulator, and fails if either

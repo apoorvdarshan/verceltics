@@ -3,31 +3,12 @@ name: iOS tests
 # Unit (vercelticsTests) and UI (vercelticsUITests) tests on an iOS Simulator.
 # Nothing here signs, archives, uploads, or touches App Store Connect.
 on:
-  pull_request:
-    paths:
-      - "ios/**"
-      - "scripts/test-ios.sh"
-      - "scripts/ci/check_ios_test_counts.py"
-      - ".github/workflows/ios-tests.yml"
-  push:
-    branches: [main]
-    paths:
-      - "ios/**"
-      - "scripts/test-ios.sh"
-      - "scripts/ci/check_ios_test_counts.py"
-      - ".github/workflows/ios-tests.yml"
   workflow_dispatch:
   # ios-release.yml runs the same tests before a tagged release.
   workflow_call:
 
 permissions:
   contents: read
-
-# A newer push to a pull request supersedes its older run. Pushes to main,
-# manual runs, and release callers each keep their own run.
-concurrency:
-  group: ios-tests-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ios-tests:

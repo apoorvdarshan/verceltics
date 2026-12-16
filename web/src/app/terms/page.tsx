@@ -71,7 +71,7 @@ export default function Terms() {
       <section id="feedback">
         <h2>Support and feedback</h2>
         <p>The app&apos;s About screen offers GitHub and Discord options for reporting an issue or requesting a feature. GitHub options open the corresponding issue template and require a GitHub account. Discord options use Vercie and do not require a GitHub account. Both routes create public GitHub issues; submitting an issue or idea does not guarantee a response, fix, implementation, or release date.</p>
-        <p>Share only material you are authorized to make public. Do not include credentials, private provider data, or confidential security reports. Community participation is covered by our <a href="https://github.com/apoorvdarshan/verceltics/blob/main/CODE_OF_CONDUCT.md" rel="noreferrer" target="_blank">Code of Conduct</a>; vulnerabilities should use the <a href="https://github.com/apoorvdarshan/verceltics/blob/main/SECURITY.md" rel="noreferrer" target="_blank">private security reporting process</a>.</p>
+        <p>Share only material you are authorized to make public. Do not include credentials, private provider data, or confidential security reports. Report vulnerabilities through the <a href="https://github.com/apoorvdarshan/verceltics/blob/main/SECURITY.md" rel="noreferrer" target="_blank">private security reporting process</a>.</p>
       </section>
 
       <section id="discord">

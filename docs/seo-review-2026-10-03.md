@@ -13,8 +13,8 @@ into the repository. The data ends before the export date:
 | More sample links | 356 distinct linking URLs across 33 hostnames. |
 | Latest links | The same 356 URLs, with crawl dates; this is not a second set of backlinks. |
 
-Backlink samples include 226 App Store URLs and 61 OpenSSF Best Practices URLs.
-These are linking-page counts, not 287 independent websites or proof of link
+Backlink samples include 226 App Store URLs.
+These counts describe linking pages and do not establish link
 quality. There is no evidence here that removing or disavowing links would help.
 
 ### Pages with the clearest opportunity
