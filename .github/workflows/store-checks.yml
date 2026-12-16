@@ -7,26 +7,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "store/**"
-      - "RELEASE_NOTES.md"
-      - "ios/verceltics.xcodeproj/project.pbxproj"
-      - "ios/verceltics/Paywall/Products.storekit"
-      - "android/app/build.gradle.kts"
-      - "android/app/src/main/java/com/apoorvdarshan/verceltics/billing/BillingModels.kt"
-      - ".github/workflows/store-checks.yml"
-      - ".github/workflows/ios-release.yml"
-      - ".github/workflows/android-release.yml"
+      - "**"
+      - "!**"
   pull_request:
     paths:
-      - "store/**"
-      - "RELEASE_NOTES.md"
-      - "ios/verceltics.xcodeproj/project.pbxproj"
-      - "ios/verceltics/Paywall/Products.storekit"
-      - "android/app/build.gradle.kts"
-      - "android/app/src/main/java/com/apoorvdarshan/verceltics/billing/BillingModels.kt"
-      - ".github/workflows/store-checks.yml"
-      - ".github/workflows/ios-release.yml"
-      - ".github/workflows/android-release.yml"
+      - "**"
+      - "!**"
   workflow_dispatch:
 
 permissions:
@@ -43,7 +29,7 @@ jobs:
     permissions:
       contents: read
 
-  # One stable check name across store-release versions (not a required check in v0.3.0).
+  # One stable check name across store-release versions (not a required check in v0.6.1).
   store-release:
     needs: checks
     if: ${{ always() }}

@@ -13,7 +13,7 @@ today):
 | | **Run workflow** | validation only: archive, cloud-signed export and App Store Connect validation of the IPA, plus a read-only store plan. Never uploads |
 | [`android-release.yml`](../.github/workflows/android-release.yml) | `android-vX.Y` tag | release run; the tag must equal `versionName` |
 | | **Run workflow** | validation only: the signed AAB and APK, verified against the pinned upload certificate, plus a read-only store plan. Never uploads, signs with Sigstore or releases |
-| [`store-checks.yml`](../.github/workflows/store-checks.yml) | pull requests and `main` pushes that touch store files, **Run workflow** | checks the store data (listings, screenshots, catalog, release notes), [`store-release.toml`](store-release.toml) and the callers against the pinned version. Never uploads |
+| [`store-checks.yml`](../.github/workflows/store-checks.yml) | **Run workflow** | checks the store data (listings, screenshots, catalog, release notes), [`store-release.toml`](store-release.toml) and the callers against the pinned version. Never uploads |
 
 **Nothing reaches a store unless its switch is on**, and merging never releases:
 only a tag push does. The two tag prefixes never start each other's pipeline. The

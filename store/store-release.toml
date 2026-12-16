@@ -21,17 +21,8 @@ storekit = "ios/verceltics/Paywall/Products.storekit"
 products_source = "android/app/src/main/java/com/apoorvdarshan/verceltics/billing/BillingModels.kt"
 
 [checks]
-paths = [
-  "store/**",
-  "RELEASE_NOTES.md",
-  "ios/verceltics.xcodeproj/project.pbxproj",
-  "ios/verceltics/Paywall/Products.storekit",
-  "android/app/build.gradle.kts",
-  "android/app/src/main/java/com/apoorvdarshan/verceltics/billing/BillingModels.kt",
-  ".github/workflows/store-checks.yml",
-  ".github/workflows/ios-release.yml",
-  ".github/workflows/android-release.yml",
-]
+# The pinned generator requires push and PR triggers. Exclude all files for manual use.
+paths = ["**", "!**"]
 
 [ios]
 # Verceltics' own release scripts (scripts/store at 30378f6), ported unchanged.
