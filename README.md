@@ -5,8 +5,8 @@
 <h1 align="center">Verceltics</h1>
 
 <p align="center">
-  Hosting, domains, deployments, analytics, search, speed, and uptime<br>
-  in one private iPhone, iPad, and Android workspace.
+  Check a deployment, review DNS records, and see how your site is performing<br>
+  from your iPhone, iPad, or Android device.
 </p>
 
 <p align="center">
@@ -25,25 +25,18 @@
   <a href="https://github.com/apoorvdarshan/verceltics/stargazers"><img src="https://img.shields.io/github/stars/apoorvdarshan/verceltics?style=flat&color=yellow" alt="GitHub stars" /></a>
 </p>
 
-Verceltics is an independent, open-source operator workspace for the infrastructure and site services developers already use. Each provider keeps its own dashboard and capabilities; Verceltics supplies the native navigation, secure local credential storage, responsive caching, and iPhone/iPad interface around them. The `main` branch documents the current source build and can be ahead of the latest App Store release.
+Verceltics connects directly to 27 hosting, domain, and site services. Your credentials stay in protected storage on your device, and you can connect one service at a time. You don't need a Verceltics account.
 
-**Version status:** iOS **2.1 (43)** is the current App Store release.
-Android **1.0.1 (45)** is the current public Google Play release.
-Screenshots and feature descriptions document the current source build.
+## Try it
 
-## Android
+Install from the [App Store](https://apps.apple.com/us/app/verceltics/id6761645656) (iOS or iPadOS 18+) or [Google Play](https://play.google.com/store/apps/details?id=com.apoorvdarshan.verceltics) (Android 9+ phones and tablets).
 
-Verceltics for Android has all 27 integrations and the same Pro plans as iOS.
-Download it directly from [Google Play](https://play.google.com/store/apps/details?id=com.apoorvdarshan.verceltics)
-on an Android 9 or later phone or tablet. No tester group or test opt-in is required.
+- **Without credentials:** In the iOS source build, choose **Explore sample data** on the first connection screen. Open the fictional Juniper Studio workspace, inspect deployment logs, or try **Edit sample A record**. Sample changes reset when you exit the preview. No Pro purchase is required.
+- **With your own project:** Choose **Hosting → Vercel**, enter a personal access token, and select a project to inspect its deployments. For other services, check [which credentials to use](#authentication-model). Some detail views require [Pro](#pricing).
 
-Optional test builds are separate from the public release. Existing testers can manage
-their participation through [Google Play testing](https://play.google.com/apps/testing/com.apoorvdarshan.verceltics)
-and the [Verceltics Testers](https://groups.google.com/g/verceltics-testers) Google Group.
+Screenshots and features describe `main`, which can run ahead of the stores. See the [release notes](RELEASE_NOTES.md) for changes by platform.
 
-Send feedback to [ad13dtu@gmail.com](mailto:ad13dtu@gmail.com) or use the app's About screen.
-
-The iOS app is fully native SwiftUI. The Android app is a separate native Kotlin and Jetpack Compose app; it does not embed Flutter or share a cross-platform UI runtime. See [Native mobile architecture](docs/native-mobile-architecture.md) for the current parity boundary.
+[Supported providers](#supported-providers) · [Privacy](#privacy-architecture) · [Build from source](#build-from-source) · [Get help](#discord-community-bot)
 
 ## Screenshots
 
@@ -52,53 +45,23 @@ The README highlights the iPhone experience. Verceltics also has a fully adaptiv
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/ios/analytics.png" width="260" alt="Traffic analytics on iPhone"><br><strong>Traffic analytics</strong><br><sub>Requests, visitors, bandwidth, cache, threats, HTTPS, and trend</sub></td>
-    <td align="center"><img src="docs/screenshots/ios/hosting.png" width="260" alt="Hosting connection list on iPhone"><br><strong>10 hosting platforms</strong><br><sub>Projects, deployments, domains, DNS, logs, storage, and provider operations</sub><br><sub>Vercel · Cloudflare · Netlify · Railway · Render · DigitalOcean · Heroku · Fly.io · Firebase Hosting · AWS Amplify</sub></td>
+    <td align="center"><img src="docs/screenshots/ios/hosting.png" width="260" alt="Hosting connection list on iPhone"><br><strong>10 hosting platforms</strong><br><sub>Projects, deployments, domains, DNS, logs, storage, and provider operations</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/ios/registrars.png" width="260" alt="Registrar connection list on iPhone"><br><strong>8 domain registrars</strong><br><sub>Domains, DNS, renewals, transfers, contacts, certificates, and privacy</sub><br><sub>Name.com · Namecheap · Porkbun · Spaceship · Dynadot · NameSilo · Gandi · GoDaddy</sub></td>
-    <td align="center"><img src="docs/screenshots/ios/sites.png" width="260" alt="Site services connection list on iPhone"><br><strong>9 site services</strong><br><sub>Search, analytics, performance, behavioral insights, and uptime</sub><br><sub>Google Search Console · Google Analytics · PageSpeed &amp; CrUX · Bing Webmaster · Microsoft Clarity · Plausible · Umami · UptimeRobot · Better Stack</sub></td>
+    <td align="center"><img src="docs/screenshots/ios/registrars.png" width="260" alt="Registrar connection list on iPhone"><br><strong>8 domain registrars</strong><br><sub>Domains, DNS, renewals, transfers, contacts, certificates, and privacy</sub></td>
+    <td align="center"><img src="docs/screenshots/ios/sites.png" width="260" alt="Site services connection list on iPhone"><br><strong>9 site services</strong><br><sub>Search, analytics, performance, behavioral insights, and uptime</sub></td>
   </tr>
 </table>
 
 ## Supported providers
 
-Verceltics 2.1 includes 27 separate integrations: 10 hosting platforms, 8 registrars, and 9 site services. Providers stay separated by the job they perform; Google Search Console and Google Analytics, for example, are independent connections and dashboards inside the Sites workspace. Available data and operations vary with each provider API, credential scope, account plan, and enabled service.
+| Workspace | What you can check | Providers |
+| --- | --- | --- |
+| **Hosting** (10) | Did the latest deployment finish? | Vercel, Cloudflare, Netlify, Railway, Render, DigitalOcean, Heroku, Fly.io, Firebase Hosting, AWS Amplify |
+| **Registrars** (8) | When does a domain expire? Which nameservers does it use? | Name.com, Namecheap, Porkbun, Spaceship, Dynadot, NameSilo, Gandi, GoDaddy |
+| **Sites** (9) | How do visitors find the site? Is it fast and available? | Google Search Console, Google Analytics, PageSpeed & CrUX, Bing Webmaster, Microsoft Clarity, Plausible, Umami, UptimeRobot, Better Stack |
 
-### Hosting — 10
-
-- Vercel
-- Cloudflare
-- Netlify
-- Railway
-- Render
-- DigitalOcean
-- Heroku
-- Fly.io
-- Firebase Hosting
-- AWS Amplify
-
-### Registrars — 8
-
-- Name.com
-- Namecheap
-- Porkbun
-- Spaceship
-- Dynadot
-- NameSilo
-- Gandi
-- GoDaddy
-
-### Site services — 9
-
-- Google Search Console
-- Google Analytics
-- PageSpeed & CrUX
-- Bing Webmaster
-- Microsoft Clarity
-- Plausible
-- Umami
-- UptimeRobot
-- Better Stack
+Each service has its own connection and dashboard. For example, connect Search Console for search queries and Google Analytics for GA4 reports. Available actions depend on the provider API, token permissions, account plan, and enabled services. See the [platform comparison](docs/native-mobile-architecture.md#screen-by-screen-status) for workflow details.
 
 ## What the app does
 
@@ -149,6 +112,8 @@ All paid options unlock the same Verceltics Pro entitlement. App Store pricing c
 
 ## Tech stack
 
+The [two native apps](docs/native-mobile-architecture.md) share the provider catalog and Pro plans. Each has its own UI and secure storage. Credentials and provider data do not sync between iOS and Android.
+
 ### iOS
 
 - SwiftUI with sidebar-adaptable `TabView`
@@ -186,25 +151,28 @@ verceltics/
 └── tests/                   # Catalog and request-integrity tests
 ```
 
-## Run the iOS app
+## Build from source
 
-1. Clone the repository.
+```bash
+git clone https://github.com/apoorvdarshan/verceltics.git
+cd verceltics
+```
 
-   ```bash
-   git clone https://github.com/apoorvdarshan/verceltics.git
-   cd verceltics
-   ```
+Start each set of commands at the repository root: [iOS](#run-the-ios-app) · [Android](#run-the-android-app) · [Website](#run-the-website).
 
-2. Open `ios/verceltics.xcodeproj` in Xcode.
-3. Select your Apple development team in Signing & Capabilities.
-4. Choose an iPhone running iOS 18 or later, or an iPad running iPadOS 18 or later.
-5. Build and run.
+### Run the iOS app
+
+```bash
+open ios/verceltics.xcodeproj
+```
+
+In Xcode, choose an iPhone or iPad running iOS or iPadOS 18 or later. For a physical device, select your Apple development team in **Signing & Capabilities**. Build and run.
 
 Production App Store entitlements are managed by Apple and RevenueCat. A source build still needs your own provider credentials and any OAuth configuration required by the Google integrations you intend to test.
 
-## Run the Android app
+### Run the Android app
 
-The Android project requires JDK 17 and Android SDK Platform 37.0.
+The Android project requires JDK 17 and Android SDK Platform 37.2.
 
 ```bash
 cd android
@@ -237,20 +205,22 @@ from the `ANDROID_KEYSTORE_*` repository secrets; see [store/README.md](store/RE
 
 Builds without a RevenueCat key keep Pro locked and show "Plans unavailable" on the paywall. Debug builds may use a RevenueCat Test Store key (`test_...`), but release builds refuse one because the SDK crashes on it, and `bundleRelease` requires a `goog_` key. In RevenueCat, mark the Google Play lifetime product as non-consumable and the four tips as consumable.
 
-## Run the website
+### Run the website
 
-The website uses `https://verceltics.com/` as its canonical origin. Its Cloudflare
+Use Node.js 22. The website uses `https://verceltics.com/` as its canonical origin. Its Cloudflare
 Worker redirects HTTP, `www`, and known HTML aliases before serving static pages.
 The [October 3 SEO review](docs/seo-review-2026-10-03.md) records Search Console
 findings, implemented changes, and the indexing follow-up.
 
 ```bash
 cd web
-npm install
+npm ci
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+To preview the static export with the Cloudflare Worker locally, run `npm run preview` from `web/`.
 
 Create the production static export:
 
@@ -298,6 +268,8 @@ per-user cooldown. Report vulnerabilities privately using [SECURITY.md](SECURITY
 The app validates and scopes credential use to known provider hosts. Advanced operation catalogs expose provider-relative APIs; review every write request before confirmation.
 
 ## Testing
+
+The public [Google Play release](https://play.google.com/store/apps/details?id=com.apoorvdarshan.verceltics) requires no tester opt-in. Existing Android testers can manage participation through [Google Play testing](https://play.google.com/apps/testing/com.apoorvdarshan.verceltics) and the [Verceltics Testers](https://groups.google.com/g/verceltics-testers) Google Group. Send feedback through **About** or [email](mailto:ad13dtu@gmail.com).
 
 Run the repository tests (provider catalogs, privacy manifest, CI helper scripts, the offline store
 release scripts, and the store listings and screenshots):
