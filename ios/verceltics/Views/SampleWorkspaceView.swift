@@ -175,7 +175,7 @@ private struct SampleSiteReport: View {
                         .buttonStyle(AppSecondaryButtonStyle())
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 32)
             .frame(maxWidth: AppLayout.formMaxWidth, alignment: .leading)
@@ -225,7 +225,7 @@ private struct SampleDNSRecords: View {
                     }
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 32)
             .frame(maxWidth: AppLayout.formMaxWidth, alignment: .leading)

@@ -17,7 +17,7 @@ struct SectionCard<Content: View>: View {
             }
             .appSurface()
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

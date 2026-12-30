@@ -51,36 +51,6 @@ struct PaywallView: View {
         }
     }
 
-    private var selectedPlanName: String {
-        guard let package = selectedPackage else { return "Select a plan" }
-        switch package.storeProduct.productIdentifier {
-        case PaywallManager.lifetimeProductID:
-            return "Lifetime access"
-        case PaywallManager.yearlyProductID where isEligibleForTrial:
-            return "Yearly, \(trialBadgeText)"
-        case PaywallManager.yearlyProductID:
-            return "Yearly access"
-        case PaywallManager.monthlyProductID:
-            return "Monthly access"
-        default:
-            return "Verceltics Pro"
-        }
-    }
-
-    private var selectedPricePeriod: String {
-        guard let package = selectedPackage else { return "" }
-        switch package.storeProduct.productIdentifier {
-        case PaywallManager.lifetimeProductID:
-            return "one-time"
-        case PaywallManager.yearlyProductID:
-            return "per year"
-        case PaywallManager.monthlyProductID:
-            return "per month"
-        default:
-            return ""
-        }
-    }
-
     /// Reads the actual trial duration from RevenueCat's StoreKit product so
     /// the paywall stays in sync with App Store Connect.
     private var trialBadgeText: String {
@@ -353,21 +323,6 @@ struct PaywallView: View {
 
     private var purchaseBar: some View {
         VStack(spacing: 8) {
-            if let package = selectedPackage, !dynamicTypeSize.isAccessibilitySize {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        selectedPlanLabel
-                        Spacer(minLength: 8)
-                        selectedPrice(package)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        selectedPlanLabel
-                        selectedPrice(package)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-
             Button {
                 guard let package = selectedPackage else { return }
                 isPurchasing = true
@@ -409,23 +364,6 @@ struct PaywallView: View {
         .background(AppTheme.canvas.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
             Rectangle().fill(AppTheme.divider).frame(height: 1)
-        }
-    }
-
-    private var selectedPlanLabel: some View {
-        Text(selectedPlanName)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AppTheme.textPrimary)
-    }
-
-    private func selectedPrice(_ package: Package) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(package.localizedPriceString)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(AppTheme.textPrimary)
-            Text(selectedPricePeriod)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
         }
     }
 

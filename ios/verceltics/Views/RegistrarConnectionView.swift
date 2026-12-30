@@ -82,7 +82,7 @@ struct RegistrarConnectionView: View {
                         .accessibilityLabel("Connect \(provider.displayName)")
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
                 .padding(.bottom, 30)
             }
             .navigationTitle("Connect a registrar")
