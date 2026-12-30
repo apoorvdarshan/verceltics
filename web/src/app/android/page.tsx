@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ArrowUpRight } from "@/components/arrow-up-right";
 import { SiteFooter } from "@/components/site-footer";
+import { ProviderGuideIndex } from "@/components/provider-guide-index";
 import { SiteHeader } from "@/components/site-header";
 import { integrationCount, integrationGroups } from "@/data/integrations";
 import { ANDROID_PLAY_VERSION, APP_STORE_URL, GOOGLE_PLAY_URL } from "@/lib/product";
@@ -264,6 +265,11 @@ export default function AndroidPage() {
               </details>
             ))}
           </div>
+        </section>
+
+        <section className="home-library-section">
+          <header className="section-intro"><div><p className="instrument-label"><span>06</span> Setup guides</p><h2>Connect the services you use.</h2></div><p>Each guide lists the access you need, the steps and what to check if data is missing. New here? <Link href="/guides/try-verceltics-with-sample-data">Try the sample data first</Link>, or read <Link href="/guides/verceltics-pro-purchases-and-restore">how Pro purchases and restore work</Link>.</p></header>
+          <ProviderGuideIndex />
         </section>
       </main>
 

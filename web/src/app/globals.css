@@ -3357,6 +3357,12 @@ main[id] {
 .library-card h2, .library-card h3 { margin-block: 14px 18px; font-size: 1.32rem; line-height: 1.35; letter-spacing: -.02em; }
 .library-card > p:not(.instrument-label) { color: var(--muted); line-height: 1.7; margin-bottom: 24px; }
 .library-card > .text-control { margin-top: auto; font-size: .9rem; }
+.provider-guide-index { margin-top: 20px; align-items: start; }
+.provider-guide-index ul { width: 100%; margin: 0; padding: 0; list-style: none; }
+.provider-guide-index li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; border-top: 1px solid var(--rule); }
+.provider-guide-index .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.provider-guide-index li { position: relative; }
+.provider-guide-index a { padding-block: 10px; font-size: .95rem; text-decoration: underline; text-underline-offset: 4px; }
 .library-empty { padding: 40px 0; }
 .home-library-section { padding-block: 70px; }
 @media (min-width: 1081px) and (max-width: 1240px) { .header-inner { gap: 16px; } .header-nav { gap: 12px; } .header-actions { gap: 12px; } }

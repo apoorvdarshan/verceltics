@@ -1,11 +1,11 @@
 [
   {
     "path": "/",
-    "updated": "2026-11-05"
+    "updated": "2026-12-30"
   },
   {
     "path": "/android",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/vercel-analytics-ios",
@@ -449,7 +449,7 @@
   },
   {
     "path": "/integrations/cloudflare",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-cloudflare",
@@ -465,7 +465,7 @@
   },
   {
     "path": "/integrations/netlify",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-netlify",
@@ -497,7 +497,7 @@
   },
   {
     "path": "/integrations/render",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-render",
@@ -513,7 +513,7 @@
   },
   {
     "path": "/integrations/digitalocean",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-digitalocean",
@@ -545,7 +545,7 @@
   },
   {
     "path": "/integrations/fly-io",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-fly-io",
@@ -561,7 +561,7 @@
   },
   {
     "path": "/integrations/firebase-hosting",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-firebase-hosting",
@@ -577,7 +577,7 @@
   },
   {
     "path": "/integrations/aws-amplify",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-aws-amplify",
@@ -593,7 +593,7 @@
   },
   {
     "path": "/integrations/name-com",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-name-com",
@@ -625,7 +625,7 @@
   },
   {
     "path": "/integrations/porkbun",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-porkbun",
@@ -641,7 +641,7 @@
   },
   {
     "path": "/integrations/spaceship",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-spaceship",
@@ -705,7 +705,7 @@
   },
   {
     "path": "/integrations/godaddy",
-    "updated": "2026-11-27"
+    "updated": "2026-12-30"
   },
   {
     "path": "/guides/connect-godaddy",

@@ -6,8 +6,8 @@ const [providers, workflows, posts] = await Promise.all([read("providers"), read
 const reference = await read("reference");
 const referenceProviders = new Set(reference.map(chapter => chapter.provider));
 const basePages = [
-  { path: "/", updated: "2026-11-05" },
-  { path: "/android", updated: "2026-11-27" },
+  { path: "/", updated: "2026-12-30" },
+  { path: "/android", updated: "2026-12-30" },
   { path: "/vercel-analytics-ios", updated: "2026-11-27" },
   { path: "/integrations", updated: "2026-11-05" },
   { path: "/privacy", updated: "2026-12-15" },
@@ -23,7 +23,7 @@ const entries = [
     ...chapter.operations.map(operation => ({ path: `/docs/${chapter.provider}/${operation.slug}`, updated: operation.updated })),
   ]),
   ...providers.flatMap(provider => [
-    { path: `/integrations/${provider.slug}`, updated: referenceProviders.has(provider.slug) && provider.updated < "2026-11-27" ? "2026-11-27" : provider.updated },
+    { path: `/integrations/${provider.slug}`, updated: referenceProviders.has(provider.slug) && provider.updated < "2026-12-30" ? "2026-12-30" : provider.updated },
     { path: `/guides/connect-${provider.slug}`, updated: provider.updated },
     ...provider.tasks.map(task => ({ path: `/guides/${task.slug}`, updated: provider.updated })),
   ]),

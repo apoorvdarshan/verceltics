@@ -6,6 +6,7 @@ import { ArrowUpRight } from "@/components/arrow-up-right";
 import { InstrumentHero } from "@/components/instrument-hero";
 import { ProviderPatchbay } from "@/components/provider-directory";
 import { SiteFooter } from "@/components/site-footer";
+import { ProviderGuideIndex } from "@/components/provider-guide-index";
 import { SiteHeader } from "@/components/site-header";
 import { StoreButtons } from "@/components/store-buttons";
 import { DISCORD, GOOGLE_PLAY_URL, INSTAGRAM, IOS_APP_STORE_VERSION, LINKEDIN } from "@/lib/product";
@@ -369,6 +370,7 @@ export default function Home() {
             <article className="library-card"><h3><Link href="/blog/vercel-analytics-api-mobile-dashboard">Vercel Analytics: API, SDK and reports</Link></h3><p>Understand the difference between collecting events, reading a report and building an API integration.</p><Link className="text-control" href="/blog">Read the blog →</Link></article>
             <article className="library-card"><h3><Link href="/guides/mobile-website-incident-triage">Investigate a website incident</Link></h3><p>Keep deployment, domain, DNS and availability evidence clear when working from your phone.</p><Link className="text-control" href="/guides/mobile-website-incident-triage">Follow the workflow →</Link></article>
           </div>
+          <ProviderGuideIndex />
         </section>
 
         <section className="closing-section">
