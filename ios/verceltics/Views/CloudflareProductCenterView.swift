@@ -63,7 +63,7 @@ struct CloudflareProductCenterView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                LazyVStack(spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: 28) {
                     commandHeader
                     contextPanel
 
@@ -73,7 +73,7 @@ struct CloudflareProductCenterView: View {
                             title: "No operations found",
                             message: "Try a product name such as DNS, Workers, Images or Tunnel."
                         )
-                        .cloudflarePanel()
+                        .appSurface()
                     } else {
                         LazyVGrid(columns: productColumns, alignment: .leading, spacing: 16) {
                             ForEach(filteredProducts) { product in
@@ -82,173 +82,73 @@ struct CloudflareProductCenterView: View {
                         }
                     }
                 }
-                .padding(AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .appContentWidth(AppLayout.catalogMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
-        .navigationTitle("Product Operations")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Product operations")
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search products and operations")
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var commandHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "cloud.bolt.rain.fill", tint: CloudflareStyle.orange, size: 48)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Cloudflare control plane")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(accountName)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                CloudflareStatusPill(
-                    text: authenticationMode == .apiToken ? "SCOPED" : "GLOBAL",
-                    color: authenticationMode == .apiToken ? CloudflareStyle.green : CloudflareStyle.amber
-                )
-            }
-
-            HStack(spacing: 9) {
-                commandMetric("PRODUCTS", CloudflareProductCatalog.products.count)
-                commandMetric(
-                    "OPERATIONS",
-                    CloudflareProductCatalog.products.reduce(0) { $0 + $1.operations.count }
-                )
-                commandMetric("ZONES", zones.count)
-            }
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
+        CloudflareDetailHeader(
+            subtitle: accountName,
+            status: authenticationMode == .apiToken ? "Scoped token" : "Global key",
+            metrics: [
+                LineMetric(title: "Products", value: CloudflareProductCatalog.products.count.formatted(), color: AppTheme.lineHosting),
+                LineMetric(
+                    title: "Operations",
+                    value: CloudflareProductCatalog.products.reduce(0) { $0 + $1.operations.count }.formatted(),
+                    color: AppTheme.lineRegistrars
+                ),
+                LineMetric(title: "Zones", value: zones.count.formatted(), color: AppTheme.lineSites),
+            ]
+        )
     }
 
-    private func commandMetric(_ label: String, _ value: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.system(size: 8, weight: .semibold))
-                .tracking(0.7)
-                .foregroundStyle(AppTheme.textTertiary)
-            Text(value.formatted())
-                .font(.system(size: 19, weight: .semibold, design: .default).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(11)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-    }
 
     private var contextPanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("REQUEST CONTEXT")
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.9)
-                .foregroundStyle(AppTheme.textTertiary)
+        AppSection(title: "Used in requests") {
+            VStack(spacing: 0) {
+                AppDetailRow(title: "Account ID", value: accountID)
+                if zones.isEmpty {
+                    AppInsetDivider(leading: 18)
+                    AppDetailRow(title: "Zone", value: "None")
+                }
+            }
+            .appSurface()
 
-            contextRow(label: "Account", value: accountName, id: accountID)
-
-            if zones.isEmpty {
-                Text("No zone is available. Account-scoped operations still work; zone paths keep a ZONE_ID placeholder.")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(CloudflareStyle.amber.opacity(0.75))
-            } else {
+            if !zones.isEmpty {
                 Menu {
                     ForEach(zones.sorted { $0.name < $1.name }) { zone in
                         Button(zone.name) { selectedZoneID = zone.id }
                     }
                 } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "globe")
-                            .foregroundStyle(CloudflareStyle.orange)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("ZONE")
-                                .font(.system(size: 8, weight: .semibold))
-                                .tracking(0.7)
-                                .foregroundStyle(AppTheme.textTertiary)
-                            Text(selectedZone?.name ?? "Choose zone")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(AppTheme.textPrimary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(AppTheme.textTertiary)
-                    }
-                    .padding(12)
-                    .background(AppTheme.strokeSoft, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    AppMenuLabel(title: selectedZone?.name ?? "Choose a zone")
                 }
+                .accessibilityLabel("Zone")
+                .accessibilityValue(selectedZone?.name ?? "")
             }
 
-            Text("Every mutation opens an editable request and requires a final confirmation before it reaches Cloudflare.")
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(AppTheme.textTertiary)
+            Text("Anything that changes data opens for editing first and asks you to confirm before it’s sent.")
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .cloudflarePanel()
     }
 
-    private func contextRow(label: String, value: String, id: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: "building.2")
-                .foregroundStyle(CloudflareStyle.orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label.uppercased())
-                    .font(.system(size: 8, weight: .semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(AppTheme.textTertiary)
-                Text(value)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-            }
-            Spacer()
-            Text(String(id.prefix(8)))
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                .foregroundStyle(AppTheme.textTertiary)
-        }
-        .padding(12)
-        .background(AppTheme.strokeSoft, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-    }
 
     private func productPanel(_ product: CloudflareProductDefinition) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 11) {
-                Image(systemName: product.icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(CloudflareStyle.orange)
-                    .frame(width: 36, height: 36)
-                    .background(CloudflareStyle.orange.opacity(0.11), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(product.title)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(product.summary)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(2)
-                }
-                Spacer()
-                Text(product.operations.count.formatted())
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(AppTheme.divider, in: Capsule())
-            }
-            .padding(14)
-
-            Divider().overlay(AppTheme.divider)
-
+        CloudflareGroup(title: product.title, count: product.operations.count) {
             ForEach(Array(product.operations.enumerated()), id: \.element.id) { index, operation in
                 operationRow(operation)
-                if index < product.operations.count - 1 {
-                    Divider().overlay(AppTheme.strokeSoft).padding(.leading, 57)
-                }
+                if index < product.operations.count - 1 { AppInsetDivider(leading: 18) }
             }
         }
-        .cloudflarePanel(accentOpacity: 0.04)
     }
 
     @ViewBuilder
@@ -272,35 +172,34 @@ struct CloudflareProductCenterView: View {
     private func operationLabel(_ operation: CloudflareAPIOperationPreset, locked: Bool) -> some View {
         HStack(spacing: 11) {
             Text(operation.method.rawValue)
-                .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                .font(.mono(size: 12, weight: .semibold))
                 .foregroundStyle(methodColor(operation.method))
-                .frame(width: 36, height: 26)
-                .background(methodColor(operation.method).opacity(0.1), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .frame(width: 46, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(operation.title)
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text(locked ? "Scoped API token required" : operation.summary)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(locked ? CloudflareStyle.amber.opacity(0.7) : AppTheme.textTertiary)
+                    .font(.caption)
+                    .foregroundStyle(locked ? AppTheme.textSecondary : AppTheme.textTertiary)
                     .lineLimit(2)
             }
             Spacer(minLength: 6)
             Image(systemName: locked ? "lock.fill" : "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 13)
         .contentShape(Rectangle())
     }
 
     private func methodColor(_ method: CloudflareHTTPMethod) -> Color {
         switch method {
         case .get: CloudflareStyle.green
-        case .post: CloudflareStyle.orange
-        case .put, .patch: CloudflareStyle.amber
+        case .post: AppTheme.lineHosting
+        case .put, .patch: AppTheme.lineHosting
         case .delete: CloudflareStyle.red
         }
     }

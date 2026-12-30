@@ -13,6 +13,13 @@
 			</array>
 		</dict>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Onest-Regular.ttf</string>
+		<string>Onest-Medium.ttf</string>
+		<string>Onest-SemiBold.ttf</string>
+		<string>Onest-Bold.ttf</string>
+	</array>
 	<key>GoogleOAuthClientID</key>
 	<string>804271028953-rc53qhcvdki0rpe2pe98gsahs8dimem7.apps.googleusercontent.com</string>
 	<key>GoogleOAuthRedirectScheme</key>

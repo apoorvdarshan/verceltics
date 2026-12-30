@@ -994,12 +994,12 @@ nonisolated enum CloudflareAnalyticsRange: String, CaseIterable, Identifiable, E
 
     var displayName: String {
         switch self {
-        case .hours24: "24H"
-        case .days7: "7D"
-        case .days30: "30D"
-        case .days90: "90D"
-        case .year1: "1Y"
-        case .custom: "CUSTOM"
+        case .hours24: "24 hours"
+        case .days7: "7 days"
+        case .days30: "30 days"
+        case .days90: "90 days"
+        case .year1: "1 year"
+        case .custom: "Custom"
         }
     }
 
@@ -1060,7 +1060,7 @@ nonisolated struct CloudflareZoneAnalyticsSummary: Equatable, Sendable {
         return "LAST \(minutes) \(minutes == 1 ? "MINUTE" : "MINUTES")"
     }
 
-    var chartTitle: String { "REQUESTS · \(windowLabel)" }
+    var chartTitle: String { "Requests, \(windowLabel)" }
 }
 
 nonisolated struct CloudflareAnalyticsMetrics: Equatable, Sendable {

@@ -245,7 +245,7 @@ extension CloudflareAPI {
         ]
             .compactMap { $0 }
             .filter { !$0.isEmpty && $0 != title }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
         let status = object["status"]?.securityStringValue
             ?? object["action"]?.securityStringValue
             ?? object["mode"]?.securityStringValue

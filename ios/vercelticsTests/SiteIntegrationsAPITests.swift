@@ -344,7 +344,7 @@ final class SiteIntegrationsAPITests: XCTestCase {
         )
 
         XCTAssertNil(attribution.url)
-        XCTAssertEqual(attribution.subtitle, "2 web streams · Example Account")
+        XCTAssertEqual(attribution.subtitle, "2 web streams, Example Account")
         XCTAssertTrue(attribution.isPropertyWide)
         XCTAssertEqual(attribution.metadata["webStreamCount"], "2")
         XCTAssertEqual(attribution.metadata["measurementIDs"], "G-ONE, G-TWO")
@@ -373,7 +373,7 @@ final class SiteIntegrationsAPITests: XCTestCase {
         )
 
         XCTAssertNil(attribution.url)
-        XCTAssertEqual(attribution.subtitle, "2 data streams · Example Account")
+        XCTAssertEqual(attribution.subtitle, "2 data streams, Example Account")
         XCTAssertTrue(attribution.isPropertyWide)
         XCTAssertEqual(attribution.metadata["dataStreamCount"], "2")
     }

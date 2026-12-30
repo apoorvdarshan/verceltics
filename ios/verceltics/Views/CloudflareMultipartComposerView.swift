@@ -67,7 +67,7 @@ struct CloudflareMultipartComposerView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     composerHeader
                     if let error {
                         CloudflareActionResultBanner(message: error, isError: true)
@@ -81,7 +81,7 @@ struct CloudflareMultipartComposerView: View {
                 .appContentWidth(AppLayout.formMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
-        .navigationTitle("Multipart Body")
+        .navigationTitle("Multipart body")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -97,56 +97,48 @@ struct CloudflareMultipartComposerView: View {
         ) { result in
             importFile(result)
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var composerHeader: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "shippingbox.and.arrow.backward.fill")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.black.opacity(0.82))
-                .frame(width: 43, height: 43)
-                .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Build the upload on-device")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text("Files are read locally, encoded into the request, and never stored by the app.")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
             Spacer()
         }
         .padding(16)
-        .cloudflarePanel(accentOpacity: 0.08)
+        .appSurface()
     }
 
     private var fieldsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Form Fields", icon: "list.bullet.rectangle.fill", count: parts.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Form fields", count: parts.count) {
             ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
                 partEditor(part)
                 if index < parts.count - 1 {
-                    Divider().overlay(AppTheme.strokeSoft).padding(.leading, 16)
+                    Divider().overlay(AppTheme.divider).padding(.leading, 16)
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func partEditor(_ part: CloudflareMultipartPart) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 7) {
                 Image(systemName: part.isFile ? "doc.fill" : "text.cursor")
-                    .foregroundStyle(CloudflareStyle.orange)
+                    .foregroundStyle(AppTheme.lineHosting)
                 TextField("Field name", text: stringBinding(part.id, \.name))
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .font(.mono(weight: .semibold))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 if part.isRequired {
-                    Text("REQUIRED")
-                        .font(.system(size: 7, weight: .semibold))
+                    Text("Required")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(CloudflareStyle.red.opacity(0.8))
                 }
                 if !part.isRequired {
@@ -167,17 +159,17 @@ struct CloudflareMultipartComposerView: View {
                         Image(systemName: part.fileData == nil ? "doc.badge.plus" : "checkmark.circle.fill")
                         VStack(alignment: .leading, spacing: 2) {
                             Text(part.fileName ?? "Choose file")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.footnote.weight(.semibold))
                             if let data = part.fileData {
                                 Text(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))
-                                    .font(.system(size: 9, weight: .medium))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textSecondary)
                             }
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
                     }
-                    .foregroundStyle(part.fileData == nil ? CloudflareStyle.orange : CloudflareStyle.green)
+                    .foregroundStyle(part.fileData == nil ? AppTheme.lineHosting : CloudflareStyle.green)
                     .padding(12)
                     .frame(minHeight: 44)
                     .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 10))
@@ -185,7 +177,7 @@ struct CloudflareMultipartComposerView: View {
                 .buttonStyle(.plain)
             } else {
                 TextField("Field value", text: stringBinding(part.id, \.value), axis: .vertical)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.mono())
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .lineLimit(1...6)
@@ -205,11 +197,11 @@ struct CloudflareMultipartComposerView: View {
             parts.append(.init(name: "", isRequired: false))
         } label: {
             Label("Add custom field", systemImage: "plus.circle.fill")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(CloudflareStyle.orange)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppTheme.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 48)
-                .background(CloudflareStyle.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 11))
+                .background(AppTheme.surfaceRaised, in: Capsule())
         }
         .buttonStyle(.plain)
         .disabled(parts.count >= cloudflareMultipartPartLimit)
@@ -220,14 +212,9 @@ struct CloudflareMultipartComposerView: View {
         Button {
             compose()
         } label: {
-            Label("Use multipart body", systemImage: "checkmark.circle.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.black.opacity(0.84))
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 50)
-                .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 13))
+            Text("Use multipart body")
         }
-        .buttonStyle(PressScaleButtonStyle())
+        .buttonStyle(AppPrimaryButtonStyle())
     }
 
     private func stringBinding(

@@ -12,9 +12,9 @@ private final class SiteIntegrationProviderDetailViewModel {
     }
 
     enum RangePreset: String, CaseIterable, Identifiable {
-        case days7 = "7D"
-        case days30 = "30D"
-        case days90 = "90D"
+        case days7 = "7 days"
+        case days30 = "30 days"
+        case days90 = "90 days"
         case custom = "Custom"
 
         var id: Self { self }
@@ -392,7 +392,7 @@ struct SiteIntegrationProviderDetailView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                LazyVStack(spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     if let account = viewModel.account {
                         providerHeader(account)
                         queryControls(for: account.provider)
@@ -400,7 +400,7 @@ struct SiteIntegrationProviderDetailView: View {
 
                     if let error = viewModel.error {
                         AppFeedbackBanner(
-                            title: "Couldn’t load provider details",
+                            title: "Couldn’t load this report",
                             message: error,
                             tint: AppTheme.danger,
                             actionTitle: "Try again"
@@ -416,22 +416,22 @@ struct SiteIntegrationProviderDetailView: View {
                     } else if viewModel.error == nil {
                         AppEmptyState(
                             icon: viewModel.provider?.systemImage ?? "chart.xyaxis.line",
-                            title: "No detail data",
-                            message: "The provider did not return a detailed report for this resource."
+                            title: "Nothing to show yet",
+                            message: "The service didn’t return a report for this site."
                         )
-                        .frame(maxWidth: .infinity)
-                        .appSurface()
                     }
                 }
                 .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
-                .padding(.top, 14)
+                .padding(.top, 8)
                 .padding(.bottom, 32)
                 .appContentWidth(AppLayout.catalogMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
             .refreshable { await viewModel.load(using: store, forceRefresh: true) }
         }
-        .navigationTitle(viewModel.provider?.displayName ?? "Site details")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(
+            viewModel.payload?.title ?? viewModel.selectedResource?.name ?? viewModel.account?.name ?? "Site details"
+        )
+        .navigationBarTitleDisplayMode(.large)
         .task {
             await viewModel.load(using: store)
             didCompleteInitialLoad = true
@@ -449,67 +449,53 @@ struct SiteIntegrationProviderDetailView: View {
     }
 
     private func providerHeader(_ account: SiteIntegrationAccount) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(account.provider.accentColor.opacity(0.11))
-                SiteProviderMark(provider: account.provider, size: 32)
-            }
-            .frame(width: 56, height: 56)
+        HStack(spacing: RailMetrics.textInset) {
+            SiteProviderMark(provider: account.provider, size: 22)
+                .frame(width: RailMetrics.stop, height: RailMetrics.stop)
+                .background(AppTheme.surfaceRaised, in: Circle())
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(viewModel.payload?.title ?? viewModel.selectedResource?.name ?? account.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.provider.displayName)
                     .font(.headline)
                     .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(2)
-                Text(account.provider.connectionSubtitle)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if viewModel.isRefreshing {
+                    Text("Refreshing")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                } else if let fetchedAt = viewModel.payload?.fetchedAt {
+                    Text("Updated \(fetchedAt.formatted(.relative(presentation: .named)))")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
             }
 
             Spacer(minLength: 8)
 
             if viewModel.isRefreshing {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(account.provider.accentColor)
-                    .accessibilityLabel("Refreshing")
-            } else if let fetchedAt = viewModel.payload?.fetchedAt {
-                VStack(alignment: .trailing, spacing: 2) {
-                    AppStatusBadge(text: "Current", tone: .success)
-                    Text(fetchedAt, style: .relative)
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
+                ProgressView().controlSize(.small)
             }
         }
-        .padding(17)
-        .providerSurface(accent: account.provider.accentColor)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private func queryControls(for provider: SiteIntegrationProvider) -> some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 10) {
-                AppIconTile(icon: "slider.horizontal.3", tint: provider.accentColor, size: 34)
-                Text("Report controls")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-            }
-
+        VStack(alignment: .leading, spacing: 14) {
             if viewModel.resources.count > 1 {
-                Picker("Resource", selection: Binding(
-                    get: { viewModel.selectedResourceID ?? "" },
-                    set: { viewModel.selectedResourceID = $0 }
-                )) {
-                    ForEach(viewModel.resources) { resource in
-                        Text(resource.name).tag(resource.id)
+                Menu {
+                    Picker("Site", selection: Binding(
+                        get: { viewModel.selectedResourceID ?? "" },
+                        set: { viewModel.selectedResourceID = $0 }
+                    )) {
+                        ForEach(viewModel.resources) { resource in
+                            Text(resource.name).tag(resource.id)
+                        }
                     }
+                } label: {
+                    AppMenuLabel(title: viewModel.selectedResource?.name ?? "Choose a site")
                 }
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel("Site")
+                .accessibilityValue(viewModel.selectedResource?.name ?? "")
             }
 
             if provider == .clarity {
@@ -517,13 +503,12 @@ struct SiteIntegrationProviderDetailView: View {
             } else if viewModel.usesDateRange {
                 dateRangeControls
             } else if provider == .pageSpeed {
-                Label("Live Lighthouse audit with current CrUX field data and history", systemImage: "bolt.fill")
-                    .font(.footnote)
+                Text("A live Lighthouse audit, with what real Chrome visitors experienced.")
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(15)
-        .appSurface()
     }
 
     private var dateRangeControls: some View {
@@ -554,17 +539,17 @@ struct SiteIntegrationProviderDetailView: View {
         DatePicker(title, selection: selection, in: ...Date.now, displayedComponents: .date)
             .datePickerStyle(.compact)
             .font(.footnote)
-            .padding(.horizontal, 11)
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(AppTheme.surface, in: Capsule())
     }
 
     private var clarityControls: some View {
         VStack(alignment: .leading, spacing: 11) {
             Picker("History", selection: $viewModel.clarityDays) {
-                Text("24H").tag(1)
-                Text("48H").tag(2)
-                Text("72H").tag(3)
+                Text("24 hours").tag(1)
+                Text("48 hours").tag(2)
+                Text("72 hours").tag(3)
             }
             .pickerStyle(.segmented)
 
@@ -585,84 +570,44 @@ struct SiteIntegrationProviderDetailView: View {
                     )
                 }
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.grid.3x3")
-                    Text(viewModel.clarityDimensions.isEmpty
-                         ? "Add dimensions (up to 3)"
-                         : viewModel.clarityDimensions.joined(separator: " · "))
-                        .lineLimit(1)
-                    Spacer()
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption2)
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(AppTheme.textPrimary)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                AppMenuLabel(
+                    title: viewModel.clarityDimensions.isEmpty
+                        ? "Add up to 3 dimensions"
+                        : viewModel.clarityDimensions.joined(separator: ", ")
+                )
             }
         }
     }
 
     private var loadingView: some View {
-        VStack(spacing: 13) {
-            ProgressView()
-                .tint(viewModel.provider?.accentColor ?? AppTheme.signal)
-            Text(viewModel.provider == .googleAnalytics
-                 ? "Loading the Analytics overview…"
-                 : "Loading the provider report…")
-                .font(.footnote)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 44)
-        .appSurface()
+        LoadingRail(widths: [170, 130, 190, 150])
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Loading the report")
     }
 
     @ViewBuilder
     private func payloadContent(_ payload: SiteIntegrationDetailPayload) -> some View {
-        ForEach(Array(payload.warnings.enumerated()), id: \.offset) { _, warning in
+        if !payload.warnings.isEmpty {
             AppFeedbackBanner(
-                title: "Partial provider response",
-                message: warning,
-                icon: "exclamationmark.circle.fill",
-                tint: AppTheme.warning
+                title: "Part of this report is missing",
+                message: payload.warnings.joined(separator: "\n")
             )
         }
 
         if !payload.sections.isEmpty {
-            AppSectionHeader(
-                title: "Overview",
-                count: payload.sections.count,
-                accent: payload.provider.accentColor
-            )
-            LazyVGrid(columns: sectionColumns, spacing: 14) {
+            LazyVGrid(columns: sectionColumns, alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 ForEach(payload.sections) { section in
-                    SiteDetailSectionCard(section: section, accent: payload.provider.accentColor)
+                    SiteDetailSection(section: section)
                 }
             }
         }
 
-        if !payload.series.isEmpty {
-            AppSectionHeader(
-                title: "Timeline",
-                count: payload.series.count,
-                accent: payload.provider.accentColor
-            )
-            ForEach(payload.series) { series in
-                SiteDetailSeriesCard(series: series, accent: payload.provider.accentColor)
-            }
+        ForEach(payload.series) { series in
+            SiteDetailSeriesSection(series: series)
         }
 
-        if !payload.tables.isEmpty {
-            AppSectionHeader(
-                title: "Provider records",
-                count: payload.tables.reduce(0) { $0 + $1.rows.count },
-                accent: payload.provider.accentColor
-            )
-            ForEach(payload.tables) { table in
-                SiteDetailTableCard(table: table, accent: payload.provider.accentColor)
-            }
+        ForEach(payload.tables) { table in
+            SiteDetailTableCard(table: table, accent: payload.provider.accentColor)
         }
 
         if !payload.rawResponses.isEmpty {
@@ -673,26 +618,13 @@ struct SiteIntegrationProviderDetailView: View {
                     fetchedAt: payload.fetchedAt
                 )
             } label: {
-                HStack(spacing: 12) {
-                    AppIconTile(icon: "curlybraces.square", tint: payload.provider.accentColor, size: 40)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Complete API response")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text("Browse every returned non-secret field across \(payload.rawResponses.count) endpoints")
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-                .padding(15)
-                .appSurface(raised: true)
+                AppLinkRow(
+                    title: "Full API response",
+                    subtitle: "Every field the service returned, with secrets removed"
+                )
+                .appSurface()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressScaleButtonStyle())
         }
     }
 
@@ -701,164 +633,129 @@ struct SiteIntegrationProviderDetailView: View {
             for: horizontalSizeClass,
             regularMinimum: 310,
             regularMaximum: 520,
-            spacing: 14
+            spacing: 40
         )
     }
 }
 
 // MARK: - Normalized report cards
 
-private struct SiteDetailSectionCard: View {
+/// Scores become lines; everything else is a plain label and value.
+private struct SiteDetailSection: View {
     let section: SiteIntegrationDetailSection
-    let accent: Color
 
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: 128), spacing: 9)]
+    private func score(_ field: SiteIntegrationDetailField) -> Double? {
+        guard field.label.localizedCaseInsensitiveContains("score") || section.title.localizedCaseInsensitiveContains("score"),
+              let value = field.value.decimalValue.map({ NSDecimalNumber(decimal: $0).doubleValue }),
+              (0...100).contains(value) else { return nil }
+        return section.id.hasPrefix("pagespeed.") ? value * 100 : value
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(accent)
-                    .frame(width: 3, height: 17)
-                Text(section.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-            }
-
-            LazyVGrid(columns: columns, spacing: 9) {
-                ForEach(section.fields) { field in
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(field.label.uppercased())
-                            .font(.caption2.weight(.semibold))
-                            .tracking(0.7)
-                            .foregroundStyle(AppTheme.textTertiary)
-                            .lineLimit(2)
-                        Text(SiteDetailValueFormatter.display(field.value))
-                            .font(.subheadline.weight(.medium).monospacedDigit())
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(4)
-                            .textSelection(.enabled)
+        let scores = section.fields.filter { score($0) != nil }
+        let others = section.fields.filter { score($0) == nil }
+        AppSection(title: section.title) {
+            if !scores.isEmpty {
+                VStack(spacing: 20) {
+                    ForEach(scores) { field in
+                        ScoreLine(label: field.label, score: score(field) ?? 0)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 67, alignment: .topLeading)
-                    .padding(11)
-                    .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                }
+                .padding(.bottom, others.isEmpty ? 0 : 8)
+            }
+            if !others.isEmpty {
+                AppRowGroup {
+                    ForEach(others) { field in
+                        AppDetailRow(title: field.label, value: SiteDetailValueFormatter.display(field.value))
+                    }
                 }
             }
         }
-        .padding(15)
-        .providerSurface(accent: accent)
     }
 }
 
-private struct SiteDetailSeriesCard: View {
+private struct SiteDetailSeriesSection: View {
     let series: SiteIntegrationDetailSeries
-    let accent: Color
     @State private var selectedMetric: String
 
-    init(series: SiteIntegrationDetailSeries, accent: Color) {
+    init(series: SiteIntegrationDetailSeries) {
         self.series = series
-        self.accent = accent
-        let declared = Set(series.metricLabels.keys)
-        let returned = Set(series.points.flatMap { $0.values.keys })
-        _selectedMetric = State(initialValue: declared.union(returned).sorted().first ?? "")
+        _selectedMetric = State(initialValue: Self.metricKeys(in: series).first ?? "")
     }
 
-    private var metricKeys: [String] {
-        let declared = Set(series.metricLabels.keys)
-        let returned = Set(series.points.flatMap { $0.values.keys })
-        return declared.union(returned).sorted()
+    private static func metricKeys(in series: SiteIntegrationDetailSeries) -> [String] {
+        Set(series.metricLabels.keys).union(series.points.flatMap { $0.values.keys }).sorted()
     }
 
     private var chartPoints: [SiteIntegrationDetailSeriesPoint] {
         series.points.filter { $0.values[selectedMetric] != nil }
     }
 
+    private func label(for metric: String) -> String {
+        series.metricLabels[metric] ?? SiteDetailValueFormatter.humanized(metric)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(series.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-                if metricKeys.count > 1 {
+        let metrics = Self.metricKeys(in: series)
+        let points = chartPoints
+        AppSection(title: series.title) {
+            if metrics.count > 1 {
+                Menu {
                     Picker("Metric", selection: $selectedMetric) {
-                        ForEach(metricKeys, id: \.self) { metric in
-                            Text(series.metricLabels[metric] ?? SiteDetailValueFormatter.humanized(metric))
-                                .tag(metric)
+                        ForEach(metrics, id: \.self) { metric in
+                            Text(label(for: metric)).tag(metric)
                         }
                     }
-                    .pickerStyle(.menu)
-                    .font(.footnote)
+                } label: {
+                    AppMenuLabel(title: label(for: selectedMetric))
                 }
+                .accessibilityLabel("Metric")
+                .accessibilityValue(label(for: selectedMetric))
             }
 
-            if chartPoints.isEmpty {
-                Text("No points were returned for this metric.")
-                    .font(.footnote)
+            if points.isEmpty {
+                Text("No points for this metric in this period.")
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 120)
             } else {
-                Chart(chartPoints) { point in
-                    if let value = point.values[selectedMetric] {
-                        AreaMark(
-                            x: .value("Period", point.x),
-                            y: .value("Value", value)
-                        )
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [accent.opacity(0.23), accent.opacity(0.015)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-
-                        LineMark(
-                            x: .value("Period", point.x),
-                            y: .value("Value", value)
-                        )
-                        .foregroundStyle(accent)
-                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        .interpolationMethod(.monotone)
+                Chart {
+                    ForEach(points) { point in
+                        if let value = point.values[selectedMetric] {
+                            LineMark(x: .value("Period", point.x), y: .value("Value", value))
+                                .foregroundStyle(AppTheme.lineSites)
+                                .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                                .interpolationMethod(.monotone)
+                        }
+                    }
+                    if let last = points.last, let value = last.values[selectedMetric] {
+                        PointMark(x: .value("Period", last.x), y: .value("Value", value))
+                            .symbol { AppChartStop(color: AppTheme.lineSites) }
                     }
                 }
                 .chartLegend(.hidden)
                 .chartYAxis {
-                    AxisMarks(position: .leading) {
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                    AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) {
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
                             .foregroundStyle(AppTheme.divider)
                         AxisValueLabel()
                             .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textTertiary)
                     }
                 }
                 .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 5)) {
-                        AxisGridLine().foregroundStyle(.clear)
+                    AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) {
                         AxisValueLabel()
                             .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
+                            .foregroundStyle(AppTheme.textTertiary)
                     }
                 }
-                .frame(height: 220)
+                .frame(height: 230)
                 .accessibilityLabel(series.title)
-            }
-
-            HStack {
-                Text(series.metricLabels[selectedMetric] ?? SiteDetailValueFormatter.humanized(selectedMetric))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(accent)
-                Spacer()
-                Text("\(chartPoints.count.formatted()) points")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(AppTheme.textTertiary)
+                .accessibilityValue("\(label(for: selectedMetric)), \(points.count) points")
             }
         }
-        .padding(15)
-        .providerSurface(accent: accent)
         .onChange(of: series.id) { _, _ in
-            selectedMetric = metricKeys.first ?? ""
+            selectedMetric = metrics.first ?? ""
         }
     }
 }
@@ -916,14 +813,12 @@ private struct SiteDetailTableCard: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline, spacing: 9) {
                 Text(table.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Text(table.rows.count.formatted())
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(accent)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(accent.opacity(0.10), in: Capsule())
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
                 Spacer()
 
                 Menu {
@@ -951,8 +846,8 @@ private struct SiteDetailTableCard: View {
                     Image(systemName: "arrow.up.arrow.down")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 36, height: 36)
-                        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(width: 44, height: 44)
+                        .background(AppTheme.surface, in: Circle())
                 }
                 .accessibilityLabel("Sort \(table.title)")
             }
@@ -960,8 +855,8 @@ private struct SiteDetailTableCard: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(AppTheme.textTertiary)
-                TextField("Search all returned rows", text: $searchText)
-                    .font(.footnote)
+                TextField("Search rows", text: $searchText)
+                    .font(.subheadline)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 if !searchText.isEmpty {
@@ -972,9 +867,9 @@ private struct SiteDetailTableCard: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 11)
-            .frame(minHeight: 42)
-            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .padding(.horizontal, 16)
+            .frame(minHeight: 46)
+            .background(AppTheme.surface, in: Capsule())
 
             if rowSlice.indices.isEmpty {
                 Text(searchText.isEmpty ? "No rows returned." : "No rows match your search.")
@@ -1007,8 +902,6 @@ private struct SiteDetailTableCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(15)
-        .appSurface()
         .onChange(of: searchText) { _, _ in displayedRowLimit = Self.rowBatchSize }
         .onChange(of: table.id) { _, _ in displayedRowLimit = Self.rowBatchSize }
     }
@@ -1018,9 +911,8 @@ private struct SiteDetailTableCard: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     ForEach(columns, id: \.self) { column in
-                        Text(SiteDetailValueFormatter.humanized(column).uppercased())
+                        Text(SiteDetailValueFormatter.humanized(column))
                             .font(.caption2.weight(.semibold))
-                            .tracking(0.45)
                             .foregroundStyle(AppTheme.textSecondary)
                             .frame(width: width(for: column), alignment: .leading)
                             .padding(.horizontal, 9)
@@ -1034,7 +926,7 @@ private struct SiteDetailTableCard: View {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(columns, id: \.self) { column in
                             Text(SiteDetailValueFormatter.display(row[column] ?? .null))
-                                .font(.caption.monospacedDigit())
+                                .font(.caption)
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .lineLimit(nil)
                                 .textSelection(.enabled)
@@ -1049,24 +941,13 @@ private struct SiteDetailTableCard: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-        }
     }
 
     private func compactRows(rowIndices: [Int]) -> some View {
-        LazyVStack(spacing: 9) {
+        LazyVStack(spacing: 0) {
             ForEach(Array(rowIndices.enumerated()), id: \.element) { index, rowIndex in
                 let row = table.rows[rowIndex]
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("ROW \((index + 1).formatted())")
-                            .font(.caption2.weight(.semibold))
-                            .tracking(0.65)
-                            .foregroundStyle(accent)
-                        Spacer()
-                    }
                     ForEach(columns, id: \.self) { column in
                         if let value = row[column] {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -1075,7 +956,7 @@ private struct SiteDetailTableCard: View {
                                     .foregroundStyle(AppTheme.textSecondary)
                                     .frame(maxWidth: 118, alignment: .leading)
                                 Text(SiteDetailValueFormatter.display(value))
-                                    .font(.caption.weight(.medium).monospacedDigit())
+                                    .font(.caption.weight(.medium))
                                     .foregroundStyle(AppTheme.textPrimary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .textSelection(.enabled)
@@ -1083,8 +964,9 @@ private struct SiteDetailTableCard: View {
                         }
                     }
                 }
-                .padding(12)
-                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .padding(.vertical, 14)
+                .accessibilityElement(children: .combine)
+                if index < rowIndices.count - 1 { AppInsetDivider(leading: 0) }
             }
         }
     }
@@ -1158,17 +1040,17 @@ private struct SiteDetailRawResponseExplorer: View {
                     HStack(spacing: 12) {
                         SiteProviderMark(provider: provider, size: 28)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Sanitized provider payload")
+                            Text("Response fields")
                                 .font(.headline)
                                 .foregroundStyle(AppTheme.textPrimary)
-                            Text("Secrets are redacted; all other returned leaf fields are shown.")
+                            Text("Secrets are removed. Everything else is here.")
                                 .font(.footnote)
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
                         Spacer()
                     }
                     .padding(15)
-                    .providerSurface(accent: provider.accentColor)
+                    .appSurface()
 
                     Picker("Endpoint", selection: $selectedEndpoint) {
                         ForEach(responses.keys.sorted(), id: \.self) { key in
@@ -1195,18 +1077,17 @@ private struct SiteDetailRawResponseExplorer: View {
 
                     AppSectionHeader(
                         title: "Fields",
-                        count: leaves.count,
-                        accent: provider.accentColor
+                        count: leaves.count
                     )
 
                     ForEach(leaves) { leaf in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(leaf.path)
-                                .font(.caption2.monospaced().weight(.semibold))
+                                .font(.mono(weight: .semibold))
                                 .foregroundStyle(provider.accentColor)
                                 .textSelection(.enabled)
                             Text(SiteDetailValueFormatter.display(leaf.value))
-                                .font(.footnote.monospaced())
+                                .font(.mono())
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .textSelection(.enabled)
@@ -1256,15 +1137,15 @@ private enum SiteDetailValueFormatter {
     nonisolated static func display(_ value: SiteIntegrationJSONValue) -> String {
         switch value {
         case .string(let value):
-            return value.isEmpty ? "—" : value
+            return value.isEmpty ? "None" : value
         case .integer(let value):
             return value.formatted(.number.grouping(.automatic))
         case .unsignedInteger(let value):
             return value.formatted(.number.grouping(.automatic))
         case .decimal:
-            return value.stringValue ?? "—"
+            return value.stringValue ?? "None"
         case .number(let value):
-            guard value.isFinite else { return "—" }
+            guard value.isFinite else { return "None" }
             if value.rounded() == value {
                 return value.formatted(.number.grouping(.automatic).precision(.fractionLength(0)))
             }
@@ -1272,7 +1153,7 @@ private enum SiteDetailValueFormatter {
         case .bool(let value):
             return value ? "Yes" : "No"
         case .null:
-            return "—"
+            return "None"
         case .array(let values):
             if values.isEmpty { return "[]" }
             return values.map(display).joined(separator: ", ")
@@ -1280,7 +1161,7 @@ private enum SiteDetailValueFormatter {
             if object.isEmpty { return "{}" }
             return object.keys.sorted().map { key in
                 "\(humanized(key)): \(display(object[key] ?? .null))"
-            }.joined(separator: " · ")
+            }.joined(separator: ", ")
         }
     }
 

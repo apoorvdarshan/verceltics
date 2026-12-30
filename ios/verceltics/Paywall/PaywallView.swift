@@ -13,7 +13,7 @@ struct PaywallView: View {
     @State private var transactionAlert: TransactionAlert?
 
     private var subscribeButtonLabel: String {
-        if paywall.isLoading { return "Loading plans…" }
+        if paywall.isLoading { return "Loading plans" }
         guard let package = selectedPackage else { return "Choose a plan" }
         switch package.storeProduct.productIdentifier {
         case PaywallManager.lifetimeProductID:
@@ -57,7 +57,7 @@ struct PaywallView: View {
         case PaywallManager.lifetimeProductID:
             return "Lifetime access"
         case PaywallManager.yearlyProductID where isEligibleForTrial:
-            return "Yearly · \(trialBadgeText)"
+            return "Yearly, \(trialBadgeText)"
         case PaywallManager.yearlyProductID:
             return "Yearly access"
         case PaywallManager.monthlyProductID:
@@ -168,15 +168,15 @@ struct PaywallView: View {
     }
 
     private var regularPaywallLayout: some View {
-        HStack(alignment: .top, spacing: 24) {
-            VStack(spacing: 18) {
+        HStack(alignment: .top, spacing: 56) {
+            VStack(alignment: .leading, spacing: 32) {
                 hero
-                ProAccessScope()
+                ProviderLines()
                 benefits
             }
             .frame(minWidth: 380, maxWidth: .infinity)
 
-            VStack(spacing: 22) {
+            VStack(alignment: .leading, spacing: 28) {
                 plans
                 purchaseFooter
             }
@@ -185,90 +185,64 @@ struct PaywallView: View {
     }
 
     private var compactPaywallLayout: some View {
-        VStack(spacing: 20) {
+        VStack(alignment: .leading, spacing: 32) {
             hero
-            ProAccessScope()
-            benefits
+            ProviderLines()
             plans
+            benefits
             purchaseFooter
         }
     }
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image("AppLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 50, height: 50)
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
-                    }
-                    .shadow(color: AppTheme.shadowSoft, radius: 10, y: 4)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("VERCELTICS PRO")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.4)
-                        .foregroundStyle(AppTheme.signal)
-                    Text("ONE ENTITLEMENT · EVERY CONNECTION")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-            }
-
             Text("Open the whole stack.")
-                .font(.largeTitle.weight(.bold))
-                .fontDesign(.rounded)
+                .font(.largeTitle)
                 .foregroundStyle(AppTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
 
-            Text("Open projects, deployments, domains, site services, provider dashboards, and advanced tools across all \(IntegrationCatalogSummary.totalCount) integrations.")
-                .font(.subheadline)
+            Text("Verceltics Pro opens every project, domain, report and provider tool behind the lists you already see.")
+                .font(.body)
                 .foregroundStyle(AppTheme.textSecondary)
-                .lineSpacing(2)
+                .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var benefits: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 18) {
             ProBenefitRow(
-                icon: "point.3.connected.trianglepath.dotted",
-                title: "Details and provider tools",
-                subtitle: "Open dashboards, reports, API catalogs, and confirmed provider actions."
+                title: "The full tools of every provider",
+                subtitle: "Dashboards, reports, API catalogs and actions that ask before they change anything."
             )
-            AppInsetDivider(leading: 58)
             ProBenefitRow(
-                icon: "lock.shield.fill",
-                title: "Private connections",
-                subtitle: "Credentials stay in this device’s Keychain; requests go directly to provider APIs."
+                title: "Your credentials stay with you",
+                subtitle: "They live in this device’s Keychain and go straight to each provider’s API."
             )
         }
-        .appSurface()
     }
 
     @ViewBuilder
     private var plans: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Choose your access")
-                    .font(.title3.weight(.semibold))
+                Text("Choose a plan")
+                    .font(.title3)
                     .foregroundStyle(AppTheme.textPrimary)
-                Text("Every option unlocks the same Pro features.")
-                    .font(.footnote)
+                    .accessibilityAddTraits(.isHeader)
+                Text("They all open the same features.")
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
             }
+            .padding(.bottom, 4)
 
             if paywall.isLoading {
                 HStack(spacing: 10) {
                     ProgressView().tint(AppTheme.signal)
-                    Text("Loading App Store plans…")
-                        .font(.footnote.weight(.semibold))
+                    Text("Loading plans from the App Store")
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
@@ -326,7 +300,7 @@ struct PaywallView: View {
     }
 
     private var purchaseFooter: some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Button {
                 isRestoring = true
                 transactionAlert = nil
@@ -347,38 +321,34 @@ struct PaywallView: View {
                 }
             } label: {
                 HStack(spacing: 7) {
+                    Text("Restore purchases")
+                        .font(.subheadline.weight(.semibold))
                     if isRestoring {
                         ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: "arrow.clockwise")
                     }
-                    Text("Restore purchases")
-                        .font(.footnote.weight(.semibold))
                 }
-                .foregroundStyle(AppTheme.textSecondary)
+                .foregroundStyle(AppTheme.signal)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .disabled(isRestoring || isPurchasing)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 22) {
                 if let privacyURL = URL(string: "https://verceltics.com/privacy"),
                    let termsURL = URL(string: "https://verceltics.com/terms") {
                     Link("Privacy Policy", destination: privacyURL)
-                    Text("·")
                     Link("Terms of Use", destination: termsURL)
                 }
             }
-            .font(.footnote)
+            .font(.subheadline)
             .foregroundStyle(AppTheme.textSecondary)
 
             Text("Purchases are handled by Apple. Subscriptions can be managed in your Apple Account settings.")
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineSpacing(1.5)
-                .frame(maxWidth: 460)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var purchaseBar: some View {
@@ -415,27 +385,12 @@ struct PaywallView: View {
             } label: {
                 HStack(spacing: 10) {
                     if isPurchasing || paywall.isLoading {
-                        ProgressView()
-                            .tint(selectedPackage != nil ? AppTheme.canvas : AppTheme.textSecondary)
+                        ProgressView().tint(AppTheme.onSignal)
                     }
                     Text(subscribeButtonLabel)
-                        .font(.headline)
-                    if !isPurchasing && !paywall.isLoading {
-                        Image(systemName: "arrow.right")
-                            .font(.callout.weight(.semibold))
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 54)
-                .background(selectedPackage != nil ? AppTheme.signal : AppTheme.surfaceRaised)
-                .foregroundStyle(selectedPackage != nil ? AppTheme.canvas : AppTheme.textTertiary)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
                 }
             }
-            .buttonStyle(PressScaleButtonStyle())
+            .buttonStyle(AppPrimaryButtonStyle())
             .disabled(paywall.isLoading || selectedPackage == nil || isPurchasing || isRestoring)
             .accessibilityLabel(isPurchasing ? "Completing purchase" : subscribeButtonLabel)
             .accessibilityValue(isPurchasing ? "In progress" : purchaseDisclosure)
@@ -451,13 +406,9 @@ struct PaywallView: View {
         .padding(.bottom, 8)
         .frame(maxWidth: horizontalSizeClass == .regular ? 720 : 620)
         .frame(maxWidth: .infinity)
-        .background(
-            AppTheme.surface
-                .shadow(color: AppTheme.shadowSoft, radius: 12, y: -4)
-                .ignoresSafeArea(edges: .bottom)
-        )
+        .background(AppTheme.canvas.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
-            Rectangle().fill(AppTheme.divider).frame(height: 0.5)
+            Rectangle().fill(AppTheme.divider).frame(height: 1)
         }
     }
 
@@ -488,110 +439,71 @@ struct PaywallView: View {
     }
 }
 
-private struct ProAccessScope: View {
+/// Every service the app connects to, as stops on its workspace's line.
+struct ProviderLines: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var isRevealed = false
-    private let lanes = IntegrationCatalogSummary.lanes
+    @State private var progress: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 5) {
-                    scopeTitle
-                    connectionCount
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline) {
-                    scopeTitle
-                    Spacer(minLength: 10)
-                    connectionCount
+        VStack(alignment: .leading, spacing: 22) {
+            line(IntegrationCatalogSummary.lanes[0], color: AppTheme.lineHosting, delay: 0) {
+                ForEach(AccountProvider.allCases) { provider in
+                    stop { ProviderMark(provider: provider, size: 14) }
                 }
             }
-
-            VStack(spacing: 0) {
-                ForEach(Array(lanes.enumerated()), id: \.element.id) { index, lane in
-                    ProAccessScopeRow(lane: lane, isRevealed: isRevealed)
-                    if index < lanes.count - 1 {
-                        AppInsetDivider(leading: 46)
-                    }
+            line(IntegrationCatalogSummary.lanes[1], color: AppTheme.lineRegistrars, delay: 0.12) {
+                ForEach(RegistrarProvider.allCases) { provider in
+                    stop { RegistrarMark(provider: provider, size: 24) }
+                }
+            }
+            line(IntegrationCatalogSummary.lanes[2], color: AppTheme.lineSites, delay: 0.24) {
+                ForEach(SiteIntegrationProvider.allCases) { provider in
+                    stop { SiteProviderMark(provider: provider, size: 14) }
                 }
             }
         }
-        .padding(18)
-        .appSurface()
-        .overlay(alignment: .leading) {
-            Capsule()
-                .fill(AppTheme.signal)
-                .frame(width: 2)
-                .padding(.vertical, 18)
-                .padding(.leading, 1)
-                .scaleEffect(y: isRevealed ? 1 : 0, anchor: .top)
-                .accessibilityHidden(true)
-        }
+        .onAppear { progress = 1 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Pro includes \(IntegrationCatalogSummary.accessibilitySummary)")
-        .task(id: reduceMotion) {
-            isRevealed = reduceMotion
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 0.62)) {
-                isRevealed = true
-            }
-        }
     }
 
-    private var scopeTitle: some View {
-        Text("PRO ACCESS SCOPE")
-            .font(.caption2.weight(.bold))
-            .tracking(1)
-            .foregroundStyle(AppTheme.textSecondary)
-    }
-
-    private var connectionCount: some View {
-        Text("\(IntegrationCatalogSummary.totalCount) CONNECTIONS")
-            .font(.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(AppTheme.signal)
-    }
-}
-
-private struct ProAccessScopeRow: View {
-    let lane: IntegrationCatalogLane
-    let isRevealed: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: lane.icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(AppTheme.signal)
-                .frame(width: 34, height: 34)
-                .background(AppTheme.signal.opacity(0.11))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 2) {
+    private func line<Stops: View>(
+        _ lane: IntegrationCatalogLane,
+        color: Color,
+        delay: Double,
+        @ViewBuilder stops: () -> Stops
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(lane.label)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                     .foregroundStyle(AppTheme.textPrimary)
+                Spacer(minLength: 12)
                 Text(lane.detail)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-
-            Spacer(minLength: 8)
-
-            Text("\(lane.count)")
-                .font(.title3.weight(.bold).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-                .contentTransition(.numericText())
-
-            Circle()
-                .fill(AppTheme.signal)
-                .frame(width: 6, height: 6)
-                .scaleEffect(isRevealed ? 1 : 0.01)
-                .opacity(isRevealed ? 1 : 0)
-                .accessibilityHidden(true)
+            HStack(spacing: 0) { stops() }
+                .background(alignment: .leading) {
+                    Capsule()
+                        .fill(color)
+                        .frame(height: AppTheme.lineWidth)
+                        .scaleEffect(x: progress, anchor: .leading)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).delay(delay), value: progress)
+                }
         }
-        .padding(.vertical, 10)
+    }
+
+    private func stop<Mark: View>(@ViewBuilder mark: () -> Mark) -> some View {
+        mark()
+            .frame(width: 26, height: 26)
+            .background(AppTheme.surfaceRaised, in: Circle())
+            .padding(2)
+            .background(AppTheme.canvas, in: Circle())
+            .frame(maxWidth: .infinity)
     }
 }
 
@@ -602,30 +514,19 @@ private struct TransactionAlert: Identifiable {
 }
 
 private struct ProBenefitRow: View {
-    let icon: String
     let title: String
     let subtitle: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppTheme.signal)
-                .frame(width: 36, height: 36)
-                .background(AppTheme.signal.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(AppTheme.textPrimary)
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
     }
 }
 
@@ -660,25 +561,14 @@ struct PlanCard: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 18)
-            .background(isSelected ? AppTheme.signal.opacity(0.09) : AppTheme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? AppTheme.signal.opacity(0.7) : AppTheme.stroke,
-                        lineWidth: isSelected ? 1 : 0.5
-                    )
+                RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous)
+                    .strokeBorder(AppTheme.signal, lineWidth: isSelected ? 2 : 0)
             }
-            .overlay(alignment: .leading) {
-                Capsule()
-                    .fill(AppTheme.signal)
-                    .frame(width: 3)
-                    .padding(.vertical, 13)
-                    .padding(.leading, 1)
-                    .opacity(isSelected ? 1 : 0)
-            }
+            .contentShape(Rectangle())
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isSelected)
         }
         .buttonStyle(PressScaleButtonStyle())
@@ -716,14 +606,9 @@ struct PlanCard: View {
     @ViewBuilder
     private var planBadge: some View {
         if let badge {
-            Text(dynamicTypeSize.isAccessibilitySize ? badge : badge.uppercased())
-                .font(.caption2.weight(.bold))
-                .tracking(dynamicTypeSize.isAccessibilitySize ? 0 : 0.35)
+            Text(badge)
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(AppTheme.success)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(AppTheme.success.opacity(0.12))
-                .clipShape(Capsule())
         }
     }
 
@@ -749,7 +634,7 @@ struct PlanCard: View {
 
     private var billingDetail: some View {
         Text(showTrial ? "\(detail) after trial" : detail)
-            .font(.footnote.weight(.semibold))
+            .font(.subheadline)
             .foregroundStyle(AppTheme.textSecondary)
     }
 

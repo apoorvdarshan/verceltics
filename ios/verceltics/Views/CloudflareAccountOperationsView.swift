@@ -162,7 +162,7 @@ struct CloudflareAccountOperationsView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     accountHeader
 
                     if let error = viewModel.accountError {
@@ -175,13 +175,15 @@ struct CloudflareAccountOperationsView: View {
                     rolesPanel
                     auditPanel
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 820 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle("Account operations")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Account")
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .sheet(item: $selectedAuditEvent) { event in
@@ -199,44 +201,18 @@ struct CloudflareAccountOperationsView: View {
                 CloudflareAccountRoleDetailView(role: role)
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var accountHeader: some View {
-        HStack(alignment: .top, spacing: 13) {
-            AppIconTile(icon: "building.2.crop.circle.fill", tint: CloudflareStyle.orange, size: 50)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(viewModel.account.name)
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(2)
-                Text(email)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text("ACCESS & AUDIT")
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(1.0)
-                    .foregroundStyle(CloudflareStyle.orange.opacity(0.8))
-            }
-
-            Spacer(minLength: 8)
-            if viewModel.isLoading {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
-            } else {
-                CloudflareStatusPill(text: "LIVE", color: CloudflareStyle.green)
-            }
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
+        CloudflareDetailHeader(
+            subtitle: "\(viewModel.account.name), \(email)",
+            isLoading: viewModel.isLoading
+        )
     }
 
     private var identityPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Account metadata", icon: "info.circle.fill")
-            panelDivider
+        CloudflareGroup(title: "Details") {
             CloudflareDetailRow(icon: "number", title: "Account ID", value: viewModel.account.id)
             CloudflareDetailRow(icon: "building.2", title: "Name", value: viewModel.account.name)
             CloudflareDetailRow(icon: "person.text.rectangle", title: "Type", value: viewModel.account.type?.capitalized ?? "Not returned")
@@ -256,15 +232,12 @@ struct CloudflareAccountOperationsView: View {
                 value: viewModel.account.settings?.abuseContactEmail ?? "Not returned"
             )
         }
-        .cloudflarePanel()
     }
 
     @ViewBuilder
     private var managementPanel: some View {
         if viewModel.account.managedBy != nil {
-            VStack(spacing: 0) {
-                CloudflareSectionHeader(title: "Managed by", icon: "point.3.connected.trianglepath.dotted")
-                panelDivider
+            CloudflareGroup(title: "Managed by") {
                 CloudflareDetailRow(
                     icon: "building.columns.fill",
                     title: "Parent organization",
@@ -276,14 +249,11 @@ struct CloudflareAccountOperationsView: View {
                     value: viewModel.account.managedBy?.parentOrganizationID ?? "Not returned"
                 )
             }
-            .cloudflarePanel()
         }
     }
 
     private var membersPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Members", icon: "person.2.fill", count: viewModel.members.count)
-            panelDivider
+        CloudflareGroup(title: "Members", count: viewModel.members.count) {
             if viewModel.isLoading && viewModel.members.isEmpty {
                 sectionLoading
             } else if let error = viewModel.membersError {
@@ -296,37 +266,33 @@ struct CloudflareAccountOperationsView: View {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(alignment: .top, spacing: 11) {
                                 Image(systemName: member.user?.twoFactorAuthenticationEnabled == true ? "person.badge.shield.checkmark.fill" : "person.crop.circle.fill")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(member.user?.twoFactorAuthenticationEnabled == true ? CloudflareStyle.green : CloudflareStyle.orange)
-                                    .frame(width: 36, height: 36)
-                                    .background(AppTheme.strokeSoft)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(member.user?.twoFactorAuthenticationEnabled == true ? CloudflareStyle.green : AppTheme.lineHosting)
+                                    .frame(width: 28, height: 36)
 
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(member.displayName)
-                                        .font(.system(size: 14, weight: .bold))
+                                        .font(.headline)
                                         .foregroundStyle(AppTheme.textPrimary)
                                     Text(member.resolvedEmail)
-                                        .font(.system(size: 11, weight: .medium))
-                                        .foregroundStyle(AppTheme.textTertiary)
+                                        .font(.footnote)
+                                        .foregroundStyle(AppTheme.textSecondary)
                                     Text(member.roles.isEmpty ? "Policy-based access" : member.roles.map(\.name).joined(separator: ", "))
-                                        .font(.system(size: 10, weight: .semibold))
+                                        .font(.footnote.weight(.semibold))
                                         .foregroundStyle(AppTheme.textSecondary)
                                         .lineLimit(2)
                                 }
                                 Spacer(minLength: 6)
                                 CloudflareStatusPill(
-                                    text: member.status?.uppercased() ?? "UNKNOWN",
-                                    color: member.status == "accepted" ? CloudflareStyle.green : CloudflareStyle.amber
+                                    text: member.status?.sentenceCased ?? "Unknown",
+                                    color: member.status == "accepted" ? CloudflareStyle.green : AppTheme.lineHosting
                                 )
                             }
 
-                            HStack(spacing: 8) {
-                                accessPill("\(member.roles.count) roles", icon: "person.badge.key.fill")
-                                accessPill("\(member.policies.count) policies", icon: "checklist.checked")
-                                accessPill(member.user?.twoFactorAuthenticationEnabled == true ? "2FA on" : "2FA off", icon: "lock.shield")
-                                Spacer(minLength: 0)
-                                CloudflareChevron()
+                            if member.user?.twoFactorAuthenticationEnabled != true {
+                                Text("Two-factor sign-in is off")
+                                    .font(.footnote)
+                                    .foregroundStyle(AppTheme.warning)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -338,13 +304,10 @@ struct CloudflareAccountOperationsView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var rolesPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Available roles", icon: "person.badge.key.fill", count: viewModel.roles.count)
-            panelDivider
+        CloudflareGroup(title: "Available roles", count: viewModel.roles.count) {
             if viewModel.isLoading && viewModel.roles.isEmpty {
                 sectionLoading
             } else if let error = viewModel.rolesError {
@@ -357,23 +320,23 @@ struct CloudflareAccountOperationsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(role.name)
-                                    .font(.system(size: 13, weight: .bold))
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
                                 Spacer()
                                 Text("\(role.permissions.count) grants")
-                                    .font(.system(size: 9, weight: .semibold).monospacedDigit())
-                                    .foregroundStyle(CloudflareStyle.orange.opacity(0.76))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AppTheme.textSecondary)
                                 CloudflareChevron()
                             }
                             if let description = role.description, !description.isEmpty {
                                 Text(description)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                    .font(.footnote)
+                                    .foregroundStyle(AppTheme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if !role.permissions.isEmpty {
                                 Text(permissionSummary(role))
-                                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                    .font(.mono(weight: .semibold))
                                     .foregroundStyle(AppTheme.textSecondary)
                                     .lineLimit(3)
                             }
@@ -387,13 +350,10 @@ struct CloudflareAccountOperationsView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var auditPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Audit log · 7 days", icon: "clock.arrow.circlepath", count: viewModel.auditEvents.count)
-            panelDivider
+        CloudflareGroup(title: "Audit log, last 7 days", count: viewModel.auditEvents.count) {
             if viewModel.isLoading && viewModel.auditEvents.isEmpty {
                 sectionLoading
             } else if let error = viewModel.auditError {
@@ -405,19 +365,17 @@ struct CloudflareAccountOperationsView: View {
                     Button { selectedAuditEvent = event } label: {
                         HStack(spacing: 11) {
                             Image(systemName: auditIcon(event.action?.type))
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(auditColor(event.action?.result))
-                                .frame(width: 34, height: 34)
-                                .background(auditColor(event.action?.result).opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .frame(width: 28, height: 34)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(event.action?.description ?? event.action?.type?.capitalized ?? "Cloudflare activity")
-                                    .font(.system(size: 13, weight: .bold))
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
                                     .lineLimit(2)
                                 Text(auditSubtitle(event))
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                    .font(.footnote)
+                                    .foregroundStyle(AppTheme.textSecondary)
                                     .lineLimit(1)
                             }
                             Spacer(minLength: 7)
@@ -432,7 +390,6 @@ struct CloudflareAccountOperationsView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var panelDivider: some View {
@@ -445,7 +402,7 @@ struct CloudflareAccountOperationsView: View {
 
     private var sectionLoading: some View {
         ProgressView()
-            .tint(CloudflareStyle.orange)
+            .tint(AppTheme.lineHosting)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 26)
     }
@@ -454,14 +411,6 @@ struct CloudflareAccountOperationsView: View {
         CloudflareEmptySection(icon: "exclamationmark.triangle.fill", title: title, message: message)
     }
 
-    private func accessPill(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(AppTheme.textSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(AppTheme.strokeSoft, in: Capsule())
-    }
 
     private func booleanText(_ value: Bool?, trueText: String = "On", falseText: String = "Off") -> String {
         guard let value else { return "Not returned" }
@@ -475,7 +424,7 @@ struct CloudflareAccountOperationsView: View {
                 let mode = grant.write == true ? "read/write" : grant.read == true ? "read" : "none"
                 return "\(key.replacingOccurrences(of: "_", with: " ")): \(mode)"
             }
-            .joined(separator: "  ·  ")
+            .joined(separator: ", ")
     }
 
     private func auditIcon(_ type: String?) -> String {
@@ -494,7 +443,7 @@ struct CloudflareAccountOperationsView: View {
     private func auditSubtitle(_ event: CloudflareAccountAuditEvent) -> String {
         let actor = event.actor?.email ?? event.actor?.type ?? "Unknown actor"
         let date = event.date?.formatted(date: .abbreviated, time: .shortened) ?? "Unknown time"
-        return "\(actor) · \(date)"
+        return "\(actor), \(date)"
     }
 }
 
@@ -507,10 +456,8 @@ private struct CloudflareAccountMemberDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Member", icon: "person.crop.circle.fill")
-                        Divider().overlay(AppTheme.divider)
+                VStack(alignment: .leading, spacing: 28) {
+                    CloudflareGroup(title: "Member") {
                         CloudflareDetailRow(icon: "person.fill", title: "Name", value: member.displayName)
                         CloudflareDetailRow(icon: "envelope.fill", title: "Email", value: member.resolvedEmail)
                         CloudflareDetailRow(icon: "number", title: "Membership ID", value: member.id)
@@ -522,10 +469,9 @@ private struct CloudflareAccountMemberDetailView: View {
                             icon: "lock.shield.fill",
                             title: "Two-factor authentication",
                             value: member.user?.twoFactorAuthenticationEnabled == true ? "Enabled" : "Not enabled",
-                            valueColor: member.user?.twoFactorAuthenticationEnabled == true ? CloudflareStyle.green : CloudflareStyle.amber
+                            valueColor: member.user?.twoFactorAuthenticationEnabled == true ? CloudflareStyle.green : AppTheme.lineHosting
                         )
                     }
-                    .cloudflarePanel()
 
                     collectionPanel(
                         title: "Assigned roles",
@@ -536,21 +482,19 @@ private struct CloudflareAccountMemberDetailView: View {
                         emptyMessage: "This membership has no legacy roles. Access may be policy based."
                     )
 
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Policies", icon: "checklist.checked", count: member.policies.count)
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Policies", count: member.policies.count) {
                         if member.policies.isEmpty {
                             CloudflareEmptySection(icon: "checklist", title: "No policies returned", message: "This membership may use legacy account roles instead.")
                         } else {
                             ForEach(Array(member.policies.enumerated()), id: \.offset) { index, policy in
                                 VStack(alignment: .leading, spacing: 7) {
                                     HStack {
-                                        Text(policy.access?.uppercased() ?? "POLICY")
-                                            .font(.system(size: 10, weight: .semibold))
+                                        Text(policy.access?.sentenceCased ?? "Policy")
+                                            .font(.footnote.weight(.semibold))
                                             .foregroundStyle(policy.access == "deny" ? CloudflareStyle.red : CloudflareStyle.green)
                                         Spacer()
                                         Text(policy.id)
-                                            .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                                            .font(.mono(size: 12, weight: .semibold))
                                             .foregroundStyle(AppTheme.textTertiary)
                                             .lineLimit(1)
                                             .truncationMode(.middle)
@@ -570,7 +514,6 @@ private struct CloudflareAccountMemberDetailView: View {
                             }
                         }
                     }
-                    .cloudflarePanel()
                 }
                 .padding()
                 .frame(maxWidth: 720)
@@ -580,7 +523,7 @@ private struct CloudflareAccountMemberDetailView: View {
         .navigationTitle("Member access")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func collectionPanel(
@@ -589,9 +532,7 @@ private struct CloudflareAccountMemberDetailView: View {
         values: [(String, String)],
         emptyMessage: String
     ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon, count: values.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: title, count: values.count) {
             if values.isEmpty {
                 CloudflareEmptySection(icon: icon, title: "None returned", message: emptyMessage)
             } else {
@@ -600,17 +541,15 @@ private struct CloudflareAccountMemberDetailView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func policyValue(_ title: String, value: CloudflareJSONValue) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased())
-                .font(.system(size: 8, weight: .semibold))
-                .tracking(0.7)
-                .foregroundStyle(AppTheme.textTertiary)
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             Text(value.operationsDisplayText)
-                .font(.system(size: 10, weight: .medium))
+                .font(.footnote)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -627,39 +566,32 @@ private struct CloudflareAccountRoleDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Role", icon: "person.badge.key.fill")
-                        Divider().overlay(AppTheme.divider)
+                VStack(alignment: .leading, spacing: 28) {
+                    CloudflareGroup(title: "Role") {
                         CloudflareDetailRow(icon: "tag.fill", title: "Name", value: role.name)
                         CloudflareDetailRow(icon: "number", title: "Role ID", value: role.id)
                         if let description = role.description {
                             CloudflareDetailRow(icon: "text.alignleft", title: "Description", value: description)
                         }
                     }
-                    .cloudflarePanel()
 
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Permission grants", icon: "checkmark.shield.fill", count: role.permissions.count)
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Permission grants", count: role.permissions.count) {
                         if role.permissions.isEmpty {
                             CloudflareEmptySection(icon: "lock.slash", title: "No grants returned", message: "Cloudflare did not include permission grants for this role.")
                         } else {
                             ForEach(Array(role.permissions.sorted { $0.key < $1.key }.enumerated()), id: \.element.key) { index, entry in
                                 HStack(spacing: 11) {
                                     Image(systemName: entry.value.write == true ? "pencil.and.list.clipboard" : "eye.fill")
-                                        .font(.system(size: 11, weight: .bold))
-                                        .foregroundStyle(entry.value.write == true ? CloudflareStyle.orange : CloudflareStyle.green)
-                                        .frame(width: 34, height: 34)
-                                        .background(AppTheme.strokeSoft)
-                                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(entry.value.write == true ? AppTheme.lineHosting : CloudflareStyle.green)
+                                        .frame(width: 28, height: 34)
                                     Text(entry.key.replacingOccurrences(of: "_", with: " ").capitalized)
-                                        .font(.system(size: 13, weight: .bold))
+                                        .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(AppTheme.textPrimary)
                                     Spacer()
                                     CloudflareStatusPill(
                                         text: entry.value.write == true ? "READ / WRITE" : entry.value.read == true ? "READ" : "NONE",
-                                        color: entry.value.write == true ? CloudflareStyle.orange : entry.value.read == true ? CloudflareStyle.green : AppTheme.textTertiary
+                                        color: entry.value.write == true ? AppTheme.lineHosting : entry.value.read == true ? CloudflareStyle.green : AppTheme.textTertiary
                                     )
                                 }
                                 .padding(.horizontal, 16)
@@ -670,7 +602,6 @@ private struct CloudflareAccountRoleDetailView: View {
                             }
                         }
                     }
-                    .cloudflarePanel()
                 }
                 .padding()
                 .frame(maxWidth: 680)
@@ -680,7 +611,7 @@ private struct CloudflareAccountRoleDetailView: View {
         .navigationTitle("Role details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 }
 
@@ -693,7 +624,7 @@ private struct CloudflareAuditEventDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     detailPanel(title: "Action", icon: "bolt.fill", rows: [
                         ("Description", event.action?.description),
                         ("Type", event.action?.type),
@@ -736,21 +667,18 @@ private struct CloudflareAuditEventDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Done") { dismiss() }
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func detailPanel(title: String, icon: String, rows: [(String, String?)]) -> some View {
         let populated = rows.filter { $0.1?.isEmpty == false }
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon)
-            Divider().overlay(AppTheme.divider)
+        return CloudflareGroup(title: title) {
             ForEach(Array(populated.enumerated()), id: \.offset) { _, row in
                 CloudflareDetailRow(icon: "circle.fill", title: row.0, value: row.1 ?? "")
             }
         }
-        .cloudflarePanel()
     }
 }

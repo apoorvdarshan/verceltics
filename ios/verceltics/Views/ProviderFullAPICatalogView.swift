@@ -93,7 +93,7 @@ struct ProviderFullAPICatalogView: View {
                     icon: "exclamationmark.triangle.fill",
                     title: "Catalog unavailable",
                     message: error,
-                    actionTitle: "Try again"
+                    actionTitle: "Try again", insetsFromEdge: true
                 ) { Task { await loadCatalog(forceRefresh: true) } }
             } else {
                 ProgressView("Loading operations").tint(accent).foregroundStyle(AppTheme.textSecondary)
@@ -114,7 +114,7 @@ struct ProviderFullAPICatalogView: View {
                     .textFieldStyle(.plain)
                     .padding(14)
                     .foregroundStyle(AppTheme.textPrimary)
-                    .providerPanel(accent: accent)
+                    .appSurface()
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
 
@@ -131,7 +131,7 @@ struct ProviderFullAPICatalogView: View {
                             } label: {
                                 Text(tag)
                                     .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(selectedTag == tag ? .white : AppTheme.textSecondary)
+                                    .foregroundStyle(selectedTag == tag ? AppTheme.canvas : AppTheme.textSecondary)
                                     .padding(.horizontal, 13)
                                     .frame(minHeight: 44)
                                     .background(selectedTag == tag ? AppTheme.signal : AppTheme.surfaceRaised)
@@ -142,7 +142,7 @@ struct ProviderFullAPICatalogView: View {
                     }
                 }
 
-                AppSectionHeader(title: "Operations", count: operations.count, accent: accent)
+                AppSectionHeader(title: "Operations", count: operations.count)
 
                 if operations.isEmpty {
                     AppEmptyState(
@@ -190,7 +190,7 @@ struct ProviderFullAPICatalogView: View {
                 }
                 Spacer()
                 Text(catalog.operations.count.formatted())
-                    .font(.title2.weight(.semibold).monospacedDigit())
+                    .font(.title2.weight(.semibold))
             }
             Text(catalog.sourceDescription)
                 .font(.footnote).foregroundStyle(AppTheme.textSecondary)
@@ -203,7 +203,7 @@ struct ProviderFullAPICatalogView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .providerPanel(accent: accent)
+        .appSurface()
     }
 
     @ViewBuilder
@@ -232,15 +232,13 @@ struct ProviderFullAPICatalogView: View {
     private func operationRow(_ operation: ProviderAPIOperation) -> some View {
         HStack(spacing: 12) {
             Text(operation.method)
-                .font(.caption2.weight(.semibold).monospaced())
-                .foregroundStyle(operation.isMutation ? .orange : .green)
-                .frame(width: 48, height: 29)
-                .background((operation.isMutation ? Color.orange : Color.green).opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .font(.mono(weight: .semibold))
+                .foregroundStyle(operation.isMutation ? AppTheme.warning : AppTheme.success)
+                            .frame(width: 58, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {
                 Text(operation.summary).font(.subheadline.weight(.semibold)).lineLimit(2)
-                Text(operation.path).font(.caption.monospaced()).foregroundStyle(AppTheme.textSecondary).lineLimit(2)
-                Text(operation.primaryTag.uppercased()).font(.caption2.weight(.semibold)).tracking(0.6).foregroundStyle(accent)
+                Text(operation.path).font(.mono()).foregroundStyle(AppTheme.textSecondary).lineLimit(2)
+                Text(operation.primaryTag).font(.caption2.weight(.semibold)).foregroundStyle(accent)
             }
             Spacer()
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(AppTheme.textTertiary)
@@ -376,14 +374,13 @@ private struct ProviderAPIOperationView: View {
                 VStack(alignment: .leading, spacing: 15) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(operation.method).foregroundStyle(operation.isMutation ? .orange : .green)
+                            Text(operation.method).foregroundStyle(operation.isMutation ? AppTheme.warning : AppTheme.success)
                             Spacer()
-                            Text(operation.primaryTag.uppercased()).foregroundStyle(accent)
+                            Text(operation.primaryTag).foregroundStyle(accent)
                         }
                         .font(.caption.weight(.semibold))
-                        .tracking(0.7)
                         Text(operation.path)
-                            .font(.footnote.monospaced())
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textPrimary)
                             .textSelection(.enabled)
                         if !operation.description.isEmpty {
@@ -394,7 +391,7 @@ private struct ProviderAPIOperationView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(15)
-                    .providerSurface(accent: accent)
+                    .appSurface()
 
                     LazyVGrid(columns: parameterColumns, alignment: .leading, spacing: 12) {
                         ForEach(operation.parameters) { parameter in
@@ -411,16 +408,15 @@ private struct ProviderAPIOperationView: View {
 
                     if !operation.bodyTemplate.isEmpty || operation.requestBodyRequired {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(operation.requestBodyRequired ? "REQUEST BODY · REQUIRED" : "REQUEST BODY")
+                            Text(operation.requestBodyRequired ? "Request body (required)" : "Request body")
                                 .font(.caption2.weight(.semibold))
-                                .tracking(1)
                                 .foregroundStyle(AppTheme.textSecondary)
                             TextEditor(text: $bodyText)
-                                .font(.footnote.monospaced())
+                                .font(.mono())
                                 .scrollContentBackground(.hidden)
                                 .frame(minHeight: 170)
                         }
-                        .padding(14).providerPanel(accent: accent)
+                        .padding(14).appSurface()
                     }
 
                     NavigationLink {
@@ -438,7 +434,7 @@ private struct ProviderAPIOperationView: View {
                             .font(.body.weight(.semibold)).frame(maxWidth: .infinity).frame(height: 54)
                             .background(AppTheme.signal).clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
                     }
-                    .buttonStyle(PressScaleButtonStyle()).foregroundStyle(.white)
+                    .buttonStyle(PressScaleButtonStyle()).foregroundStyle(AppTheme.onSignal)
                     .disabled(hasMissingRequiredParameters)
                     .opacity(hasMissingRequiredParameters ? 0.45 : 1)
                 }
@@ -464,16 +460,16 @@ private struct ProviderAPIOperationView: View {
     private func parameterEditor(_ parameter: ProviderAPIParameter) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text(parameter.name).font(.caption.weight(.semibold).monospaced())
-                Text(parameter.location.rawValue.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(accent)
-                if parameter.required { Text("REQUIRED").font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.warning) }
+                Text(parameter.name).font(.mono(weight: .semibold))
+                Text(parameter.location.rawValue).font(.caption2.weight(.semibold)).foregroundStyle(accent)
+                if parameter.required { Text("Required").font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.warning) }
             }
             if parameter.enumValues.isEmpty {
                 TextField(parameter.type, text: Binding(
                     get: { values[parameter.id, default: ""] },
                     set: { values[parameter.id] = $0 }
                 ))
-                .font(.footnote.monospaced())
+                .font(.mono())
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
@@ -482,7 +478,7 @@ private struct ProviderAPIOperationView: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
                         .strokeBorder(
-                            focusedParameterID == parameter.id ? accent.opacity(0.72) : AppTheme.strokeSoft,
+                            focusedParameterID == parameter.id ? accent.opacity(0.72) : AppTheme.divider,
                             lineWidth: focusedParameterID == parameter.id ? 1 : 0.5
                         )
                 }

@@ -237,30 +237,30 @@ struct CloudflareWorkerDetailView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     workerHeader
                     if let error = viewModel.workerError {
                         CloudflareActionResultBanner(message: error, isError: true)
                     }
-                    metadataPanel
-                    operationsLink
-                    routesPanel
-                    CloudflareWriteNotice()
-
                     if let message = viewModel.actionMessage {
                         CloudflareActionResultBanner(message: message, isError: viewModel.actionFailed)
                     }
 
                     deploymentsPanel
+                    operationsLink
+                    routesPanel
+                    metadataPanel
                     dangerZone
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 850 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle(viewModel.worker.id)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .onChange(of: viewModel.worker) { _, updatedWorker in
@@ -301,46 +301,25 @@ struct CloudflareWorkerDetailView: View {
         } message: {
             Text(pendingAction?.message ?? "")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var workerHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "shippingbox.fill", tint: CloudflareStyle.orange, size: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.worker.id)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(viewModel.worker.hasModules == true ? "Modules Worker" : "Service Worker")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-
-                Spacer(minLength: 8)
-                CloudflareStatusPill(text: "DEPLOYED", color: CloudflareStyle.green)
+        CloudflareDetailHeader(
+            subtitle: viewModel.worker.hasModules == true ? "Modules Worker" : "Service Worker",
+            status: "Deployed"
+        ) {
+            if let route = viewModel.worker.routes.first, let url = workerURL(from: route.pattern) {
+                Button("Open route") { UIApplication.shared.open(url) }
             }
-
-            HStack(spacing: 9) {
-                if let route = viewModel.worker.routes.first,
-                   let url = workerURL(from: route.pattern) {
-                    openButton("Open route", icon: "arrow.up.right", url: url)
-                }
-                if let url = URL(string: "https://dash.cloudflare.com/\(accountID)/workers/services/view/\(viewModel.worker.id)/production") {
-                    openButton("Dashboard", icon: "safari", url: url)
-                }
+            if let url = URL(string: "https://dash.cloudflare.com/\(accountID)/workers/services/view/\(viewModel.worker.id)/production") {
+                Button("Open in Cloudflare") { UIApplication.shared.open(url) }
             }
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
     }
 
     private var metadataPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Runtime", icon: "cpu.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Runtime") {
             CloudflareDetailRow(
                 icon: "calendar",
                 title: "Compatibility date",
@@ -376,7 +355,6 @@ struct CloudflareWorkerDetailView: View {
                 )
             }
         }
-        .cloudflarePanel()
     }
 
     private var operationsLink: some View {
@@ -391,23 +369,16 @@ struct CloudflareWorkerDetailView: View {
         } label: {
             CloudflareResourceRow(
                 icon: "switch.2",
-                title: "Worker operations",
-                subtitle: "Versions, live logs, secrets, cron, domains and settings",
-                tint: CloudflareStyle.orange
+                title: "Worker settings",
+                subtitle: "Versions, live logs, secrets, crons and domains"
             )
         }
         .buttonStyle(.plain)
-        .cloudflarePanel(accentOpacity: 0.07)
+        .appSurface()
     }
 
     private var routesPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Routes",
-                icon: "arrow.triangle.branch",
-                count: viewModel.worker.routes.count
-            )
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Routes", count: viewModel.worker.routes.count) {
             if viewModel.worker.routes.isEmpty {
                 CloudflareEmptySection(
                     icon: "point.3.connected.trianglepath.dotted",
@@ -420,7 +391,7 @@ struct CloudflareWorkerDetailView: View {
                         icon: "point.3.filled.connected.trianglepath.dotted",
                         title: route.pattern,
                         subtitle: route.script ?? "Worker route",
-                        tint: CloudflareStyle.amber
+                        tint: AppTheme.lineHosting
                     ) {
                         if let url = workerURL(from: route.pattern) {
                             Button {
@@ -428,7 +399,7 @@ struct CloudflareWorkerDetailView: View {
                             } label: {
                                 Image(systemName: "arrow.up.right")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(CloudflareStyle.orange)
+                                    .foregroundStyle(AppTheme.lineHosting)
                             }
                             .buttonStyle(.plain)
                         }
@@ -439,87 +410,78 @@ struct CloudflareWorkerDetailView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var deploymentsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Deployments",
-                icon: "square.stack.3d.up.fill",
-                count: viewModel.deployments.count
-            )
-            Divider().overlay(AppTheme.divider)
-
+        AppSection(title: "Deployments", count: viewModel.isLoading ? nil : viewModel.deployments.count) {
+            if let error = viewModel.error {
+                AppFeedbackBanner(
+                    title: viewModel.deployments.isEmpty ? "Deployments didn’t load" : "Deployments didn’t refresh",
+                    message: error,
+                    actionTitle: "Try again"
+                ) {
+                    Task { await viewModel.load(forceRefresh: true) }
+                }
+            }
             if viewModel.isLoading {
-                ProgressView()
-                    .tint(CloudflareStyle.orange)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 34)
-            } else if let error = viewModel.error, viewModel.deployments.isEmpty {
-                CloudflareEmptySection(
-                    icon: "exclamationmark.triangle.fill",
-                    title: "Deployments unavailable",
-                    message: error
-                )
-            } else if viewModel.deployments.isEmpty {
-                CloudflareEmptySection(
-                    icon: "square.stack.3d.up",
-                    title: "No deployments",
-                    message: "Cloudflare did not return deployment history for this Worker."
-                )
+                LoadingRail(widths: [180, 140, 200])
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Loading deployments")
+            } else if viewModel.deployments.isEmpty, viewModel.error == nil {
+                Text("Cloudflare returned no deployment history for this Worker.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
             } else {
-                ForEach(viewModel.deployments, id: \.id) { deployment in
-                    workerDeploymentRow(deployment)
-                    if deployment.id != viewModel.deployments.last?.id {
-                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
+                VStack(spacing: 0) {
+                    ForEach(Array(viewModel.deployments.enumerated()), id: \.element.id) { index, deployment in
+                        workerDeploymentRow(deployment, position: RailPosition(
+                            index: index, count: viewModel.deployments.count, startsRail: true
+                        ))
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
-    private func workerDeploymentRow(_ deployment: CloudflareWorkerDeployment) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "square.stack.3d.up.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(CloudflareStyle.green)
-                .frame(width: 36, height: 36)
-                .background(CloudflareStyle.green.opacity(0.11))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(deployment.id.prefix(14)))
-                    .font(.system(.subheadline, design: .monospaced, weight: .semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text(deploymentSubtitle(deployment))
+    private func workerDeploymentRow(_ deployment: CloudflareWorkerDeployment, position: RailPosition) -> some View {
+        DeploymentRailRow(position: position, isPreview: false, style: .live) {
+            HStack(alignment: .top, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(deployment.annotations?.message ?? String(deployment.id.prefix(14)))
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(2)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(deploymentSubtitle(deployment))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if let date = deployment.createdDate {
+                            Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+                        }
+                    }
                     .font(.footnote)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(1)
-            }
+                }
+                .accessibilityElement(children: .combine)
 
-            Spacer(minLength: 6)
-
-            if viewModel.workingID == deployment.id {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
-            } else {
-                Menu {
-                    Button(role: .destructive) {
-                        pendingAction = .deleteDeployment(deployment)
+                if viewModel.workingID == deployment.id {
+                    ProgressView().controlSize(.small).frame(width: 44, height: 44)
+                } else {
+                    Menu {
+                        Button(role: .destructive) {
+                            pendingAction = .deleteDeployment(deployment)
+                        } label: {
+                            Label("Delete deployment", systemImage: "trash")
+                        }
                     } label: {
-                        Label("Delete deployment", systemImage: "trash")
+                        CloudflareMoreLabel()
                     }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .frame(width: 44, height: 44)
+                    .padding(.top, -10)
+                    .padding(.trailing, -12)
+                    .accessibilityLabel("Deployment actions")
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 
     private var dangerZone: some View {
@@ -546,16 +508,15 @@ struct CloudflareWorkerDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private func deploymentSubtitle(_ deployment: CloudflareWorkerDeployment) -> String {
         var values: [String] = []
-        if let source = deployment.source, !source.isEmpty { values.append(source.capitalized) }
-        if let strategy = deployment.strategy, !strategy.isEmpty { values.append(strategy.capitalized) }
-        if !deployment.versions.isEmpty { values.append("\(deployment.versions.count) versions") }
-        if let author = deployment.authorEmail, !author.isEmpty { values.append(author) }
-        return values.isEmpty ? "Worker deployment" : values.joined(separator: " · ")
+        if let source = deployment.source, !source.isEmpty { values.append("From \(source.capitalized)") }
+        if deployment.versions.count > 1 { values.append("\(deployment.versions.count) versions") }
+        if values.isEmpty, let author = deployment.authorEmail, !author.isEmpty { values.append(author) }
+        return values.isEmpty ? "Worker deployment" : values.joined(separator: ", ")
     }
 
     private func workerURL(from route: String) -> URL? {
@@ -566,23 +527,6 @@ struct CloudflareWorkerDetailView: View {
         return URL(string: normalized.hasPrefix("http") ? normalized : "https://\(normalized)")
     }
 
-    private func openButton(_ title: String, icon: String, url: URL) -> some View {
-        Button {
-            UIApplication.shared.open(url)
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon).font(.caption.weight(.semibold))
-                Text(title).font(.subheadline.weight(.semibold))
-            }
-            .foregroundStyle(AppTheme.textPrimary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(AppTheme.stroke)
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
-        }
-        .buttonStyle(PressScaleButtonStyle())
-    }
 
     private func perform(_ action: PendingWorkerAction) async {
         switch action {

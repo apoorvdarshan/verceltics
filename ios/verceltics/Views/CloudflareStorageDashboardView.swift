@@ -356,8 +356,8 @@ struct CloudflareStorageDashboardView: View {
                 content
             }
         }
-        .navigationTitle("Developer Storage")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Storage")
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search storage")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -368,7 +368,7 @@ struct CloudflareStorageDashboardView: View {
                     Task { await viewModel.load(force: true) }
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(AppTheme.textSecondary)
                         .rotationEffect(.degrees(refreshSpin))
                 }
@@ -393,12 +393,12 @@ struct CloudflareStorageDashboardView: View {
                 }
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var content: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 28) {
                 storageHeader
                 CloudflareWriteNotice()
 
@@ -416,12 +416,14 @@ struct CloudflareStorageDashboardView: View {
                     storageResourceSections
                 }
             }
-            .padding(AppLayout.pagePadding(for: horizontalSizeClass))
+            .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+            .padding(.top, 2)
+            .padding(.bottom, 32)
             .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: horizontalSizeClass)
         }
         .overlay(alignment: .top) {
             if viewModel.isRefreshing {
-                ProgressView().tint(CloudflareStyle.orange).padding(.top, 6)
+                ProgressView().tint(AppTheme.lineHosting).padding(.top, 6)
             }
         }
     }
@@ -430,7 +432,7 @@ struct CloudflareStorageDashboardView: View {
         AppAdaptiveTwoPane(primaryMinimumWidth: 380, secondaryMinimumWidth: 380) {
             d1Section
         } secondary: {
-            LazyVStack(spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: 28) {
                 kvSection
                 r2Section
             }
@@ -438,103 +440,29 @@ struct CloudflareStorageDashboardView: View {
     }
 
     private var storageHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 13) {
-                AppIconTile(icon: "externaldrive.connected.to.line.below.fill", tint: CloudflareStyle.orange, size: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Developer Storage")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(accountName)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                CloudflareStatusPill(text: "LIVE", color: CloudflareStyle.green)
-            }
-
-            HStack(spacing: 9) {
-                storageNode(title: "D1", value: viewModel.databases.count, icon: "cylinder.split.1x2.fill")
-                storageNode(title: "KV", value: viewModel.namespaces.count, icon: "key.fill")
-                if allowsR2 {
-                    storageNode(title: "R2", value: viewModel.buckets.count, icon: "shippingbox.fill")
-                } else {
-                    storageAvailabilityNode(title: "R2", value: "TOKEN", icon: "shippingbox.fill")
-                }
-            }
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
+        CloudflareDetailHeader(subtitle: accountName, metrics: [
+            LineMetric(title: "D1", value: viewModel.databases.count.formatted(), color: AppTheme.lineHosting),
+            LineMetric(title: "KV", value: viewModel.namespaces.count.formatted(), color: AppTheme.lineRegistrars),
+            LineMetric(
+                title: allowsR2 ? "R2" : "R2 needs a token",
+                value: allowsR2 ? viewModel.buckets.count.formatted() : "Off",
+                color: AppTheme.lineSites
+            ),
+        ])
     }
 
-    private func storageAvailabilityNode(title: String, value: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(CloudflareStyle.amber)
-                Spacer()
-                Text(title)
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-            Text(value)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .foregroundStyle(CloudflareStyle.amber)
-        }
-        .frame(maxWidth: .infinity, minHeight: 63, alignment: .leading)
-        .padding(12)
-        .background(AppTheme.surfaceRaised)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
 
-    private func storageNode(title: String, value: Int, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(CloudflareStyle.orange)
-                Spacer()
-                Text(title)
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-            Text(value.formatted())
-                .font(.system(size: 21, weight: .semibold, design: .default).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(AppTheme.surfaceRaised)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
 
     private var warningsPanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(viewModel.warnings, id: \.self) { warning in
-                HStack(alignment: .top, spacing: 9) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(CloudflareStyle.amber)
-                    Text(warning)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .cloudflarePanel()
+        AppFeedbackBanner(
+            title: "Some storage didn’t load",
+            message: viewModel.warnings.joined(separator: "\n")
+        )
     }
 
     private var d1Section: some View {
         resourceSection(
-            title: "D1 Databases",
+            title: "D1 databases",
             icon: "cylinder.split.1x2.fill",
             count: filteredDatabases.count,
             action: { creationSheet = .d1 },
@@ -559,7 +487,7 @@ struct CloudflareStorageDashboardView: View {
                         icon: "cylinder.split.1x2.fill",
                         title: database.name,
                         subtitle: d1Subtitle(database),
-                        tint: CloudflareStyle.orange
+                        tint: AppTheme.textSecondary
                     )
                 }
                 .buttonStyle(.plain)
@@ -595,7 +523,7 @@ struct CloudflareStorageDashboardView: View {
                         icon: "key.fill",
                         title: namespace.title,
                         subtitle: namespace.id,
-                        tint: CloudflareStyle.amber
+                        tint: AppTheme.textSecondary
                     )
                 }
                 .buttonStyle(.plain)
@@ -608,7 +536,7 @@ struct CloudflareStorageDashboardView: View {
         Group {
             if allowsR2 {
                 resourceSection(
-                    title: "R2 Buckets",
+                    title: "R2 buckets",
                     icon: "shippingbox.fill",
                     count: filteredBuckets.count,
                     action: { creationSheet = .r2 },
@@ -633,7 +561,7 @@ struct CloudflareStorageDashboardView: View {
                                 icon: "shippingbox.fill",
                                 title: bucket.name,
                                 subtitle: r2Subtitle(bucket),
-                                tint: CloudflareStyle.green
+                                tint: AppTheme.textSecondary
                             )
                         }
                         .buttonStyle(.plain)
@@ -641,16 +569,13 @@ struct CloudflareStorageDashboardView: View {
                     }
                 }
             } else {
-                VStack(spacing: 0) {
-                    CloudflareSectionHeader(title: "R2 Buckets", icon: "shippingbox.fill")
-                    Divider().overlay(AppTheme.divider)
+                CloudflareGroup(title: "R2 buckets") {
                     CloudflareEmptySection(
                         icon: "key.horizontal.fill",
                         title: "Scoped API token required",
                         message: "Add a Cloudflare account using an API token with Workers R2 Storage permission to manage buckets and objects."
                     )
                 }
-                .cloudflarePanel()
             }
         }
     }
@@ -664,16 +589,13 @@ struct CloudflareStorageDashboardView: View {
         emptyMessage: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon, count: count, actionTitle: "Create", action: action)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: title, count: count, actionTitle: "Create", action: action) {
             if count == 0 {
                 CloudflareEmptySection(icon: icon, title: emptyTitle, message: emptyMessage)
             } else {
                 content()
             }
         }
-        .cloudflarePanel()
     }
 
     private var sectionDivider: some View {
@@ -681,15 +603,15 @@ struct CloudflareStorageDashboardView: View {
     }
 
     private func d1Subtitle(_ database: CloudflareD1Database) -> String {
-        [database.jurisdiction?.uppercased() ?? "GLOBAL", database.version]
+        [database.jurisdiction?.sentenceCased ?? "Global", database.version]
             .compactMap { $0 }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
     }
 
     private func r2Subtitle(_ bucket: CloudflareR2Bucket) -> String {
-        [bucket.location?.uppercased() ?? bucket.jurisdiction?.uppercased() ?? "DEFAULT", bucket.storageClass]
+        [bucket.location?.uppercased() ?? bucket.jurisdiction?.sentenceCased ?? "Default", bucket.storageClass]
             .compactMap { $0 }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
     }
 }
 
@@ -740,7 +662,7 @@ private struct CloudflareD1CreateView: View {
                     Picker("Primary location", selection: $locationHint) {
                         Text("Automatic").tag("automatic")
                         ForEach(["wnam", "enam", "weur", "eeur", "apac", "oc"], id: \.self) {
-                            Text($0.uppercased()).tag($0)
+                            Text($0).tag($0)
                         }
                     }
                 }
@@ -860,7 +782,7 @@ private struct CloudflareR2CreateView: View {
                     Picker("Location hint", selection: $locationHint) {
                         Text("Automatic").tag("automatic")
                         ForEach(["wnam", "enam", "weur", "eeur", "apac", "oc"], id: \.self) {
-                            Text($0.uppercased()).tag($0)
+                            Text($0).tag($0)
                         }
                     }
                 }
@@ -916,7 +838,7 @@ struct CloudflareStorageCreateScaffold<Content: View>: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     content()
                     if let errorMessage {
                         CloudflareActionResultBanner(message: errorMessage, isError: true)
@@ -935,12 +857,12 @@ struct CloudflareStorageCreateScaffold<Content: View>: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button(actionTitle, action: confirm)
                     .fontWeight(.bold)
-                    .foregroundStyle(CloudflareStyle.orange)
+                    .foregroundStyle(AppTheme.lineHosting)
                     .disabled(!canSave || isSaving)
             }
         }
         .interactiveDismissDisabled(isSaving)
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 }
 
@@ -950,12 +872,9 @@ struct CloudflareStorageFormPanel<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: title) {
             content()
         }
-        .cloudflarePanel()
     }
 }
 
@@ -966,10 +885,9 @@ struct CloudflareStorageTextFieldRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(label.uppercased())
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             Spacer(minLength: 12)
             TextField(placeholder, text: $text)
                 .textInputAutocapitalization(.never)
@@ -989,19 +907,18 @@ struct CloudflareStorageMenuRow<MenuContent: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(label.uppercased())
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             Spacer(minLength: 12)
             Menu(content: menuContent) {
                 HStack(spacing: 6) {
                     Text(value)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
             }
         }

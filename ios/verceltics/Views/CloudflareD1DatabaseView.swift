@@ -176,7 +176,7 @@ struct CloudflareD1DatabaseView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     header
                     metadata
                     CloudflareWriteNotice()
@@ -189,13 +189,15 @@ struct CloudflareD1DatabaseView: View {
                     queryResults
                     dangerZone
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle(viewModel.database.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .onChange(of: scenePhase) { _, phase in
@@ -221,37 +223,19 @@ struct CloudflareD1DatabaseView: View {
         } message: {
             Text("\(viewModel.database.name) and all of its data will be permanently deleted.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 13) {
-            AppIconTile(icon: "cylinder.split.1x2.fill", tint: CloudflareStyle.orange, size: 46)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(viewModel.database.name)
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(1)
-                Text("Cloudflare D1 · SQLite")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-            Spacer(minLength: 8)
-            CloudflareStatusPill(text: "READY", color: CloudflareStyle.green)
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
+        CloudflareDetailHeader(subtitle: "D1 database", status: "Ready")
     }
 
     private var metadata: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Database", icon: "info.circle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Database") {
             CloudflareDetailRow(icon: "number", title: "Database ID", value: viewModel.database.uuid)
             CloudflareDetailRow(icon: "tablecells.fill", title: "Tables", value: viewModel.database.numberOfTables?.formatted() ?? "Not returned")
             CloudflareDetailRow(icon: "internaldrive.fill", title: "File size", value: storageByteCount(viewModel.database.fileSize))
-            CloudflareDetailRow(icon: "globe", title: "Jurisdiction", value: viewModel.database.jurisdiction?.uppercased() ?? "Automatic")
+            CloudflareDetailRow(icon: "globe", title: "Jurisdiction", value: viewModel.database.jurisdiction?.sentenceCased ?? "Automatic")
             CloudflareDetailRow(icon: "point.3.connected.trianglepath.dotted", title: "Read replication", value: viewModel.database.readReplication?.mode.capitalized ?? "Not returned")
             if let version = viewModel.database.version {
                 CloudflareDetailRow(icon: "number.square.fill", title: "Version", value: version)
@@ -260,33 +244,26 @@ struct CloudflareD1DatabaseView: View {
                 CloudflareDetailRow(icon: "calendar", title: "Created", value: date.formatted(date: .abbreviated, time: .shortened))
             }
         }
-        .cloudflarePanel()
     }
 
     private var queryPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "SQL Console", icon: "terminal.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "SQL Console") {
 
             TextEditor(text: $sql)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.mono())
                 .foregroundStyle(AppTheme.textPrimary)
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 128)
                 .padding(12)
                 .background(AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                )
                 .padding(14)
 
             Divider().overlay(AppTheme.divider)
             HStack {
                 Text("Queries run directly against this live database.")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
                 Spacer()
                 CloudflareActionButton(
                     title: "Run SQL",
@@ -298,20 +275,13 @@ struct CloudflareD1DatabaseView: View {
             }
             .padding(14)
         }
-        .cloudflarePanel()
     }
 
     @ViewBuilder
     private var queryResults: some View {
         if !viewModel.queryResults.isEmpty {
             ForEach(Array(viewModel.queryResults.enumerated()), id: \.offset) { index, result in
-                VStack(spacing: 0) {
-                    CloudflareSectionHeader(
-                        title: viewModel.queryResults.count == 1 ? "Query Result" : "Result \(index + 1)",
-                        icon: "tablecells.fill",
-                        count: result.rows.count
-                    )
-                    Divider().overlay(AppTheme.divider)
+                CloudflareGroup(title: viewModel.queryResults.count == 1 ? "Query Result" : "Result \(index + 1)", count: result.rows.count) {
                     if result.rows.isEmpty {
                         CloudflareEmptySection(
                             icon: result.success ? "checkmark.circle.fill" : "xmark.circle.fill",
@@ -324,29 +294,26 @@ struct CloudflareD1DatabaseView: View {
                     if result.meta != nil {
                         Divider().overlay(AppTheme.divider)
                         Text(queryMetaSummary(result.meta))
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
                     }
                 }
-                .cloudflarePanel()
             }
         }
     }
 
     private var dangerZone: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Danger Zone", icon: "exclamationmark.triangle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Danger zone") {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Delete database")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Text("This permanently removes its schema and every row.")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer(minLength: 8)
                 CloudflareActionButton(
@@ -359,7 +326,6 @@ struct CloudflareD1DatabaseView: View {
             }
             .padding(16)
         }
-        .cloudflarePanel(accentOpacity: 0.06)
     }
 
     private func queryMetaSummary(_ meta: CloudflareD1QueryResult.Meta?) -> String {
@@ -372,7 +338,7 @@ struct CloudflareD1DatabaseView: View {
         if let written = meta.rowsWritten { parts.append("\(written) rows written") }
         if let region = meta.servedByRegion { parts.append(region) }
         if let colo = meta.servedByColo { parts.append(colo) }
-        return parts.isEmpty ? "Statement completed." : parts.joined(separator: " · ")
+        return parts.isEmpty ? "Statement completed." : parts.joined(separator: ", ")
     }
 }
 
@@ -388,9 +354,9 @@ private struct CloudflareD1ResultTable: View {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
                 GridRow {
                     ForEach(columns, id: \.self) { column in
-                        Text(column.uppercased())
-                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(CloudflareStyle.orange)
+                        Text(column)
+                            .font(.mono(weight: .semibold))
+                            .foregroundStyle(AppTheme.lineHosting)
                             .frame(minWidth: 100, alignment: .leading)
                             .padding(.vertical, 11)
                     }
@@ -401,7 +367,7 @@ private struct CloudflareD1ResultTable: View {
                     GridRow {
                         ForEach(columns, id: \.self) { column in
                             Text(cloudflareStorageDisplayValue(row[column]))
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .font(.mono())
                                 .foregroundStyle(AppTheme.textSecondary)
                                 .lineLimit(4)
                                 .textSelection(.enabled)

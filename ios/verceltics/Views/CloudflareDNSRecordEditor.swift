@@ -77,18 +77,18 @@ struct CloudflareDNSRecordEditor: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     if isLocked {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "lock.fill")
-                                .foregroundStyle(CloudflareStyle.amber)
+                                .foregroundStyle(AppTheme.lineHosting)
                             Text("Cloudflare manages this record. Its fields are shown for reference and cannot be changed here.")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.footnote)
                                 .foregroundStyle(AppTheme.textSecondary)
                             Spacer(minLength: 0)
                         }
                         .padding(14)
-                        .cloudflarePanel()
+                        .appSurface()
                     }
 
                     basicFields
@@ -109,7 +109,7 @@ struct CloudflareDNSRecordEditor: View {
                 .appContentWidth(AppLayout.formMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
-        .navigationTitle(record == nil ? "Add DNS Record" : "Edit DNS Record")
+        .navigationTitle(record == nil ? "Add DNS record" : "Edit DNS record")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -121,7 +121,7 @@ struct CloudflareDNSRecordEditor: View {
                     validateAndConfirm()
                 }
                 .fontWeight(.bold)
-                .foregroundStyle(CloudflareStyle.orange)
+                .foregroundStyle(AppTheme.lineHosting)
                 .disabled(isSaving || isLocked)
             }
         }
@@ -138,7 +138,7 @@ struct CloudflareDNSRecordEditor: View {
             Text("This changes live DNS for \(zoneName).")
         }
         .interactiveDismissDisabled(isSaving)
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var basicFields: some View {
@@ -172,22 +172,17 @@ struct CloudflareDNSRecordEditor: View {
             editorDivider
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("CONTENT")
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(AppTheme.textTertiary)
+                Text("Content")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
                 TextEditor(text: $content)
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .font(.mono())
                     .foregroundStyle(AppTheme.textPrimary)
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: 72)
                     .padding(9)
                     .background(AppTheme.surfaceRaised)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                    )
             }
             .padding(16)
         }
@@ -214,14 +209,14 @@ struct CloudflareDNSRecordEditor: View {
                 Toggle(isOn: $proxied) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Proxy through Cloudflare")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.textPrimary)
                         Text(proxied ? "Traffic uses Cloudflare’s edge" : "DNS only")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
                     }
                 }
-                .tint(CloudflareStyle.orange)
+                .tint(AppTheme.lineHosting)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
@@ -259,9 +254,7 @@ struct CloudflareDNSRecordEditor: View {
     @ViewBuilder
     private var returnedMetadataFields: some View {
         if let record {
-            VStack(spacing: 0) {
-                CloudflareSectionHeader(title: "Returned metadata", icon: "list.bullet.rectangle.fill")
-                Divider().overlay(AppTheme.divider)
+            CloudflareGroup(title: "Returned metadata") {
                 CloudflareDetailRow(icon: "number", title: "Record ID", value: record.id)
                 CloudflareDetailRow(icon: "icloud.fill", title: "Can be proxied", value: booleanText(record.proxiable))
                 CloudflareDetailRow(icon: "lock.fill", title: "Managed by Cloudflare", value: booleanText(record.locked))
@@ -285,7 +278,6 @@ struct CloudflareDNSRecordEditor: View {
                     )
                 }
             }
-            .cloudflarePanel()
         }
     }
 
@@ -300,19 +292,13 @@ struct CloudflareDNSRecordEditor: View {
                 withAnimation(.easeInOut(duration: 0.2)) { showingAdvanced.toggle() }
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "curlybraces.square.fill")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(CloudflareStyle.orange)
-                        .frame(width: 22, height: 22)
-                        .background(CloudflareStyle.orange.opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     Text("Advanced JSON")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.headline)
                         .foregroundStyle(AppTheme.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                         .rotationEffect(.degrees(showingAdvanced ? 180 : 0))
                 }
                 .padding(.horizontal, 16)
@@ -326,16 +312,16 @@ struct CloudflareDNSRecordEditor: View {
                     editorField(label: "Private routing") {
                         Toggle("", isOn: $privateRouting)
                             .labelsHidden()
-                            .tint(CloudflareStyle.orange)
+                            .tint(AppTheme.lineHosting)
                     }
                     Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
                 }
-                jsonEditor(label: "STRUCTURED DATA", text: $dataJSON)
+                jsonEditor(label: "Structured data", text: $dataJSON)
                 Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
-                jsonEditor(label: "SETTINGS", text: $settingsJSON)
+                jsonEditor(label: "Settings", text: $settingsJSON)
             }
         }
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private func editorPanel<Content: View>(
@@ -343,12 +329,9 @@ struct CloudflareDNSRecordEditor: View {
         icon: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: title) {
             content()
         }
-        .cloudflarePanel()
     }
 
     private func editorField<Content: View>(
@@ -356,10 +339,9 @@ struct CloudflareDNSRecordEditor: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         HStack(spacing: 12) {
-            Text(label.uppercased())
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             Spacer(minLength: 8)
             content()
         }
@@ -374,32 +356,27 @@ struct CloudflareDNSRecordEditor: View {
     private func menuValue(_ value: String) -> some View {
         HStack(spacing: 6) {
             Text(value)
-                .font(.system(size: 12, weight: .bold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
             Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 8, weight: .semibold))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
         }
     }
 
     private func jsonEditor(label: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label)
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             TextEditor(text: text)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.mono())
                 .foregroundStyle(AppTheme.textPrimary)
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 105)
                 .padding(9)
                 .background(AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                )
         }
         .padding(16)
     }
@@ -512,7 +489,7 @@ struct CloudflareCachePurgeView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     warningCard
                     purgeTypePanel
 
@@ -531,7 +508,7 @@ struct CloudflareCachePurgeView: View {
                 .appContentWidth(AppLayout.formMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
-        .navigationTitle("Purge Cache")
+        .navigationTitle("Purge cache")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -541,7 +518,7 @@ struct CloudflareCachePurgeView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Continue") { preparePurge() }
                     .fontWeight(.bold)
-                    .foregroundStyle(CloudflareStyle.orange)
+                    .foregroundStyle(AppTheme.lineHosting)
                     .disabled(isPurging || (kind == .everything && confirmationText != zone.name))
             }
         }
@@ -558,33 +535,31 @@ struct CloudflareCachePurgeView: View {
             Text(kind.confirmationMessage(zone: zone.name))
         }
         .interactiveDismissDisabled(isPurging)
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var warningCard: some View {
         HStack(alignment: .top, spacing: 11) {
             Image(systemName: "bolt.shield.fill")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(CloudflareStyle.orange)
+                .font(.headline)
+                .foregroundStyle(AppTheme.lineHosting)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Cached traffic may briefly increase origin load")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text("Purging removes matching objects from Cloudflare’s edge. New requests refill the cache from your origin.")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
         .padding(16)
-        .cloudflarePanel(accentOpacity: 0.07)
+        .appSurface()
     }
 
     private var purgeTypePanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Purge scope", icon: "scope")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Purge scope") {
             ForEach(PurgeKind.allCases) { option in
                 Button {
                     kind = option
@@ -592,22 +567,21 @@ struct CloudflareCachePurgeView: View {
                 } label: {
                     HStack(spacing: 11) {
                         Image(systemName: option.icon)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(kind == option ? CloudflareStyle.orange : AppTheme.textTertiary)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(kind == option ? AppTheme.lineHosting : AppTheme.textTertiary)
                             .frame(width: 28, height: 28)
-                            .background(kind == option ? CloudflareStyle.orange.opacity(0.08) : AppTheme.stroke)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .contentShape(Rectangle())
                         VStack(alignment: .leading, spacing: 2) {
                             Text(option.title)
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                             Text(option.subtitle)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                         Spacer()
                         Image(systemName: kind == option ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(kind == option ? CloudflareStyle.orange : AppTheme.textTertiary)
+                            .foregroundStyle(kind == option ? AppTheme.lineHosting : AppTheme.textTertiary)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
@@ -618,62 +592,55 @@ struct CloudflareCachePurgeView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var valuesPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(kind.inputLabel)
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             TextEditor(text: $values)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.mono())
                 .foregroundStyle(AppTheme.textPrimary)
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 130)
                 .padding(10)
                 .background(AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                )
             Text("Enter one value per line or separate values with commas.")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
         }
         .padding(16)
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private var fullPurgeConfirmation: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("TYPE THE ZONE NAME TO CONTINUE")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.8)
+            Text("Type the zone name to continue")
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(CloudflareStyle.red.opacity(0.85))
             Text(zone.name)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .font(.mono(weight: .semibold))
                 .foregroundStyle(AppTheme.textSecondary)
                 .textSelection(.enabled)
             TextField(zone.name, text: $confirmationText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .font(.mono())
                 .padding(12)
                 .background(AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(
-                            confirmationText == zone.name ? CloudflareStyle.green.opacity(0.4) : AppTheme.stroke,
+                            confirmationText == zone.name ? CloudflareStyle.green.opacity(0.4) : AppTheme.divider,
                             lineWidth: 0.7
                         )
                 )
         }
         .padding(16)
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private func preparePurge() {

@@ -143,7 +143,7 @@ struct RegistrarAPIExplorerView: View {
             VStack(alignment: .leading, spacing: 10) {
                 editorLabel("Content type")
                 TextField("application/json", text: $contentType)
-                    .font(.callout.monospaced())
+                    .font(.mono())
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
@@ -151,9 +151,9 @@ struct RegistrarAPIExplorerView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel("Content type")
-                editorLabel("Custom headers · JSON object")
+                editorLabel("Custom headers (JSON object)")
                 TextEditor(text: $customHeaders)
-                    .font(.footnote.monospaced())
+                    .font(.mono())
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: 88)
                     .padding(10)
@@ -167,14 +167,14 @@ struct RegistrarAPIExplorerView: View {
                 if requiresConfirmation { showConfirmation = true } else { send() }
             } label: {
                 HStack(spacing: 9) {
-                    if isSending { ProgressView().tint(.white) }
+                    if isSending { ProgressView().tint(AppTheme.onSignal) }
                     else { Image(systemName: requiresConfirmation ? "exclamationmark.shield.fill" : "paperplane.fill") }
                     Text(requiresConfirmation ? "Review request" : "Send request")
                         .font(.headline)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 50)
-                .foregroundStyle(canSend ? Color.white : AppTheme.textTertiary)
+                .foregroundStyle(canSend ? AppTheme.onSignal : AppTheme.textTertiary)
                 .background(canSend ? AppTheme.signal : AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
             }
@@ -227,7 +227,7 @@ struct RegistrarAPIExplorerView: View {
 
             editorLabel("Request path")
             TextField("/registrar-relative/path", text: $path)
-                .font(.callout.monospaced())
+                .font(.mono())
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 48)
@@ -254,7 +254,7 @@ struct RegistrarAPIExplorerView: View {
                 }
             }
             TextEditor(text: $requestBody)
-                .font(.footnote.monospaced())
+                .font(.mono())
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 120)
                 .padding(10)

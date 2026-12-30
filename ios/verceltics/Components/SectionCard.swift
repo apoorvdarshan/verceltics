@@ -1,25 +1,23 @@
 import SwiftUI
 
-/// Titled, rounded card used by About and other settings-style screens.
+/// Titled group of rows used by About and other settings-style screens.
 struct SectionCard<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased())
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .tracking(1.1)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.title3)
+                .foregroundStyle(AppTheme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: 0) {
                 content()
             }
             .appSurface()
-            .padding(.horizontal, 16)
         }
+        .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -35,7 +33,7 @@ struct ShareAppRow: View {
         """
         ShareLink(item: message) {
             AboutRowContent(
-                icon: "square.and.arrow.up.fill",
+                icon: "square.and.arrow.up",
                 title: "Share Verceltics",
                 subtitle: "Tell others about the app"
             )

@@ -53,7 +53,8 @@ enum RegistrarProvider: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var accentColor: Color {
+    /// Used only to tint the provider's own logo.
+    var brandColor: Color {
         switch self {
         case .nameDotCom: Color(red: 0.16, green: 0.55, blue: 0.96)
         case .namecheap: Color(red: 1.00, green: 0.37, blue: 0.12)
@@ -186,11 +187,9 @@ struct RegistrarMark: View {
             .resizable()
             .renderingMode(monochrome || provider.logoNeedsTint ? .template : .original)
             .scaledToFit()
-            .foregroundStyle(monochrome ? AppTheme.textPrimary : provider.accentColor)
-            .frame(width: size * 0.55, height: size * 0.55)
+            .foregroundStyle(monochrome ? AppTheme.textPrimary : provider.brandColor)
+            .frame(width: size * 0.6, height: size * 0.6)
             .frame(width: size, height: size)
-            .background((monochrome ? AppTheme.textPrimary : provider.accentColor).opacity(monochrome ? 0.10 : 0.13))
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
             .accessibilityHidden(true)
     }
 }

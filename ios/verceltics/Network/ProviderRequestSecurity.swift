@@ -34,6 +34,9 @@ enum ProviderRequestSecurity {
         configuration.httpShouldSetCookies = false
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 60
+        #if DEBUG
+        AppScreenFixtureNetwork.install(in: configuration)
+        #endif
         return URLSession(
             configuration: configuration,
             delegate: redirectGuard,

@@ -246,7 +246,7 @@ struct CloudflareGraphQLDatasetCatalogView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                LazyVStack(spacing: 15) {
+                LazyVStack(alignment: .leading, spacing: 28) {
                     scopePanel
                     if viewModel.isLoading && viewModel.datasets.isEmpty {
                         CloudflareLoadingView()
@@ -268,51 +268,38 @@ struct CloudflareGraphQLDatasetCatalogView: View {
                         datasetDirectory
                     }
                 }
-                .padding(AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .appContentWidth(AppLayout.catalogMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
-        .navigationTitle("GraphQL Datasets")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("GraphQL datasets")
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search datasets and fields")
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var scopePanel: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("LIVE DATASET DISCOVERY")
-                        .font(.system(size: 9, weight: .semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(CloudflareStyle.orange)
-                    Text("Availability and limits come from your current Cloudflare plan.")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-                Spacer()
-                CloudflareStatusPill(text: "\(viewModel.datasets.count) DATASETS", color: CloudflareStyle.green)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            Text("What your current Cloudflare plan can query, with its limits.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 7) {
+            Picker("Scope", selection: Binding(
+                get: { viewModel.scope },
+                set: { scope in Task { await viewModel.selectScope(scope) } }
+            )) {
                 ForEach(CloudflareGraphQLScope.allCases) { scope in
-                    Button {
-                        Task { await viewModel.selectScope(scope) }
-                    } label: {
-                        Text(scope.rawValue.uppercased())
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(viewModel.scope == scope ? .black : AppTheme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(viewModel.scope == scope ? CloudflareStyle.orange : AppTheme.strokeSoft)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(scope == .zone && zones.isEmpty)
+                    Text(scope.rawValue.sentenceCased).tag(scope)
                 }
             }
+            .pickerStyle(.segmented)
+            .controlSize(.large)
+            .disabled(zones.isEmpty)
 
             if viewModel.scope == .zone, !zones.isEmpty {
                 Menu {
@@ -320,37 +307,20 @@ struct CloudflareGraphQLDatasetCatalogView: View {
                         Button(zone.name) { Task { await viewModel.selectZone(zone.id) } }
                     }
                 } label: {
-                    HStack {
-                        Image(systemName: "globe")
-                        Text(zones.first(where: { $0.id == viewModel.selectedZoneID })?.name ?? "Choose zone")
-                        Spacer()
-                        Image(systemName: "chevron.up.chevron.down")
-                    }
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .padding(12)
-                    .background(AppTheme.strokeSoft, in: RoundedRectangle(cornerRadius: 10))
+                    AppMenuLabel(title: zones.first(where: { $0.id == viewModel.selectedZoneID })?.name ?? "Choose a zone")
                 }
             }
         }
-        .padding(16)
-        .cloudflarePanel(accentOpacity: 0.07)
     }
 
     private var datasetDirectory: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Available Datasets", icon: "chart.xyaxis.line", count: filteredDatasets.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Datasets", count: filteredDatasets.count) {
             if horizontalSizeClass == .regular {
                 LazyVGrid(columns: datasetColumns, alignment: .leading, spacing: 10) {
                     ForEach(filteredDatasets) { dataset in
                         datasetLink(dataset)
                             .background(AppTheme.surfaceRaised)
                             .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                                    .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                            }
                     }
                 }
                 .padding(12)
@@ -358,12 +328,11 @@ struct CloudflareGraphQLDatasetCatalogView: View {
                 ForEach(Array(filteredDatasets.enumerated()), id: \.element.id) { index, dataset in
                     datasetLink(dataset)
                     if index < filteredDatasets.count - 1 {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 61)
+                        AppInsetDivider(leading: 18)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func datasetLink(_ dataset: CloudflareGraphQLDataset) -> some View {
@@ -377,27 +346,23 @@ struct CloudflareGraphQLDatasetCatalogView: View {
             )
         } label: {
             HStack(spacing: 11) {
-                Image(systemName: dataset.enabled == false ? "lock.fill" : "waveform.path.ecg")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(dataset.enabled == false ? AppTheme.textTertiary : CloudflareStyle.orange)
-                    .frame(width: 36, height: 36)
-                    .background(AppTheme.strokeSoft, in: RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(dataset.name)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.mono(weight: .semibold))
                         .foregroundStyle(dataset.enabled == false ? AppTheme.textTertiary : AppTheme.textPrimary)
                         .lineLimit(2)
-                    Text(dataset.enabled == false ? "Not enabled on this plan" : "\(dataset.availableFields.count) fields · \(durationLabel(dataset.maxDuration)) max window")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                    Text(dataset.enabled == false ? "Not enabled on this plan" : "\(dataset.availableFields.count) fields, \(durationLabel(dataset.maxDuration)) max window")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
-            .padding(13)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -435,71 +400,62 @@ private struct CloudflareGraphQLDatasetDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 15) {
+                VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Image(systemName: "chart.xyaxis.line")
-                                .foregroundStyle(CloudflareStyle.orange)
+                                .foregroundStyle(AppTheme.lineHosting)
                             Text(dataset.name)
-                                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                                .font(.mono(size: 15, weight: .semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                             Spacer()
                             CloudflareStatusPill(
-                                text: dataset.enabled == false ? "LOCKED" : "ENABLED",
-                                color: dataset.enabled == false ? CloudflareStyle.amber : CloudflareStyle.green
+                                text: dataset.enabled == false ? "Not on this plan" : "Enabled",
+                                color: dataset.enabled == false ? AppTheme.lineHosting : CloudflareStyle.green
                             )
                         }
                         if !dataset.description.isEmpty {
                             Text(dataset.description)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                     }
                     .padding(16)
-                    .cloudflarePanel(accentOpacity: 0.07)
+                    .appSurface()
 
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Plan Limits", icon: "gauge.with.dots.needle.50percent")
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Plan limits") {
                         CloudflareDetailRow(icon: "calendar", title: "Maximum window", value: durationLabel(dataset.maxDuration))
                         CloudflareDetailRow(icon: "clock.arrow.circlepath", title: "Retention", value: durationLabel(dataset.notOlderThan))
                         CloudflareDetailRow(icon: "list.number", title: "Maximum records", value: dataset.maxPageSize?.formatted() ?? "Not returned")
                         CloudflareDetailRow(icon: "square.grid.3x3", title: "Fields per query", value: dataset.maxNumberOfFields?.formatted() ?? "Not returned")
                     }
-                    .cloudflarePanel()
 
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Available Fields", icon: "list.bullet.rectangle", count: dataset.availableFields.count)
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Fields", count: dataset.availableFields.count) {
                         Text(dataset.availableFields.joined(separator: "\n"))
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textSecondary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(15)
                     }
-                    .cloudflarePanel()
 
                     NavigationLink {
                         CloudflareAPIExplorerView(api: api, accountID: accountID, preset: preset)
                     } label: {
-                        Label("Open generated query", systemImage: "terminal.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.black.opacity(0.84))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 13))
+                        Text("Open generated query")
                     }
-                    .buttonStyle(PressScaleButtonStyle())
+                    .buttonStyle(AppPrimaryButtonStyle())
                     .disabled(dataset.enabled == false)
                 }
-                .padding(AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .appContentWidth(AppLayout.detailMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
         .navigationTitle("Dataset")
         .navigationBarTitleDisplayMode(.inline)
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func graphqlSelection(_ fields: [String]) -> String {

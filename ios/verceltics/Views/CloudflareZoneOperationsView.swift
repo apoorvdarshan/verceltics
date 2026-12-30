@@ -324,7 +324,7 @@ struct CloudflareZoneOperationsView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     zoneHeader
 
                     if let error = viewModel.zoneError {
@@ -346,13 +346,15 @@ struct CloudflareZoneOperationsView: View {
                     planPanel
                     dynamicMetadataPanel
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle("Zone operations")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Zone and DNS")
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .sheet(item: $editingSetting) { setting in
@@ -401,134 +403,60 @@ struct CloudflareZoneOperationsView: View {
         } message: {
             Text("Cloudflare rate-limits activation checks. Use this after updating the domain’s nameservers.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var zoneHeader: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "globe.americas.fill", tint: CloudflareStyle.orange, size: 48)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.zone.name)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(2)
-                    Text(viewModel.zone.account?.name ?? "Cloudflare zone")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                    Text("DNS & EDGE CONTROL")
-                        .font(.system(size: 9, weight: .semibold))
-                        .tracking(1.0)
-                        .foregroundStyle(CloudflareStyle.orange.opacity(0.82))
-                }
-                Spacer(minLength: 8)
-                CloudflareStatusPill(
-                    text: (viewModel.zone.paused == true ? "PAUSED" : viewModel.zone.status?.uppercased()) ?? "UNKNOWN",
-                    color: viewModel.zone.isActive ? CloudflareStyle.green : CloudflareStyle.amber
-                )
-            }
-
-            HStack(spacing: 9) {
-                CloudflareActionButton(
-                    title: "Activation check",
-                    icon: "checkmark.arrow.trianglehead.counterclockwise",
-                    isWorking: viewModel.workingAction == "activation"
-                ) { showingActivationConfirmation = true }
-
-                if let date = viewModel.zone.modifiedDate {
-                    Text("Updated \(date.formatted(.relative(presentation: .named)))")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(1)
-                }
-            }
+        CloudflareDetailHeader(
+            subtitle: viewModel.zone.name,
+            status: viewModel.zone.paused == true ? "Paused" : viewModel.zone.status ?? "Unknown",
+            statusColor: viewModel.zone.isActive ? AppTheme.success : AppTheme.warning
+        ) {
+            Button("Run activation check") { showingActivationConfirmation = true }
+                .disabled(viewModel.workingAction == "activation")
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
     }
 
     private var dnsOverview: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Text("DNS · LAST 24 HOURS")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1.0)
-                    .foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                if let analytics = viewModel.dnsAnalytics {
-                    Text("lag \(Int(analytics.dataLag))s")
-                        .font(.system(size: 9, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-            }
-            .padding(.horizontal, 4)
-
+        AppSection(title: "DNS in the last 24 hours") {
             if let analytics = viewModel.dnsAnalytics {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    CloudflareMetricCard(
-                        title: "Queries",
-                        value: metricText(analytics.total(named: "queryCount")),
-                        icon: "questionmark.bubble.fill"
-                    )
-                    CloudflareMetricCard(
-                        title: "Uncached",
-                        value: metricText(analytics.total(named: "uncachedCount")),
-                        icon: "bolt.slash.fill",
-                        accent: CloudflareStyle.amber
-                    )
-                    CloudflareMetricCard(
-                        title: "Stale",
-                        value: metricText(analytics.total(named: "staleCount")),
-                        icon: "clock.badge.exclamationmark",
-                        accent: CloudflareStyle.red
-                    )
-                    CloudflareMetricCard(
-                        title: "Rows",
-                        value: analytics.rows.formatted(),
-                        icon: "tablecells.fill",
-                        accent: CloudflareStyle.green
-                    )
-                }
+                MetricTrio(metrics: [
+                    LineMetric(title: "Queries", value: metricText(analytics.total(named: "queryCount")), color: AppTheme.lineHosting),
+                    LineMetric(title: "Uncached", value: metricText(analytics.total(named: "uncachedCount")), color: AppTheme.lineRegistrars),
+                    LineMetric(title: "Stale", value: metricText(analytics.total(named: "staleCount")), color: AppTheme.lineSites),
+                ])
             } else if viewModel.isLoading {
                 loadingPanel
             } else if let error = viewModel.dnsAnalyticsError {
-                unavailablePanel(title: "DNS analytics unavailable", message: error)
+                AppFeedbackBanner(title: "DNS queries didn’t load", message: error)
             }
 
             if let usage = viewModel.dnsUsage {
-                HStack(spacing: 8) {
-                    Label("\(usage.recordUsage.formatted()) records used", systemImage: "server.rack")
-                    Spacer()
-                    Text(usage.recordQuota.map { "\($0.formatted()) quota" } ?? "Account-level quota")
+                AppRowGroup {
+                    AppDetailRow(title: "Records used", value: usage.recordUsage.formatted())
+                    AppDetailRow(title: "Record limit", value: usage.recordQuota.map { $0.formatted() } ?? "Set by the account")
                 }
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
-                .foregroundStyle(AppTheme.textSecondary)
-                .padding(13)
-                .cloudflarePanel()
             } else if let error = viewModel.dnsUsageError {
-                unavailablePanel(title: "DNS quota unavailable", message: error)
+                AppFeedbackBanner(title: "The record limit didn’t load", message: error)
             }
         }
     }
 
     private var dnssecPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "DNSSEC", icon: "checkmark.shield.fill")
-            panelDivider
+        CloudflareGroup(title: "DNSSEC") {
             if let dnssec = viewModel.dnssec {
                 HStack(spacing: 11) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(dnssec.isActive ? "Zone signing is active" : "Zone signing is disabled")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.headline)
                             .foregroundStyle(AppTheme.textPrimary)
                         Text(dnssec.isActive ? "Verify the DS record remains published at your registrar." : "Enable DNSSEC to protect DNS responses from tampering.")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 8)
-                    CloudflareStatusPill(text: dnssec.status?.uppercased() ?? "UNKNOWN", color: dnssec.isActive ? CloudflareStyle.green : CloudflareStyle.amber)
+                    CloudflareStatusPill(text: dnssec.status?.sentenceCased ?? "Unknown", color: dnssec.isActive ? CloudflareStyle.green : AppTheme.lineHosting)
                 }
                 .padding(16)
 
@@ -550,7 +478,6 @@ struct CloudflareZoneOperationsView: View {
                 unavailableSection(title: "DNSSEC unavailable", message: viewModel.dnssecError ?? "No DNSSEC status was returned.")
             }
         }
-        .cloudflarePanel()
     }
 
     private func dnssecDetails(_ value: CloudflareDNSSECStatus) -> some View {
@@ -569,13 +496,7 @@ struct CloudflareZoneOperationsView: View {
     }
 
     private var dnsSettingsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "DNS configuration",
-                icon: "slider.horizontal.3",
-                actionTitle: viewModel.dnsSettings == nil ? nil : "Edit"
-            ) { showingDNSSettingsEditor = true }
-            panelDivider
+        CloudflareGroup(title: "DNS configuration", actionTitle: viewModel.dnsSettings == nil ? nil : "Edit", action: { showingDNSSettingsEditor = true }) {
             if let settings = viewModel.dnsSettings {
                 CloudflareDetailRow(icon: "rectangle.compress.vertical", title: "Flatten all CNAMEs", value: optionalBoolean(settings.flattenAllCNAMEs))
                 CloudflareDetailRow(icon: "shield.lefthalf.filled", title: "Foundation DNS", value: optionalBoolean(settings.foundationDNS))
@@ -599,13 +520,10 @@ struct CloudflareZoneOperationsView: View {
                 unavailableSection(title: "DNS settings unavailable", message: viewModel.dnsSettingsError ?? "No DNS settings were returned.")
             }
         }
-        .cloudflarePanel()
     }
 
     private var zoneSettingsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Zone settings", icon: "switch.2", count: viewModel.settings.count)
-            panelDivider
+        CloudflareGroup(title: "Zone settings", count: viewModel.settings.count) {
             if viewModel.isLoading && viewModel.settings.isEmpty {
                 sectionLoading
             } else if let error = viewModel.settingsError {
@@ -619,27 +537,25 @@ struct CloudflareZoneOperationsView: View {
                     } label: {
                         HStack(spacing: 11) {
                             Image(systemName: settingIcon(setting.id))
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(setting.editable ? CloudflareStyle.orange : AppTheme.textTertiary)
-                                .frame(width: 34, height: 34)
-                                .background(AppTheme.strokeSoft)
-                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(setting.editable ? AppTheme.lineHosting : AppTheme.textTertiary)
+                                .frame(width: 28, height: 34)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(viewModel.settingDisplayName(setting.id))
-                                    .font(.system(size: 13, weight: .bold))
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
                                 Text(setting.value.operationsDisplayText)
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                    .font(.footnote)
+                                    .foregroundStyle(AppTheme.textSecondary)
                                     .lineLimit(2)
                             }
                             Spacer(minLength: 8)
                             if viewModel.workingAction == "setting:\(setting.id)" {
-                                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                                ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
                             } else if setting.editable && isScalar(setting.value) {
                                 CloudflareChevron()
                             } else {
-                                CloudflareStatusPill(text: setting.editable ? "ADVANCED" : "READ ONLY", color: AppTheme.textTertiary)
+                                CloudflareStatusPill(text: setting.editable ? "Advanced" : "Read only", color: AppTheme.textTertiary)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -652,7 +568,6 @@ struct CloudflareZoneOperationsView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var identityPanel: some View {
@@ -712,9 +627,7 @@ struct CloudflareZoneOperationsView: View {
     @ViewBuilder
     private var dynamicMetadataPanel: some View {
         if !viewModel.zone.meta.isEmpty {
-            VStack(spacing: 0) {
-                CloudflareSectionHeader(title: "Zone metadata", icon: "list.bullet.rectangle.fill", count: viewModel.zone.meta.count)
-                panelDivider
+            CloudflareGroup(title: "Zone metadata", count: viewModel.zone.meta.count) {
                 ForEach(Array(viewModel.zone.meta.sorted { $0.key < $1.key }.enumerated()), id: \.element.key) { _, item in
                     CloudflareDetailRow(
                         icon: "circle.fill",
@@ -723,29 +636,25 @@ struct CloudflareZoneOperationsView: View {
                     )
                 }
             }
-            .cloudflarePanel()
         }
     }
 
     private func metadataPanel(title: String, icon: String, rows: [(String, String, String?)]) -> some View {
         let populated = rows.filter { $0.2?.isEmpty == false }
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon)
-            panelDivider
+        return CloudflareGroup(title: title) {
             ForEach(Array(populated.enumerated()), id: \.offset) { _, row in
                 CloudflareDetailRow(icon: row.0, title: row.1, value: row.2 ?? "")
             }
         }
-        .cloudflarePanel()
     }
 
     private var panelDivider: some View { Divider().overlay(AppTheme.divider) }
     private var insetDivider: some View { Divider().overlay(AppTheme.divider).padding(.leading, 61) }
     private var sectionLoading: some View {
-        ProgressView().tint(CloudflareStyle.orange).frame(maxWidth: .infinity).padding(.vertical, 28)
+        ProgressView().tint(AppTheme.lineHosting).frame(maxWidth: .infinity).padding(.vertical, 28)
     }
     private var loadingPanel: some View {
-        ProgressView().tint(CloudflareStyle.orange).frame(maxWidth: .infinity).padding(.vertical, 22).cloudflarePanel()
+        ProgressView().tint(AppTheme.lineHosting).frame(maxWidth: .infinity).padding(.vertical, 22).appSurface()
     }
 
     private func unavailableSection(title: String, message: String) -> some View {
@@ -753,7 +662,7 @@ struct CloudflareZoneOperationsView: View {
     }
 
     private func unavailablePanel(title: String, message: String) -> some View {
-        unavailableSection(title: title, message: message).cloudflarePanel()
+        unavailableSection(title: title, message: message).appSurface()
     }
 
     private func metricText(_ value: Double?) -> String {
@@ -842,19 +751,18 @@ private struct CloudflareZoneSettingEditor: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(displayName.uppercased())
-                            .font(.system(size: 10, weight: .semibold))
-                            .tracking(1.0)
-                            .foregroundStyle(CloudflareStyle.orange)
+                        Text(displayName)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(AppTheme.lineHosting)
                         Text("Current value: \(setting.value.operationsDisplayText)")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .cloudflarePanel(accentOpacity: 0.06)
+                    .appSurface()
 
                     editorPanel
 
@@ -865,14 +773,14 @@ private struct CloudflareZoneSettingEditor: View {
                         showingConfirmation = true
                     } label: {
                         HStack(spacing: 8) {
-                            if isSaving { ProgressView().controlSize(.small).tint(.black) }
+                            if isSaving { ProgressView().controlSize(.small).tint(AppTheme.onSignal) }
                             Text(isSaving ? "Saving" : "Save setting")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                         }
-                        .foregroundStyle(.black)
+                        .foregroundStyle(AppTheme.onSignal)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .background(CloudflareStyle.orange)
+                        .background(AppTheme.lineHosting)
                         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                     }
                     .buttonStyle(PressScaleButtonStyle())
@@ -894,7 +802,7 @@ private struct CloudflareZoneSettingEditor: View {
         } message: {
             Text("This changes the live Cloudflare setting from \(setting.value.operationsDisplayText) to \(proposedValue?.operationsDisplayText ?? "an invalid value").")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     @ViewBuilder
@@ -902,11 +810,11 @@ private struct CloudflareZoneSettingEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             if isOnOffString {
                 Toggle("Enabled", isOn: $toggleValue)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
             } else if case .bool = setting.value {
                 Toggle("Enabled", isOn: $toggleValue)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
             } else if !options.isEmpty {
                 Picker("Value", selection: $textValue) {
@@ -915,10 +823,10 @@ private struct CloudflareZoneSettingEditor: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .font(.system(size: 13, weight: .bold))
+                .font(.subheadline.weight(.semibold))
             } else {
                 TextField("Value", text: $textValue)
-                    .font(.system(size: 13, weight: .semibold, design: isNumeric ? .monospaced : .default))
+                    .font(isNumeric ? .mono(weight: .semibold) : .subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -929,11 +837,11 @@ private struct CloudflareZoneSettingEditor: View {
             }
 
             Text("Cloudflare validates plan availability and allowed values when you save.")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
         }
         .padding(16)
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private var displayName: String {
@@ -1024,26 +932,20 @@ private struct CloudflareZoneDNSSettingsEditor: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     CloudflareWriteNotice()
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Resolution", icon: "server.rack")
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Resolution") {
                         toggleRow("Flatten all CNAMEs", detail: "Flatten CNAME records throughout this zone.", value: $flattenAllCNAMEs)
                         toggleRow("Multi-provider DNS", detail: "Respect other providers’ apex NS records.", value: $multiProvider)
                         toggleRow("Secondary overrides", detail: "Allow proxied overrides for Secondary DNS.", value: $secondaryOverrides)
                         toggleRow("Foundation DNS", detail: "Use Advanced Nameservers when the plan supports it.", value: $foundationDNS)
                     }
-                    .cloudflarePanel()
 
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(title: "Zone mode & TTL", icon: "timer")
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Zone mode & TTL") {
                         VStack(alignment: .leading, spacing: 9) {
-                            Text("ZONE MODE")
-                                .font(.system(size: 9, weight: .semibold))
-                                .tracking(0.8)
-                                .foregroundStyle(AppTheme.textTertiary)
+                            Text("Zone mode")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                             Picker("Zone mode", selection: $zoneMode) {
                                 Text("Standard").tag("standard")
                                 Text("CDN only").tag("cdn_only")
@@ -1054,12 +956,11 @@ private struct CloudflareZoneDNSSettingsEditor: View {
                         .padding(16)
                         Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("NAMESERVER TTL · 30–86,400 SECONDS")
-                                .font(.system(size: 9, weight: .semibold))
-                                .tracking(0.8)
-                                .foregroundStyle(AppTheme.textTertiary)
+                            Text("Nameserver TTL, 30 to 86,400 seconds")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                             TextField("86400", text: $nameServerTTL)
-                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                .font(.mono(weight: .semibold))
                                 .keyboardType(.numberPad)
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .padding(12)
@@ -1068,7 +969,6 @@ private struct CloudflareZoneDNSSettingsEditor: View {
                         }
                         .padding(16)
                     }
-                    .cloudflarePanel()
 
                     if let error { CloudflareActionResultBanner(message: error, isError: true) }
 
@@ -1083,14 +983,14 @@ private struct CloudflareZoneDNSSettingsEditor: View {
                         }
                     } label: {
                         HStack(spacing: 8) {
-                            if isSaving { ProgressView().controlSize(.small).tint(.black) }
+                            if isSaving { ProgressView().controlSize(.small).tint(AppTheme.onSignal) }
                             Text(isSaving ? "Saving" : "Save DNS settings")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                         }
-                        .foregroundStyle(.black)
+                        .foregroundStyle(AppTheme.onSignal)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .background(CloudflareStyle.orange)
+                        .background(AppTheme.lineHosting)
                         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                     }
                     .buttonStyle(PressScaleButtonStyle())
@@ -1110,21 +1010,21 @@ private struct CloudflareZoneDNSSettingsEditor: View {
         } message: {
             Text("This updates \(changes.count) live DNS configuration \(changes.count == 1 ? "field" : "fields") for the zone.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func toggleRow(_ title: String, detail: String, value: Binding<Bool>) -> some View {
         Toggle(isOn: value) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text(detail)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }

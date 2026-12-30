@@ -368,7 +368,7 @@ struct CloudflareWorkerOperationsView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     capabilityRail
                     quickActions
                     metadataPanel
@@ -388,13 +388,15 @@ struct CloudflareWorkerOperationsView: View {
                     schedulesPanel
                     domainsPanel
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle("Worker operations")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Worker settings")
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .sheet(isPresented: $showingSecretEditor) {
@@ -470,57 +472,22 @@ struct CloudflareWorkerOperationsView: View {
         } message: {
             Text("The selected version will receive all production traffic.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var capabilityRail: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(worker.id)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text("CONTROL PLANE")
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                        .tracking(1.2)
-                        .foregroundStyle(CloudflareStyle.orange)
-                }
-                Spacer()
-                if viewModel.isLoading {
-                    ProgressView().tint(CloudflareStyle.orange)
-                } else {
-                    CloudflareStatusPill(text: "SYNCED", color: CloudflareStyle.green)
-                }
-            }
-
-            HStack(spacing: 8) {
-                railValue("VERSIONS", viewModel.versions.count)
-                railValue("SECRETS", viewModel.secrets.count)
-                railValue("CRONS", viewModel.schedules.count)
-                railValue("DOMAINS", viewModel.domains.count)
-            }
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
+        CloudflareDetailHeader(
+            subtitle: worker.id,
+            isLoading: viewModel.isLoading,
+            metrics: [
+                LineMetric(title: "Versions", value: viewModel.versions.count.formatted(), color: AppTheme.lineHosting),
+                LineMetric(title: "Secrets", value: viewModel.secrets.count.formatted(), color: AppTheme.lineRegistrars),
+                LineMetric(title: "Crons", value: viewModel.schedules.count.formatted(), color: AppTheme.lineSites),
+                LineMetric(title: "Domains", value: viewModel.domains.count.formatted(), color: AppTheme.success),
+            ]
+        )
     }
 
-    private func railValue(_ label: String, _ value: Int) -> some View {
-        VStack(spacing: 5) {
-            Text(value.formatted())
-                .font(.system(size: 18, weight: .semibold, design: .default).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-            Text(label)
-                .font(.system(size: 7, weight: .semibold, design: .monospaced))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
-        .background(AppTheme.strokeSoft)
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-    }
 
     private var quickActions: some View {
         HStack(spacing: 10) {
@@ -543,23 +510,21 @@ struct CloudflareWorkerOperationsView: View {
     private func actionTile(_ title: String, icon: String) -> some View {
         HStack(spacing: 9) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(CloudflareStyle.orange)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.lineHosting)
             Text(title)
-                .font(.system(size: 13, weight: .bold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
             Spacer()
             CloudflareChevron()
         }
         .padding(14)
         .frame(maxWidth: .infinity)
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private var metadataPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Returned metadata", icon: "list.bullet.rectangle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Details") {
             detailRow("Created", worker.createdDate?.formatted(date: .abbreviated, time: .shortened))
             detailRow("Modified", worker.modifiedDate?.formatted(date: .abbreviated, time: .shortened))
             detailRow("Last deployed from", worker.lastDeployedFrom)
@@ -573,15 +538,12 @@ struct CloudflareWorkerOperationsView: View {
             detailRow("Named handlers", worker.namedHandlers.isEmpty ? nil : "\(worker.namedHandlers.count) returned")
             detailRow("Tail consumers", worker.tailConsumers.isEmpty ? nil : "\(worker.tailConsumers.count) returned")
         }
-        .cloudflarePanel()
     }
 
     @ViewBuilder
     private var scriptSettingsPanel: some View {
         if let settings = viewModel.settings {
-            VStack(spacing: 0) {
-                CloudflareSectionHeader(title: "Script settings response", icon: "curlybraces.square.fill")
-                Divider().overlay(AppTheme.divider)
+            CloudflareGroup(title: "Script settings") {
                 detailRow("Compatibility date", settings.compatibilityDate)
                 detailRow("Compatibility flags", settings.compatibilityFlags.isEmpty ? nil : settings.compatibilityFlags.joined(separator: ", "))
                 detailRow("Usage model", settings.usageModel)
@@ -594,28 +556,14 @@ struct CloudflareWorkerOperationsView: View {
                 detailRow("Placement", settings.placement?.operationsDisplayText)
                 detailRow("Tail consumers", settings.tailConsumers.isEmpty ? nil : CloudflareJSONValue.array(settings.tailConsumers).operationsDisplayText)
             }
-            .cloudflarePanel()
         }
     }
 
     @ViewBuilder
     private func detailRow(_ title: String, _ value: String?, monospaced: Bool = false) -> some View {
         if let value, !value.isEmpty {
-            HStack(alignment: .top, spacing: 12) {
-                Text(title.uppercased())
-                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                    .tracking(0.7)
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .frame(width: 105, alignment: .leading)
-                Text(value)
-                    .font(.system(size: 11, weight: .semibold, design: monospaced ? .monospaced : .default))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .textSelection(.enabled)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            Divider().overlay(AppTheme.strokeSoft).padding(.leading, 16)
+            AppDetailRow(title: title, value: value, isCode: monospaced)
+                .textSelection(.enabled)
         }
     }
 
@@ -629,14 +577,16 @@ struct CloudflareWorkerOperationsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 12)
         } label: {
-            Label("Some Worker capabilities are unavailable", systemImage: "exclamationmark.triangle.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(CloudflareStyle.amber)
+            Text("Some settings didn’t load")
+                .font(.headline)
+                .foregroundStyle(AppTheme.textPrimary)
         }
-        .padding(16)
-        .cloudflarePanel()
+        .tint(AppTheme.textSecondary)
+        .padding(18)
+        .appSurface()
     }
 
     private var deleteTitle: String {
@@ -665,15 +615,7 @@ private enum DeleteTarget {
 
 private extension CloudflareWorkerOperationsView {
     var observabilityPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Observability",
-                icon: "waveform.path.ecg",
-                actionTitle: viewModel.scriptLevelSettings == nil ? nil : "Configure"
-            ) {
-                if viewModel.scriptLevelSettings != nil { showingObservabilityEditor = true }
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Observability", actionTitle: viewModel.scriptLevelSettings == nil ? nil : "Configure", action: { if viewModel.scriptLevelSettings != nil { showingObservabilityEditor = true } }) {
 
             if let observability = viewModel.scriptLevelSettings?.observability {
                 statusRow(
@@ -699,19 +641,10 @@ private extension CloudflareWorkerOperationsView {
                 )
             }
         }
-        .cloudflarePanel()
     }
 
     var subdomainPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "workers.dev",
-                icon: "network",
-                actionTitle: viewModel.subdomain == nil ? nil : "Configure"
-            ) {
-                if viewModel.subdomain != nil { showingSubdomainEditor = true }
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "workers.dev", actionTitle: viewModel.subdomain == nil ? nil : "Configure", action: { if viewModel.subdomain != nil { showingSubdomainEditor = true } }) {
 
             if let subdomain = viewModel.subdomain {
                 statusRow(
@@ -732,17 +665,10 @@ private extension CloudflareWorkerOperationsView {
                 )
             }
         }
-        .cloudflarePanel()
     }
 
     var versionsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Deployable versions",
-                icon: "clock.arrow.trianglehead.counterclockwise.rotate.90",
-                count: viewModel.versions.count
-            )
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Deployable versions", count: viewModel.versions.count) {
 
             if viewModel.versions.isEmpty {
                 CloudflareEmptySection(
@@ -754,19 +680,17 @@ private extension CloudflareWorkerOperationsView {
                 ForEach(viewModel.versions) { version in
                     HStack(spacing: 12) {
                         Image(systemName: "shippingbox.and.arrow.backward.fill")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CloudflareStyle.green)
-                            .frame(width: 36, height: 36)
-                            .background(CloudflareStyle.green.opacity(0.11))
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .frame(width: 28, height: 36)
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(version.number.map { "Version \($0)" } ?? String(version.id.prefix(14)))
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                             Text(versionSubtitle(version))
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.textSecondary)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 8)
@@ -780,24 +704,23 @@ private extension CloudflareWorkerOperationsView {
                             )
                         } label: {
                             Image(systemName: "info.circle")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(AppTheme.textSecondary)
                                 .frame(width: 44, height: 44)
                         }
                         .buttonStyle(.plain)
 
                         if viewModel.workingAction == "deploy-\(version.id)" {
-                            ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                            ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
                         } else {
                             Button {
                                 pendingDeployment = version
                             } label: {
                                 Image(systemName: "paperplane.fill")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(CloudflareStyle.orange)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.lineHosting)
                                     .frame(width: 44, height: 44)
-                                    .background(CloudflareStyle.orange.opacity(0.11))
-                                    .clipShape(Circle())
+                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
@@ -806,25 +729,15 @@ private extension CloudflareWorkerOperationsView {
                     .padding(.vertical, 11)
 
                     if version.id != viewModel.versions.last?.id {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 64)
+                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     var secretsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Secrets",
-                icon: "key.fill",
-                count: viewModel.secrets.count,
-                actionTitle: "Add"
-            ) {
-                showingSecretEditor = true
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Secrets", count: viewModel.secrets.count, actionTitle: "Add", action: { showingSecretEditor = true }) {
 
             if viewModel.secrets.isEmpty {
                 CloudflareEmptySection(
@@ -843,25 +756,15 @@ private extension CloudflareWorkerOperationsView {
                         pendingDelete = .secret(secret)
                     }
                     if secret.id != viewModel.secrets.last?.id {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 64)
+                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     var schedulesPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Cron triggers",
-                icon: "clock.badge.checkmark.fill",
-                count: viewModel.schedules.count,
-                actionTitle: "Add"
-            ) {
-                showingScheduleEditor = true
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Cron triggers", count: viewModel.schedules.count, actionTitle: "Add", action: { showingScheduleEditor = true }) {
 
             if viewModel.schedules.isEmpty {
                 CloudflareEmptySection(
@@ -880,25 +783,15 @@ private extension CloudflareWorkerOperationsView {
                         pendingDelete = .schedule(schedule)
                     }
                     if schedule.id != viewModel.schedules.last?.id {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 64)
+                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     var domainsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Custom domains",
-                icon: "globe.americas.fill",
-                count: viewModel.domains.count,
-                actionTitle: "Attach"
-            ) {
-                showingDomainEditor = true
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Custom domains", count: viewModel.domains.count, actionTitle: "Attach", action: { showingDomainEditor = true }) {
 
             if viewModel.domains.isEmpty {
                 CloudflareEmptySection(
@@ -913,36 +806,34 @@ private extension CloudflareWorkerOperationsView {
                         title: domain.hostname,
                         subtitle: [domain.zoneName, domain.certificateID == nil ? nil : "TLS issued"]
                             .compactMap { $0 }
-                            .joined(separator: " · "),
+                            .joined(separator: ", "),
                         working: viewModel.workingAction == "domain-\(domain.id)"
                     ) {
                         pendingDelete = .domain(domain)
                     }
                     if domain.id != viewModel.domains.last?.id {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 64)
+                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     func statusRow(_ title: String, enabled: Bool, subtitle: String?) -> some View {
         HStack(spacing: 12) {
             Image(systemName: enabled ? "checkmark.circle.fill" : "minus.circle.fill")
-                .font(.system(size: 15, weight: .bold))
+                .font(.headline)
                 .foregroundStyle(enabled ? CloudflareStyle.green : AppTheme.textTertiary)
                 .frame(width: 34, height: 34)
-                .background(enabled ? CloudflareStyle.green.opacity(0.08) : AppTheme.stroke)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .contentShape(Rectangle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                         .lineLimit(1)
                 }
             }
@@ -963,13 +854,13 @@ private extension CloudflareWorkerOperationsView {
         working: Bool,
         delete: @escaping () -> Void
     ) -> some View {
-        CloudflareResourceRow(icon: icon, title: title, subtitle: subtitle, tint: CloudflareStyle.amber) {
+        CloudflareResourceRow(icon: icon, title: title, subtitle: subtitle, tint: AppTheme.lineHosting) {
             if working {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
             } else {
                 Button(role: .destructive, action: delete) {
                     Image(systemName: "trash")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CloudflareStyle.red.opacity(0.8))
                         .frame(width: 44, height: 44)
                 }
@@ -989,7 +880,7 @@ private extension CloudflareWorkerOperationsView {
             version.metadata?.createdDate?.formatted(date: .abbreviated, time: .shortened),
             version.metadata?.authorEmail
         ].compactMap { $0 }.filter { !$0.isEmpty }
-        return values.isEmpty ? String(version.id.prefix(18)) : values.joined(separator: " · ")
+        return values.isEmpty ? String(version.id.prefix(18)) : values.joined(separator: ", ")
     }
 }
 
@@ -1013,7 +904,7 @@ private struct CloudflareWorkerSecretEditor: View {
                 SecureField("Secret value", text: $value)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .font(.mono(weight: .semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .padding(14)
                     .background(AppTheme.divider)
@@ -1099,7 +990,7 @@ private struct CloudflareWorkerObservabilityEditor: View {
                 workerToggle("Traces", isOn: $tracesEnabled)
                     .disabled(!enabled)
             }
-            .cloudflarePanel()
+            .appSurface()
         } save: {
             save(enabled, enabled && logsEnabled, enabled && tracesEnabled)
             dismiss()
@@ -1131,7 +1022,7 @@ private struct CloudflareWorkerSubdomainEditor: View {
                 Divider().overlay(AppTheme.divider)
                 workerToggle("Version preview URLs", isOn: $previewsEnabled)
             }
-            .cloudflarePanel()
+            .appSurface()
         } save: {
             save(enabled, previewsEnabled)
             dismiss()
@@ -1153,10 +1044,10 @@ private func workerEditorShell<Content: View>(
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(title)
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.title2)
                             .foregroundStyle(AppTheme.textPrimary)
                         Text(subtitle)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.footnote)
                             .foregroundStyle(AppTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1174,32 +1065,28 @@ private func workerEditorShell<Content: View>(
         }
     }
     .presentationDetents([.medium, .large])
-    .tint(CloudflareStyle.orange)
+    .tint(AppTheme.lineHosting)
 }
 
 private func workerField(_ placeholder: String, text: Binding<String>, monospaced: Bool) -> some View {
     TextField(placeholder, text: text)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .font(.system(size: 13, weight: .semibold, design: monospaced ? .monospaced : .default))
+        .font(monospaced ? .mono(weight: .semibold) : .subheadline.weight(.semibold))
         .foregroundStyle(AppTheme.textPrimary)
         .padding(14)
         .background(AppTheme.divider)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-        )
 }
 
 private func workerToggle(_ title: String, isOn: Binding<Bool>) -> some View {
     Toggle(isOn: isOn) {
         Text(title)
-            .font(.system(size: 13, weight: .bold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(AppTheme.textPrimary)
     }
     .padding(16)
-    .tint(CloudflareStyle.orange)
+    .tint(AppTheme.lineHosting)
 }
 
 // MARK: - Version detail
@@ -1316,28 +1203,27 @@ private struct CloudflareWorkerVersionDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             if viewModel.isLoading && viewModel.detail == nil {
-                ProgressView().tint(CloudflareStyle.orange)
+                ProgressView().tint(AppTheme.lineHosting)
             } else if let error = viewModel.error, viewModel.detail == nil {
                 CloudflareErrorView(message: error) { Task { await viewModel.load(forceRefresh: true) } }
             } else if let detail = viewModel.detail {
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 28) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(detail.number.map { "VERSION \($0)" } ?? "WORKER VERSION")
-                                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                                .tracking(1.1)
-                                .foregroundStyle(CloudflareStyle.orange)
+                            Text(detail.number.map { "Version \($0)" } ?? "Worker version")
+                                .font(.mono(weight: .semibold))
+                                .foregroundStyle(AppTheme.lineHosting)
                             Text(detail.id)
-                                .font(.system(size: 14, weight: .bold, design: .monospaced))
+                                .font(.mono(weight: .semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .textSelection(.enabled)
                             Text(versionDetailSubtitle(detail))
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.footnote)
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(18)
-                        .cloudflarePanel(accentOpacity: 0.08)
+                        .appSurface()
 
                         bindingsPanel(detail.resources?.bindings ?? [])
                     }
@@ -1352,9 +1238,7 @@ private struct CloudflareWorkerVersionDetailView: View {
     }
 
     private func bindingsPanel(_ bindings: [CloudflareJSONValue]) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Bindings", icon: "link", count: bindings.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Bindings", count: bindings.count) {
             if bindings.isEmpty {
                 CloudflareEmptySection(
                     icon: "link",
@@ -1368,12 +1252,11 @@ private struct CloudflareWorkerVersionDetailView: View {
                         icon: "link",
                         title: summary.name,
                         subtitle: summary.type,
-                        tint: CloudflareStyle.amber
+                        tint: AppTheme.lineHosting
                     )
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func bindingSummary(_ value: CloudflareJSONValue) -> (name: String, type: String) {
@@ -1389,7 +1272,7 @@ private struct CloudflareWorkerVersionDetailView: View {
         if let source = detail.metadata?.source { values.append(source.capitalized) }
         if let author = detail.metadata?.authorEmail { values.append(author) }
         if let startup = detail.startupTimeMilliseconds { values.append("Startup \(startup.formatted()) ms") }
-        return values.isEmpty ? "Version metadata" : values.joined(separator: " · ")
+        return values.isEmpty ? "Version metadata" : values.joined(separator: ", ")
     }
 }
 
@@ -1519,13 +1402,13 @@ private struct CloudflareWorkerContentView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             if viewModel.isLoading && viewModel.content.isEmpty {
-                ProgressView().tint(CloudflareStyle.orange)
+                ProgressView().tint(AppTheme.lineHosting)
             } else if let error = viewModel.error, viewModel.content.isEmpty {
                 CloudflareErrorView(message: error) { Task { await viewModel.load(forceRefresh: true) } }
             } else {
                 ScrollView([.vertical, .horizontal]) {
                     Text(viewModel.content)
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .font(.mono())
                         .foregroundStyle(AppTheme.textPrimary)
                         .textSelection(.enabled)
                         .padding()
@@ -1662,20 +1545,19 @@ private struct CloudflareWorkerLiveTailView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 9) {
                     Circle()
-                        .fill(viewModel.isConnected ? CloudflareStyle.green : CloudflareStyle.amber)
+                        .fill(viewModel.isConnected ? CloudflareStyle.green : AppTheme.lineHosting)
                         .frame(width: 8, height: 8)
                     Text(viewModel.status)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.mono(weight: .semibold))
                         .foregroundStyle(AppTheme.textSecondary)
                     Spacer()
                     Text("\(viewModel.lines.count) EVENTS")
-                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                        .tracking(0.7)
+                        .font(.mono(size: 12, weight: .semibold))
                         .foregroundStyle(AppTheme.textTertiary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(AppTheme.strokeSoft)
+                .background(AppTheme.divider)
 
                 if let error = viewModel.error, viewModel.lines.isEmpty {
                     CloudflareEmptySection(
@@ -1698,16 +1580,16 @@ private struct CloudflareWorkerLiveTailView: View {
                                 ForEach(viewModel.lines) { line in
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text(line.timestamp.formatted(date: .omitted, time: .standard))
-                                            .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                                            .foregroundStyle(CloudflareStyle.orange.opacity(0.7))
+                                            .font(.mono(size: 12, weight: .semibold))
+                                            .foregroundStyle(AppTheme.textSecondary)
                                         Text(line.text)
-                                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                                            .font(.mono())
                                             .foregroundStyle(AppTheme.textSecondary)
                                             .textSelection(.enabled)
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(12)
-                                    .background(AppTheme.strokeSoft)
+                                    .background(AppTheme.divider)
                                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .id(line.id)
                                 }

@@ -44,56 +44,49 @@ struct RegistrarConnectionView: View {
         }
     }
 
+    private func select(_ provider: RegistrarProvider?) {
+        store.error = nil
+        resetPublicIPv4LookupState()
+        if reduceMotion { selectedProvider = provider }
+        else { withAnimation(.snappy(duration: 0.32)) { selectedProvider = provider } }
+    }
+
     private var providerList: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 12) {
-                    VStack(spacing: 8) {
-                        Image(systemName: "globe.americas.fill")
-                            .font(.system(size: 38, weight: .bold))
-                            .foregroundStyle(AppTheme.signal)
-                        Text("Connect a registrar")
-                            .font(.title2.weight(.semibold))
-                        Text("Domains stay separate from hosting accounts")
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                    .padding(.vertical, 28)
-
+                LazyVStack(spacing: 0) {
                     ForEach(RegistrarProvider.allCases) { provider in
-                        Button {
-                            store.error = nil
-                            resetPublicIPv4LookupState()
-                            if reduceMotion { selectedProvider = provider }
-                            else { withAnimation(.spring(duration: 0.35)) { selectedProvider = provider } }
-                        } label: {
-                            HStack(spacing: 13) {
-                                RegistrarMark(provider: provider, size: 42)
-                                VStack(alignment: .leading, spacing: 3) {
+                        Button { select(provider) } label: {
+                            HStack(spacing: 14) {
+                                RegistrarMark(provider: provider, size: 40)
+                                    .frame(width: 44, height: 44)
+                                    .background(AppTheme.surfaceRaised, in: Circle())
+                                VStack(alignment: .leading, spacing: 2) {
                                     Text(provider.displayName)
                                         .font(.headline)
+                                        .foregroundStyle(AppTheme.textPrimary)
                                     Text(provider.apiDescription)
-                                        .font(.footnote)
+                                        .font(.subheadline)
                                         .foregroundStyle(AppTheme.textSecondary)
+                                        .multilineTextAlignment(.leading)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
-                                Spacer()
-                                Image(systemName: "arrow.right")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                Spacer(minLength: 8)
+                                CloudflareChevron()
                             }
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .padding(14)
-                            .providerPanel(accent: provider.accentColor)
+                            .padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                            .overlay(alignment: .bottom) { AppInsetDivider(leading: 58) }
                         }
                         .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityLabel("Connect \(provider.displayName)")
                     }
-                    Spacer().frame(height: 30)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 30)
             }
-            .navigationTitle("Registrars")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Connect a registrar")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close") { dismiss() }.foregroundStyle(AppTheme.textPrimary)
@@ -103,259 +96,132 @@ struct RegistrarConnectionView: View {
     }
 
     private func credentialView(_ provider: RegistrarProvider) -> some View {
-        ScrollViewReader { _ in
-            ScrollView {
-                VStack(spacing: 0) {
-                    VStack(spacing: 20) {
-                        HStack {
-                            Button {
-                                store.error = nil
-                                resetPublicIPv4LookupState()
-                                if let onBack {
-                                    onBack()
-                                } else if reduceMotion {
-                                    selectedProvider = nil
-                                } else {
-                                    withAnimation(.spring(duration: 0.35)) { selectedProvider = nil }
-                                }
-                            } label: {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .frame(width: 44, height: 44)
-                                    .background(AppTheme.surfaceRaised)
-                                    .clipShape(Circle())
-                            }
-                            Spacer()
-                        }
-                        RegistrarMark(provider: provider, size: 72)
-                        VStack(spacing: 6) {
-                            Text("Connect \(provider.displayName)")
-                                .font(.title2.weight(.semibold))
-                            Text(provider.apiDescription)
-                                .font(.footnote)
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 18)
-
-                    if let error = store.error {
-                        AppFeedbackBanner(
-                            title: "Connection failed",
-                            message: error,
-                            icon: "exclamationmark.circle.fill",
-                            tint: AppTheme.danger
-                        )
-                        .padding(.horizontal, 20)
-                        .padding(.top, 18)
-                    }
-
-                    VStack(spacing: 14) {
-                        securityCard(provider)
-
-                        Button {
-                            if let url = provider.credentialURL { UIApplication.shared.open(url) }
-                        } label: {
-                            Label("Open \(provider.displayName) API settings", systemImage: "arrow.up.right")
-                                .font(.footnote.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 46)
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .appSurface(raised: true)
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-
-                        if [.namecheap, .nameDotCom].contains(provider) {
-                            publicIPv4Helper(provider)
-                        }
-
-                        fields(provider)
-
-                        Button {
-                            connect(provider)
-                        } label: {
-                            HStack(spacing: 9) {
-                                if store.isConnecting { ProgressView().tint(.white) }
-                                else {
-                                    Text("Connect \(provider.displayName)").font(.headline)
-                                    Image(systemName: "arrow.right").font(.callout.weight(.semibold))
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 54)
-                            .padding(.vertical, 4)
-                            .background(canConnect(provider) ? AppTheme.signal : AppTheme.surfaceRaised)
-                            .foregroundStyle(canConnect(provider) ? .white : AppTheme.textTertiary)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-                        .disabled(!canConnect(provider) || store.isConnecting)
-                        .accessibilityLabel(store.isConnecting ? "Connecting \(provider.displayName)" : "Connect \(provider.displayName)")
-                        .id("registrar-connect")
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 26)
-                    Spacer().frame(height: 40)
-                }
+        ConnectionForm(
+            title: "Connect \(provider.displayName)",
+            subtitle: provider.apiDescription,
+            error: store.error
+        ) {
+            if let onBack {
+                store.error = nil
+                resetPublicIPv4LookupState()
+                onBack()
+            } else {
+                select(nil)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .task(id: provider) {
-                guard [.namecheap, .nameDotCom].contains(provider) else { return }
-                await detectPublicIPv4(for: provider, force: true)
-            }
-            .onDisappear {
-                publicIPv4RequestID = nil
-                isDetectingPublicIPv4 = false
-            }
-        }
-    }
-
-    private func securityCard(_ provider: RegistrarProvider) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Device-only credentials", systemImage: "lock.shield.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(provider.accentColor)
+        } mark: {
+            RegistrarMark(provider: provider, size: 54)
+        } content: {
             Text(connectionNote(provider))
-                .font(.footnote)
-                .foregroundStyle(AppTheme.textSecondary)
+                .font(.body)
+                .foregroundStyle(AppTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Credentials are stored in this device’s Keychain and sent only to the registrar’s official API.")
-                .font(.caption)
-                .foregroundStyle(AppTheme.textTertiary)
+
+            AppExternalLinkButton(title: "Open \(provider.displayName) API settings", url: provider.credentialURL)
+
+            if [.namecheap, .nameDotCom].contains(provider) {
+                publicIPv4Helper(provider)
+            }
+
+            fields(provider)
+
+            AppWorkingButton(title: "Connect \(provider.displayName)", isWorking: store.isConnecting) {
+                connect(provider)
+            }
+            .disabled(!canConnect(provider) || store.isConnecting)
+
+            ConnectionPrivacyNote(
+                text: "Credentials stay in this device’s Keychain and go only to the registrar’s official API."
+            )
         }
-        .padding(17)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .providerPanel(accent: provider.accentColor)
+        .task(id: provider) {
+            guard [.namecheap, .nameDotCom].contains(provider) else { return }
+            await detectPublicIPv4(for: provider, force: true)
+        }
+        .onDisappear {
+            publicIPv4RequestID = nil
+            isDetectingPublicIPv4 = false
+        }
     }
 
     private func publicIPv4Helper(_ provider: RegistrarProvider) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "network")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(provider.accentColor)
-                    .frame(width: 32, height: 32)
-                    .background(provider.accentColor.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("PUBLIC NETWORK ADDRESS")
-                        .font(.caption2.weight(.bold))
-                        .tracking(1.2)
-                        .foregroundStyle(AppTheme.textTertiary)
-                    Text(provider == .namecheap ? "Required by Namecheap" : "Optional Name.com allowlist")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-                Spacer()
-                if isDetectingPublicIPv4 {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(provider.accentColor)
-                }
-            }
-
-            if let address = detectedPublicIPv4 {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("This network")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textTertiary)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(provider == .namecheap ? "Namecheap needs this address" : "Address for Name.com’s allowlist (optional)")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Group {
+                        if let address = detectedPublicIPv4 {
                             Text(address)
                                 .font(.title3.monospaced().weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .textSelection(.enabled)
-                        }
-                        Spacer()
-                        Button {
-                            Task { await detectPublicIPv4(for: provider, force: true) }
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 14, weight: .semibold))
-                                .frame(width: 44, height: 44)
-                                .background(AppTheme.surfaceRaised)
-                                .clipShape(Circle())
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-                        .disabled(isDetectingPublicIPv4)
-                        .accessibilityLabel("Detect public IPv4 again")
-                    }
-
-                    HStack(spacing: 10) {
-                        Button {
-                            useDetectedPublicIPv4(address, for: provider)
-                        } label: {
-                            Label(
-                                detectedIPv4ActionTitle(provider, address: address),
-                                systemImage: detectedIPv4ActionIcon(provider, address: address)
-                            )
-                            .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 44)
-                            .foregroundStyle(provider.accentColor)
-                            .background(provider.accentColor.opacity(0.12))
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-
-                        if provider == .namecheap {
-                            Button {
-                                copyPublicIPv4(address)
-                            } label: {
-                                Image(systemName: copiedPublicIPv4 ? "checkmark" : "doc.on.doc")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .frame(width: 44, height: 44)
-                                    .background(AppTheme.surfaceRaised)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            }
-                            .buttonStyle(PressScaleButtonStyle())
-                            .accessibilityLabel(copiedPublicIPv4 ? "Public IPv4 copied" : "Copy public IPv4")
+                        } else {
+                            Text(isDetectingPublicIPv4 ? "Finding this network’s address" : "Not found yet")
+                                .font(.headline)
+                                .foregroundStyle(AppTheme.textPrimary)
                         }
                     }
                 }
-            } else if isDetectingPublicIPv4 {
-                Text("Detecting the public IPv4 used by this network…")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-            } else {
+                Spacer(minLength: 0)
                 Button {
                     Task { await detectPublicIPv4(for: provider, force: true) }
                 } label: {
-                    Label(
-                        publicIPv4Error == nil ? "Detect IP to whitelist" : "Try detection again",
-                        systemImage: "scope"
-                    )
-                    .font(.footnote.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
-                    .foregroundStyle(provider.accentColor)
-                    .background(provider.accentColor.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Image(systemName: "arrow.clockwise")
+                        .font(.headline)
+                        .symbolEffect(.rotate, isActive: isDetectingPublicIPv4)
+                        .frame(width: 44, height: 44)
+                        .background(AppTheme.surfaceRaised, in: Circle())
                 }
                 .buttonStyle(PressScaleButtonStyle())
+                .foregroundStyle(AppTheme.textPrimary)
+                .disabled(isDetectingPublicIPv4)
+                .accessibilityLabel("Detect public IPv4 again")
+            }
+
+            if let address = detectedPublicIPv4 {
+                HStack(spacing: 10) {
+                    Button {
+                        useDetectedPublicIPv4(address, for: provider)
+                    } label: {
+                        Label(
+                            detectedIPv4ActionTitle(provider, address: address),
+                            systemImage: detectedIPv4ActionIcon(provider, address: address)
+                        )
+                    }
+                    .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
+
+                    if provider == .namecheap {
+                        Button {
+                            copyPublicIPv4(address)
+                        } label: {
+                            Image(systemName: copiedPublicIPv4 ? "checkmark" : "doc.on.doc")
+                                .font(.headline)
+                                .frame(width: 46, height: 46)
+                                .background(AppTheme.surfaceRaised, in: Circle())
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .accessibilityLabel(copiedPublicIPv4 ? "Public IPv4 copied" : "Copy public IPv4")
+                    }
+                }
             }
 
             if let publicIPv4Error {
-                Label(publicIPv4Error, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
+                Text(publicIPv4Error)
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Divider().overlay(AppTheme.stroke)
-
-            Text(publicIPv4Explanation(provider))
-                .font(.caption)
+            Text(publicIPv4Explanation(provider) + " Changing Wi-Fi, mobile network or VPN can change it.")
+                .font(.footnote)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Label("Wi-Fi, cellular, or VPN changes can change this address.", systemImage: "arrow.triangle.2.circlepath")
-                .font(.caption)
-                .foregroundStyle(AppTheme.textTertiary)
         }
-        .padding(17)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .providerPanel(accent: provider.accentColor)
+        .appSurface()
     }
 
     @ViewBuilder
@@ -365,14 +231,14 @@ struct RegistrarConnectionView: View {
             field("API username", text: $username, field: .username)
             field("API token", text: $apiKey, field: .apiKey, secure: true)
         case .namecheap:
-            field("Namecheap username / API user", text: $username, field: .username)
+            field("Namecheap username", text: $username, field: .username)
             field("API key", text: $apiKey, field: .apiKey, secure: true)
             field("Whitelisted public IPv4 address", text: $clientIP, field: .clientIP)
                 .keyboardType(.numbersAndPunctuation)
             if !clientIP.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                PublicIPv4Lookup.normalizedPublicIPv4(clientIP) == nil {
-                Label("Enter a public IPv4 address that is also allowed in Namecheap.", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
+                Text("Enter a public IPv4 address that is also allowed in Namecheap.")
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -387,30 +253,9 @@ struct RegistrarConnectionView: View {
         }
     }
 
-    private func field(_ placeholder: String, text: Binding<String>, field: Field, secure: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(placeholder)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            Group {
-                if secure { SecureField("Enter value", text: text) }
-                else { TextField("Enter value", text: text) }
-            }
-            .font(.body.monospaced())
-            .textFieldStyle(.plain)
-            .padding(15)
-            .background(AppTheme.surfaceRaised)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous).strokeBorder(focusedField == field ? providerFocusColor : AppTheme.stroke, lineWidth: focusedField == field ? 1 : 0.5))
-            .foregroundStyle(AppTheme.textPrimary)
+    private func field(_ title: String, text: Binding<String>, field: Field, secure: Bool = false) -> some View {
+        AppInputField(title: title, text: text, isSecure: secure, isFocused: focusedField == field)
             .focused($focusedField, equals: field)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-        }
-    }
-
-    private var providerFocusColor: Color {
-        selectedProvider?.accentColor.opacity(0.72) ?? AppTheme.signal
     }
 
     private func connect(_ provider: RegistrarProvider) {

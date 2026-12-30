@@ -1,302 +1,224 @@
 import SwiftUI
 import Charts
 
-struct AnalyticsChart: View {
-    let data: [TimeseriesPoint]
+/// Traffic over time. The metric trio on top is also the chart's switch.
+struct AnalyticsTrend: View {
+    let analytics: AnalyticsData
+    let chartHeight: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var selectedMetric: Metric = .visitors
-    @State private var selectedPoint: (date: Date, value: Int)?
+    @State private var selectedMetricID = Metric.visitors.rawValue
+    @State private var selectedPoint: ChartPoint?
 
     private enum Metric: String, CaseIterable, Identifiable {
         case visitors = "Visitors"
-        case pageViews = "Page Views"
-        case bounceRate = "Bounce Rate"
+        case pageViews = "Page views"
+        case bounceRate = "Bounce rate"
 
         var id: Self { self }
         var color: Color {
             switch self {
-            case .visitors: .blue
-            case .pageViews: .purple
-            case .bounceRate: .orange
+            case .visitors: AppTheme.lineHosting
+            case .pageViews: AppTheme.lineRegistrars
+            case .bounceRate: AppTheme.lineSites
             }
         }
     }
 
-    private var availableMetrics: [Metric] {
-        data.contains { $0.bounceRate != nil } ? Metric.allCases : [.visitors, .pageViews]
+    struct ChartPoint: Identifiable, Equatable {
+        let date: Date
+        let value: Int
+        var id: Date { date }
     }
 
-    private var filteredData: [(date: Date, value: Int)] {
-        let raw = data.compactMap { point -> (date: Date, value: Int)? in
+    private var selectedMetric: Metric { Metric(rawValue: selectedMetricID) ?? .visitors }
+
+    private var hasBounceRate: Bool {
+        analytics.overview?.bounceRate != nil || analytics.timeseries.contains { $0.bounceRate != nil }
+    }
+
+    private var metrics: [LineMetric] {
+        var items = [
+            LineMetric(
+                title: Metric.visitors.rawValue,
+                value: compact(analytics.overview?.devices ?? 0),
+                change: analytics.visitorsChange,
+                color: Metric.visitors.color
+            ),
+            LineMetric(
+                title: Metric.pageViews.rawValue,
+                value: compact(analytics.overview?.total ?? 0),
+                change: analytics.pageViewsChange,
+                color: Metric.pageViews.color
+            ),
+        ]
+        if hasBounceRate {
+            items.append(LineMetric(
+                title: Metric.bounceRate.rawValue,
+                value: (analytics.overview?.bounceRate).map { "\($0)%" } ?? "None",
+                change: analytics.bounceRateChange,
+                fallingIsGood: true,
+                color: Metric.bounceRate.color
+            ))
+        }
+        return items
+    }
+
+    private var points: [ChartPoint] {
+        let raw = analytics.timeseries.compactMap { point -> ChartPoint? in
             guard let date = point.date else { return nil }
-            let value: Int?
-            switch selectedMetric {
-            case .visitors: value = point.devices
-            case .pageViews: value = point.total
-            case .bounceRate: value = point.bounceRate
+            let value: Int? = switch selectedMetric {
+            case .visitors: point.devices
+            case .pageViews: point.total
+            case .bounceRate: point.bounceRate
             }
             guard let value else { return nil }
-            return (date, value)
+            return ChartPoint(date: date, value: value)
         }
-        // Aggregate to daily if more than 48 data points (hourly data)
-        if raw.count > 48 {
-            return aggregateDaily(raw)
-        }
-        return raw
+        // Hourly data becomes one stop per day.
+        return raw.count > 48 ? aggregateDaily(raw) : raw
     }
 
-    private var headlineValue: Int {
-        guard selectedMetric == .bounceRate else {
-            return filteredData.reduce(0) { $0 + $1.value }
-        }
-        guard !filteredData.isEmpty else { return 0 }
-        return filteredData.reduce(0) { $0 + $1.value } / filteredData.count
-    }
-
-    private var averageValue: Double {
-        guard !filteredData.isEmpty else { return 0 }
-        return Double(filteredData.reduce(0) { $0 + $1.value }) / Double(filteredData.count)
-    }
-
-    private var peakPoint: (date: Date, value: Int)? {
-        filteredData.max(by: { $0.value < $1.value })
-    }
-
-    private func aggregateDaily(_ points: [(date: Date, value: Int)]) -> [(date: Date, value: Int)] {
+    private func aggregateDaily(_ points: [ChartPoint]) -> [ChartPoint] {
         let calendar = Calendar.current
-        var grouped: [DateComponents: [Int]] = [:]
-        for point in points {
-            let day = calendar.dateComponents([.year, .month, .day], from: point.date)
-            grouped[day, default: []].append(point.value)
-        }
-        return grouped.compactMap { (components, values) -> (date: Date, value: Int)? in
-            guard let date = calendar.date(from: components) else { return nil }
-            let value = selectedMetric == .bounceRate
-                ? values.reduce(0, +) / values.count
-                : values.reduce(0, +)
-            return (date, value)
+        let days = Dictionary(grouping: points) { calendar.startOfDay(for: $0.date) }
+        return days.map { day, points in
+            let sum = points.reduce(0) { $0 + $1.value }
+            return ChartPoint(date: day, value: selectedMetric == .bounceRate ? sum / points.count : sum)
         }
         .sorted { $0.date < $1.date }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            chartHeader
-
-            if filteredData.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "chart.xyaxis.line")
-                        .font(.title2)
-                        .foregroundStyle(AppTheme.textTertiary)
-                    Text("No \(selectedMetric.rawValue.lowercased()) data")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                chartBody
-            }
-        }
-    }
-
-    // MARK: - Header
-
-    private var chartHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            metricPicker
-
-            Text(selectedMetric.rawValue.uppercased())
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .tracking(1.4)
-
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if let selectedPoint {
-                    Text(formatted(selectedPoint.value))
-                        .font(.title2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .contentTransition(.numericText())
-
-                    Text(selectedPoint.date, format: .dateTime.month(.abbreviated).day())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.signal)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.signal.opacity(0.12))
-                        .clipShape(Capsule())
-                        .transition(.opacity)
-                } else {
-                    Text(formatted(headlineValue))
-                        .font(.title2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .contentTransition(.numericText())
-
-                    if let peakPoint, headlineValue > 0 {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.up.forward")
-                                .font(.caption2.weight(.semibold))
-                            Text("Peak \(formatted(peakPoint.value))")
-                                .font(.caption2.weight(.semibold).monospacedDigit())
-                        }
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.surfaceRaised)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(AppTheme.stroke, lineWidth: 0.5))
-                    }
-                }
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: selectedPoint?.date)
-        }
-    }
-
-    @ViewBuilder
-    private var metricPicker: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            Picker("Metric", selection: $selectedMetric) {
-                ForEach(availableMetrics) { metric in
-                    Text(metric.rawValue).tag(metric)
-                }
-            }
-            .pickerStyle(.menu)
-        } else {
-            Picker("Metric", selection: $selectedMetric) {
-                ForEach(availableMetrics) { metric in
-                    Text(metric.rawValue).tag(metric)
-                }
-            }
-            .pickerStyle(.segmented)
-        }
-    }
-
-    // MARK: - Chart
-
-    private var chartBody: some View {
-        Chart {
-            // Subtle average reference line
-            if averageValue > 0 {
-                RuleMark(y: .value("Average", averageValue))
-                    .foregroundStyle(AppTheme.divider)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4]))
-            }
-
-            ForEach(filteredData, id: \.date) { item in
-                AreaMark(
-                    x: .value("Date", item.date),
-                    y: .value(selectedMetric.rawValue, item.value)
-                )
-                .foregroundStyle(
-                    LinearGradient(
-                        stops: [
-                            .init(color: selectedMetric.color.opacity(0.32), location: 0.00),
-                            .init(color: selectedMetric.color.opacity(0.10), location: 0.55),
-                            .init(color: selectedMetric.color.opacity(0.00), location: 1.00),
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                )
-                .interpolationMethod(.catmullRom)
-
-                LineMark(
-                    x: .value("Date", item.date),
-                    y: .value(selectedMetric.rawValue, item.value)
-                )
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [selectedMetric.color, selectedMetric.color.opacity(0.65)],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                )
-                .interpolationMethod(.catmullRom)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            }
-
-            if let selectedPoint {
-                RuleMark(x: .value("Selected", selectedPoint.date))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.clear, AppTheme.textPrimary.opacity(0.18), AppTheme.textPrimary.opacity(0.06)],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    )
-                    .lineStyle(StrokeStyle(lineWidth: 1))
-
-                // Outer glow ring
-                PointMark(
-                    x: .value("Date", selectedPoint.date),
-                    y: .value(selectedMetric.rawValue, selectedPoint.value)
-                )
-                .symbolSize(320)
-                .foregroundStyle(selectedMetric.color.opacity(0.18))
-
-                // Inner dot
-                PointMark(
-                    x: .value("Date", selectedPoint.date),
-                    y: .value(selectedMetric.rawValue, selectedPoint.value)
-                )
-                .symbolSize(60)
-                .foregroundStyle(AppTheme.textPrimary)
-            }
-        }
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 5)) {
-                AxisValueLabel()
+        let points = points
+        VStack(alignment: .leading, spacing: 24) {
+            MetricTrio(metrics: metrics, selection: $selectedMetricID)
+            if points.count < 2 {
+                Text("Not enough \(selectedMetric.rawValue.lowercased()) data to draw a line yet.")
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .font(.caption2.weight(.semibold))
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                    .foregroundStyle(AppTheme.divider)
+                    .padding(.vertical, 24)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    caption(points)
+                    chart(points)
+                        .frame(height: chartHeight)
+                }
+            }
+        }
+        .onChange(of: selectedMetricID) { _, _ in selectedPoint = nil }
+    }
+
+    /// The busiest day, or the day under the finger.
+    @ViewBuilder
+    private func caption(_ points: [ChartPoint]) -> some View {
+        let peak = points.max { $0.value < $1.value }
+        if let point = selectedPoint ?? peak {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(formatted(point.value))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .contentTransition(.numericText())
+                Text(selectedPoint == nil ? "at the peak on \(dayText(point.date))" : "on \(dayText(point.date))")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: selectedPoint)
+        }
+    }
+
+    private func dayText(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    private func chart(_ points: [ChartPoint]) -> some View {
+        let color = selectedMetric.color
+        let stop = selectedPoint ?? points.last
+        return Chart {
+            ForEach(points) { point in
+                LineMark(
+                    x: .value("Date", point.date),
+                    y: .value(selectedMetric.rawValue, point.value)
+                )
+                .foregroundStyle(color)
+                .interpolationMethod(.monotone)
+                .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            }
+            if let stop {
+                PointMark(
+                    x: .value("Date", stop.date),
+                    y: .value(selectedMetric.rawValue, stop.value)
+                )
+                .symbol {
+                    AppChartStop(color: color)
+                }
+            }
+        }
+        .chartXScale(range: .plotDimension(startPadding: 4, endPadding: 12))
+        .chartYScale(domain: 0...yLimit(points))
+        .chartXAxis {
+            AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) {
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.caption2)
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) {
-                AxisValueLabel()
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .font(.caption2.weight(.semibold))
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
                     .foregroundStyle(AppTheme.divider)
+                AxisValueLabel {
+                    if let number = value.as(Int.self), number > 0 {
+                        Text(selectedMetric == .bounceRate ? "\(number)%" : compact(number))
+                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.caption2)
+                    }
+                }
             }
         }
         .chartOverlay { proxy in
-            GeometryReader { geo in
+            GeometryReader { geometry in
                 Rectangle().fill(.clear).contentShape(Rectangle())
                     .gesture(
-                        DragGesture(minimumDistance: 0)
+                        DragGesture(minimumDistance: 8)
                             .onChanged { value in
                                 guard let plotFrame = proxy.plotFrame else { return }
-                                let x = value.location.x - geo[plotFrame].origin.x
+                                let x = value.location.x - geometry[plotFrame].origin.x
                                 guard let date: Date = proxy.value(atX: x) else { return }
-                                let closest = filteredData.min(by: {
+                                selectedPoint = points.min {
                                     abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
-                                })
-                                if reduceMotion {
-                                    selectedPoint = closest
-                                } else {
-                                    withAnimation(.snappy(duration: 0.15)) { selectedPoint = closest }
                                 }
                             }
-                            .onEnded { _ in
-                                if reduceMotion {
-                                    selectedPoint = nil
-                                } else {
-                                    withAnimation(.easeOut(duration: 0.35)) { selectedPoint = nil }
-                                }
-                            }
+                            .onEnded { _ in selectedPoint = nil }
                     )
             }
         }
-        .sensoryFeedback(.selection, trigger: selectedPoint?.date)
-        .onChange(of: selectedMetric) { _, _ in selectedPoint = nil }
-        .onChange(of: availableMetrics) { _, metrics in
-            if !metrics.contains(selectedMetric) {
-                selectedMetric = metrics.first ?? .visitors
-                selectedPoint = nil
-            }
-        }
+        .sensoryFeedback(.selection, trigger: selectedPoint)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: selectedMetricID)
+    }
+
+    /// Headroom so the 4-point line and its stop never touch the top edge.
+    private func yLimit(_ points: [ChartPoint]) -> Int {
+        max(1, Int(Double(points.map(\.value).max() ?? 1) * 1.12))
     }
 
     private func formatted(_ value: Int) -> String {
-        selectedMetric == .bounceRate ? "\(value)%" : "\(value)"
+        selectedMetric == .bounceRate ? "\(value)%" : value.formatted()
+    }
+
+    private func compact(_ value: Int) -> String {
+        value < 10_000 ? value.formatted() : value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+    }
+}
+
+/// The stop a chart line ends on.
+struct AppChartStop: View {
+    let color: Color
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 13, height: 13)
+            .padding(RailMetrics.gap)
+            .background(AppTheme.canvas, in: Circle())
     }
 }

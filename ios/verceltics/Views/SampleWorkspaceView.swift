@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// A disposable workspace. No provider client, credential or purchase is needed.
-struct SampleWorkspaceButton: View {
+struct SampleWorkspaceButton<Label: View>: View {
+    @ViewBuilder let label: () -> Label
     @State private var isPresented = false
 
     var body: some View {
-        Button("Explore sample data", systemImage: "play.circle") { isPresented = true }
+        Button { isPresented = true } label: { label() }
+            .buttonStyle(PressScaleButtonStyle())
+            .accessibilityLabel("Explore sample data")
             .accessibilityIdentifier("sample.open")
             .fullScreenCover(isPresented: $isPresented) { SampleWorkspaceView() }
     }
@@ -24,46 +27,163 @@ struct SampleWorkspaceView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Text("Juniper Studio is a fictional account. Explore reports and try changes here without connecting a provider or buying Pro. Changes reset when you exit.")
-                }
-                Section("Hosting · Vercel") {
-                    NavigationLink("Project analytics") { AnalyticsView(project: SampleProject.project, isSample: true) }
-                    NavigationLink("Production deployment") {
-                        DeploymentDetailView(project: SampleProject.project, deployment: SampleProject.deployment, isSample: true)
-                    }
-                }
-                Section("Registrars · Namecheap") {
-                    NavigationLink("juniper.example") { RegistrarDomainDetailView(account: account, domain: domain, isSample: true) }
-                    NavigationLink("DNS records") { SampleDNSRecords(address: $dnsAddress) }
-                }
-                Section("Sites · PageSpeed Insights") {
-                    NavigationLink("Site performance report") {
-                        List {
-                            Section("Mobile · juniper.example") {
-                                CloudflareMetricCard(title: "Performance", value: "96 / 100", icon: "gauge.with.dots.needle.67percent", accent: AppTheme.signal)
-                                LabeledContent("Largest contentful paint", value: "1.4 s")
-                                LabeledContent("Cumulative layout shift", value: "0.03")
-                                LabeledContent("Interaction to next paint", value: "105 ms")
-                            }
-                            Section("Sample report") {
-                                LabeledContent("Last refreshed", value: refreshed.formatted(date: .omitted, time: .standard))
-                                Button("Refresh report") { refreshed = .now }
-                            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("A made-up account to look around in. Everything you change resets when you leave.")
+                        .font(.body)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    line("Hosting", color: AppTheme.lineHosting) {
+                        ProviderMark(provider: .vercel, size: 18)
+                    } first: {
+                        stopLink("Project analytics", detail: "Visitors, pages and referrers", color: AppTheme.lineHosting) {
+                            AnalyticsView(project: SampleProject.project, isSample: true)
                         }
-                        .navigationTitle("Site performance")
+                    } last: {
+                        stopLink("Production deployment", detail: "Commit, branch and build events", color: AppTheme.lineHosting, isLast: true) {
+                            DeploymentDetailView(project: SampleProject.project, deployment: SampleProject.deployment, isSample: true)
+                        }
+                    }
+
+                    line("Registrars", color: AppTheme.lineRegistrars) {
+                        RegistrarMark(provider: .namecheap, size: 36)
+                    } first: {
+                        stopLink("juniper.example", detail: "Expires in 55 days", color: AppTheme.lineRegistrars) {
+                            RegistrarDomainDetailView(account: account, domain: domain, isSample: true)
+                        }
+                    } last: {
+                        stopLink("DNS records", detail: "Edit a sample record", color: AppTheme.lineRegistrars, isLast: true) {
+                            SampleDNSRecords(address: $dnsAddress)
+                        }
+                    }
+
+                    line("Sites", color: AppTheme.lineSites) {
+                        SiteProviderMark(provider: .pageSpeed, size: 20)
+                    } first: {
+                        EmptyView()
+                    } last: {
+                        stopLink("Site performance report", detail: "Mobile scores and Core Web Vitals", color: AppTheme.lineSites, isLast: true) {
+                            SampleSiteReport(refreshed: $refreshed)
+                        }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+                .padding(.bottom, 32)
+                .frame(maxWidth: AppLayout.formMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
+            .background(AppTheme.canvas)
             .navigationTitle("Sample workspace")
+            .navigationBarTitleDisplayMode(.large)
         }
         .safeAreaInset(edge: .bottom) {
             Button("Exit preview") { dismiss() }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity).padding(8).background(.bar)
+                .buttonStyle(AppPrimaryButtonStyle(fill: AppTheme.textPrimary, label: AppTheme.canvas))
+                .frame(maxWidth: 460)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(AppTheme.canvas)
                 .accessibilityIdentifier("sample.exit")
         }
+    }
+
+    private func line<Mark: View, First: View, Last: View>(
+        _ title: String,
+        color: Color,
+        @ViewBuilder mark: @escaping () -> Mark,
+        @ViewBuilder first: () -> First,
+        @ViewBuilder last: () -> Last
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            RailRow(position: RailPosition(isFirst: true), color: color) {
+                RailStop(isRound: true, content: mark)
+            } content: {
+                Text(title)
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            first()
+            last()
+        }
+    }
+
+    private func stopLink<Destination: View>(
+        _ title: String,
+        detail: String,
+        color: Color,
+        isLast: Bool = false,
+        @ViewBuilder destination: @escaping () -> Destination
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            RailRow(position: RailPosition(isLast: isLast), color: color) {
+                Circle()
+                    .fill(color)
+                    .frame(width: RailMetrics.smallStop, height: RailMetrics.smallStop)
+                    .padding(RailMetrics.gap)
+                    .background(AppTheme.canvas, in: Circle())
+            } content: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.textPrimary)
+                        Text(detail)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                    CloudflareChevron()
+                }
+            }
+        }
+        .buttonStyle(PressScaleButtonStyle())
+        .accessibilityLabel(title)
+        .accessibilityHint(detail)
+    }
+}
+
+private struct SampleSiteReport: View {
+    @Binding var refreshed: Date
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                AppSection(title: "Mobile scores") {
+                    VStack(spacing: 20) {
+                        ScoreLine(label: "Performance", score: 96)
+                        ScoreLine(label: "Accessibility", score: 100)
+                        ScoreLine(label: "Best practices", score: 82)
+                        ScoreLine(label: "SEO", score: 92)
+                    }
+                }
+                AppSection(title: "Core Web Vitals") {
+                    AppRowGroup {
+                        AppDetailRow(title: "Largest contentful paint", value: "1.4 s")
+                        AppDetailRow(title: "Cumulative layout shift", value: "0.03")
+                        AppDetailRow(title: "Interaction to next paint", value: "105 ms")
+                    }
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Last refreshed at \(refreshed.formatted(date: .omitted, time: .standard))")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Button("Refresh report") { refreshed = .now }
+                        .buttonStyle(AppSecondaryButtonStyle())
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+            .frame(maxWidth: AppLayout.formMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(AppTheme.canvas)
+        .navigationTitle("juniper.example")
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 
@@ -73,26 +193,47 @@ private struct SampleDNSRecords: View {
     @State private var draft = ""
 
     var body: some View {
-        List {
-            Section("juniper.example") {
-                LabeledContent("A · @", value: address)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("A record")
-                    .accessibilityValue(address)
-                    .accessibilityIdentifier("sample.address")
-                LabeledContent("CNAME · www", value: "juniper.example")
-                Button("Edit sample A record") { draft = address; editing = true }
-            }
-            if editing {
-                Section("Choose a sample address") {
-                    Picker("Address", selection: $draft) {
-                        ForEach(["192.0.2.12", "192.0.2.24"], id: \.self) { Text($0) }
-                    }.pickerStyle(.segmented)
-                    Button("Save sample change") { address = draft; editing = false }
-                    Button("Cancel", role: .cancel) { editing = false }
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                AppSection(title: "juniper.example") {
+                    AppRowGroup {
+                        AppDetailRow(title: "A record for @", value: address, isCode: true)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("A record")
+                            .accessibilityValue(address)
+                            .accessibilityIdentifier("sample.address")
+                        AppDetailRow(title: "CNAME record for www", value: "juniper.example", isCode: true)
+                    }
+                    if !editing {
+                        Button("Edit sample A record") { draft = address; editing = true }
+                            .buttonStyle(AppSecondaryButtonStyle())
+                    }
+                }
+                if editing {
+                    AppSection(title: "Choose a sample address") {
+                        Picker("Address", selection: $draft) {
+                            ForEach(["192.0.2.12", "192.0.2.24"], id: \.self) { Text($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .controlSize(.large)
+                        HStack(spacing: 10) {
+                            Button("Save sample change") { address = draft; editing = false }
+                                .buttonStyle(AppPrimaryButtonStyle())
+                            Button("Cancel", role: .cancel) { editing = false }
+                                .buttonStyle(AppSecondaryButtonStyle())
+                        }
+                    }
                 }
             }
-        }.navigationTitle("DNS records")
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+            .frame(maxWidth: AppLayout.formMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(AppTheme.canvas)
+        .navigationTitle("DNS records")
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 

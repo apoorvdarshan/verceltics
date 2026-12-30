@@ -44,7 +44,7 @@ struct RegistrarAPI {
         case .gandi:
             return metadata["organization"].flatMap { $0.isEmpty ? nil : $0 } ?? "Gandi Account"
         default:
-            return "\(provider.displayName) · \(credentialFingerprint.suffix(4))"
+            return "\(provider.displayName) \(credentialFingerprint.suffix(4))"
         }
     }
 

@@ -1,8 +1,6 @@
 import SwiftUI
 import RevenueCat
 
-private let tipAccent = AppTheme.signal
-
 private struct TipMeta {
     let icon: String
     let title: String
@@ -11,36 +9,23 @@ private struct TipMeta {
 
     static func of(_ id: String) -> TipMeta {
         switch id {
-        case TipStore.coffeeID: return .init(icon: "cup.and.saucer.fill", title: "Coffee", blurb: "A little caffeine", popular: false)
+        case TipStore.coffeeID: return .init(icon: "cup.and.saucer", title: "Coffee", blurb: "A little caffeine", popular: false)
         case TipStore.lunchID:  return .init(icon: "fork.knife", title: "Lunch", blurb: "Treat me to lunch", popular: true)
-        case TipStore.bigID:    return .init(icon: "paperplane.fill", title: "Big Tip", blurb: "Really generous", popular: false)
-        case TipStore.hugeID:   return .init(icon: "diamond.fill", title: "Huge Supporter", blurb: "You're amazing", popular: false)
-        default:                return .init(icon: "heart.fill", title: "Tip", blurb: "Support development", popular: false)
+        case TipStore.bigID:    return .init(icon: "paperplane", title: "Big tip", blurb: "Really generous", popular: false)
+        case TipStore.hugeID:   return .init(icon: "diamond", title: "Huge supporter", blurb: "You’re amazing", popular: false)
+        default:                return .init(icon: "heart", title: "Tip", blurb: "Support development", popular: false)
         }
     }
 }
 
-/// Inline tip jar — renders the four tip tiers directly inside About without
-/// a popup. Styled to match the surrounding section cards.
+/// The tip jar, inside About's list of sections.
 struct TipSectionView: View {
     let store: TipStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("SUPPORT THE DEVELOPER")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .tracking(1.1)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-
-            VStack(spacing: 0) {
-                content
-            }
-            .appSurface()
-            .padding(.horizontal, 16)
+        SectionCard(title: "Support the developer") {
+            content
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -61,22 +46,22 @@ struct TipSectionView: View {
             }
             if let msg = store.errorMessage {
                 Text(msg)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 16)
             }
         }
     }
 
     private var explainer: some View {
-        Text("A one-time tip — completely optional and unlocks nothing.")
-            .font(.system(size: 11, weight: .semibold))
+        Text("A one-time tip. It’s optional and unlocks nothing.")
+            .font(.subheadline)
             .foregroundStyle(AppTheme.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.top, 13)
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
             .padding(.bottom, 6)
     }
 
@@ -91,45 +76,35 @@ struct TipSectionView: View {
             Task { await store.purchase(product) }
         } label: {
             HStack(spacing: 14) {
-                AppIconTile(icon: meta.icon, tint: tipAccent, size: 34)
+                Image(systemName: meta.icon)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(meta.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        if meta.popular {
-                            Text("POPULAR")
-                                .font(.system(size: 7.5, weight: .semibold))
-                                .tracking(0.6)
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 5).padding(.vertical, 2)
-                                .background(tipAccent, in: Capsule())
-                        }
-                    }
-                    Text(meta.blurb)
+                    Text(meta.title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text(meta.popular ? "\(meta.blurb). Most people pick this." : meta.blurb)
                         .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
-                ZStack {
-                    if busy {
-                        ProgressView().tint(.white).scaleEffect(0.8)
-                    } else {
-                        Text(product.localizedPriceString)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(minWidth: 66)
-                .padding(.vertical, 8)
-                .background(tipAccent, in: Capsule())
-                .opacity(busy ? 0.85 : 1)
+                Text(product.localizedPriceString)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .opacity(busy ? 0 : 1)
+                    .overlay { if busy { ProgressView().controlSize(.small) } }
+                    .padding(.horizontal, 14)
+                    .frame(minWidth: 72, minHeight: 36)
+                    .background(AppTheme.surfaceRaised, in: Capsule())
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 62)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleButtonStyle())
@@ -138,57 +113,40 @@ struct TipSectionView: View {
 
     private var loadingRow: some View {
         HStack(spacing: 10) {
-            ProgressView().tint(tipAccent)
-            Text("Loading tip options…")
-                .font(.system(size: 12, weight: .semibold))
+            ProgressView().controlSize(.small)
+            Text("Loading tips")
+                .font(.subheadline)
                 .foregroundStyle(AppTheme.textSecondary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
     }
 
     private var retryRow: some View {
-        VStack(spacing: 12) {
-            Text("Couldn't load tip options right now.")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            Button { Task { await store.loadProducts() } } label: {
-                Text("Try Again")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 20).padding(.vertical, 9)
-                    .background(tipAccent, in: Capsule())
-            }
-            .buttonStyle(PressScaleButtonStyle())
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Couldn’t load tips right now.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textPrimary)
+            Button("Try again") { Task { await store.loadProducts() } }
+                .buttonStyle(AppSecondaryButtonStyle())
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
     }
 
     private var thankYou: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(tipAccent)
+        VStack(alignment: .leading, spacing: 8) {
             Text("Thank you")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.title3)
                 .foregroundStyle(AppTheme.textPrimary)
-            Text("Your tip supports continued development of Verceltics.")
-                .font(.system(size: 12, weight: .medium))
+            Text("Your tip helps keep Verceltics going.")
+                .font(.subheadline)
                 .foregroundStyle(AppTheme.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 18)
-            Button { store.didTip = false } label: {
-                Text("Done")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 28).padding(.vertical, 10)
-                    .background(tipAccent, in: Capsule())
-            }
-            .buttonStyle(PressScaleButtonStyle())
-            .padding(.top, 2)
+            Button("Done") { store.didTip = false }
+                .buttonStyle(AppSecondaryButtonStyle())
+                .padding(.top, 8)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
     }
 }

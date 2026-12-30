@@ -12,6 +12,7 @@ struct VercelticsApp: App {
     @State private var developerWelcome: DeveloperWelcomeStore
 
     init() {
+        AppControlAppearance.install()
 #if DEBUG
         // UI tests reset and seed UserDefaults before any store below reads them.
         UITestEnvironment.prepare()
@@ -33,6 +34,10 @@ struct VercelticsApp: App {
             _authManager = State(initialValue: AuthManager(ephemeralAccounts: []))
             _registrarStore = State(initialValue: RegistrarStore(ephemeralAccounts: []))
             _siteStore = State(initialValue: AppDebugFixtures.makeSiteStore())
+        } else if AppScreenFixtures.screen != nil {
+            _authManager = State(initialValue: AppScreenFixtures.makeAuthManager())
+            _registrarStore = State(initialValue: AppScreenFixtures.makeRegistrarStore())
+            _siteStore = State(initialValue: AppScreenFixtures.makeSiteStore())
         } else if isolatesServices {
             _authManager = State(initialValue: AuthManager(ephemeralAccounts: []))
             _registrarStore = State(initialValue: RegistrarStore(ephemeralAccounts: []))
@@ -69,6 +74,8 @@ struct VercelticsApp: App {
 #if DEBUG
                 if AppDebugFixtures.showsRegistrarDomain {
                     AppDebugFixtures.registrarDomainView
+                } else if let screen = AppScreenFixtures.screen {
+                    AppScreenFixtures.view(for: screen)
                 } else if AppDebugFixtures.showsMainNavigation {
                     AppDebugFixtures.mainNavigationView
                 } else {
@@ -109,19 +116,10 @@ struct VercelticsApp: App {
         } else if !paywallManager.hasCheckedEntitlements {
             ZStack {
                 AppTheme.canvas.ignoresSafeArea()
-                VStack(spacing: 14) {
-                    Image("AppLogo")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 64, height: 64)
-                        .accessibilityHidden(true)
-                    ProgressView()
-                        .tint(AppTheme.textSecondary)
-                    Text("Loading workspace")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .accessibilityElement(children: .combine)
+                LogoLinesMark(width: 96)
+                    .shimmering()
+                    .accessibilityElement()
+                    .accessibilityLabel("Loading workspace")
             }
         } else if !hasAnyConnection {
             FirstConnectionFlow(

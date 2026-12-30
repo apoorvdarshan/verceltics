@@ -277,7 +277,7 @@ nonisolated struct CloudflarePagesBindingReference: Decodable, Equatable, Sendab
         [name, service, dataset, indexName, projectID, id, namespaceID, certificateID, environment, entrypoint, jurisdiction]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
     }
 
     enum CodingKeys: String, CodingKey {

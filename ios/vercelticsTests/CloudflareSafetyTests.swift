@@ -102,11 +102,11 @@ final class CloudflareSafetyTests: XCTestCase {
     func testPagesUploadProgressIncludesLiveCounts() {
         XCTAssertEqual(
             CloudflarePagesDirectUploadProgress(stage: .hashing, completed: 3, total: 9).message,
-            "Preparing files · 3 of 9"
+            "Preparing files, 3 of 9"
         )
         XCTAssertEqual(
             CloudflarePagesDirectUploadProgress(stage: .uploading, completed: 6, total: 9).message,
-            "Uploading assets · 6 of 9"
+            "Uploading assets, 6 of 9"
         )
     }
 }

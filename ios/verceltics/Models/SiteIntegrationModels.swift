@@ -77,7 +77,8 @@ enum SiteIntegrationProvider: String, Codable, CaseIterable, Hashable, Identifia
         }
     }
 
-    var accentColor: Color {
+    /// Used only to tint the provider's own logo.
+    var brandColor: Color {
         switch self {
         case .googleSearchConsole: Color(red: 0.25, green: 0.52, blue: 0.96)
         case .googleAnalytics: Color(red: 0.96, green: 0.57, blue: 0.12)
@@ -130,7 +131,7 @@ struct SiteProviderMark: View {
             .resizable()
             .renderingMode(monochrome || provider.logoNeedsTint ? .template : .original)
             .scaledToFit()
-            .foregroundStyle(monochrome ? AppTheme.textPrimary : provider.accentColor)
+            .foregroundStyle(monochrome ? AppTheme.textPrimary : provider.brandColor)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }

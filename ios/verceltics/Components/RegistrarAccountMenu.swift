@@ -40,16 +40,16 @@ struct RegistrarAccountMenu: View {
                 }
             }
             Section {
-                Button { showingAddAccount = true } label: { Label("Add Registrar", systemImage: "plus.circle.fill") }
+                Button { showingAddAccount = true } label: { Label("Add registrar", systemImage: "plus.circle.fill") }
             }
             if let active = store.activeAccount {
                 Section {
                     Button(role: .destructive) { removalIntent = .current(active) } label: {
-                        Label("Remove Current Registrar", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label("Remove this registrar", systemImage: "rectangle.portrait.and.arrow.right")
                     }
                     if store.accounts.count > 1 {
                         Button(role: .destructive) { removalIntent = .all } label: {
-                            Label("Remove All Registrars", systemImage: "trash.fill")
+                            Label("Remove all registrars", systemImage: "trash.fill")
                         }
                     }
                 }
@@ -98,7 +98,7 @@ struct RegistrarAccountMenu: View {
 
     private var removalButtonTitle: String {
         switch removalIntent {
-        case .all: "Remove All Registrars"
+        case .all: "Remove all registrars"
         case .current, nil: "Remove Registrar"
         }
     }

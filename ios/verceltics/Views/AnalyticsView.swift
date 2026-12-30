@@ -86,6 +86,24 @@ final class AnalyticsViewModel {
         }
     }
 
+#if DEBUG
+    static func seedForUITests(
+        _ data: AnalyticsData,
+        deployments: [RecentDeployment],
+        domains: [String],
+        project: Project,
+        token: String
+    ) {
+        let key = analyticsCacheKey(token: token, project: project, range: .week, environment: .production)
+        analyticsCache[key] = CachedAnalytics(
+            data: data, hasLongAnalyticsHistory: true, analyticsUnavailableMessage: nil, updatedAt: .distantFuture
+        )
+        projectContextCache[projectContextCacheKey(token: token, project: project)] = CachedProjectContext(
+            projectDetails: project, domains: domains, recentDeployments: deployments, updatedAt: .distantFuture
+        )
+    }
+#endif
+
     func load(
         token: String,
         hasLongAnalyticsHistory: Bool,
@@ -378,11 +396,9 @@ struct AnalyticsView: View {
     let project: Project
     @Environment(AuthManager.self) private var authManager
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var vm: AnalyticsViewModel
     @State private var lastUpdated: Date?
-    @State private var refreshSpin: Double = 0
     @State private var loadTask: Task<Void, Never>?
 
     private let isSample: Bool
@@ -408,23 +424,12 @@ struct AnalyticsView: View {
             }
         }
         .navigationTitle(project.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    if !reduceMotion {
-                        withAnimation(.easeInOut(duration: 0.45)) { refreshSpin += 360 }
-                    }
+                AppRefreshButton(isRefreshing: vm.isLoading, label: "analytics") {
                     startLoad(forceRefresh: true)
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 14, weight: .semibold))
-                        .rotationEffect(.degrees(refreshSpin))
-                        .foregroundStyle(AppTheme.textSecondary)
                 }
-                .disabled(vm.isLoading)
-                .accessibilityLabel(vm.isLoading ? "Refreshing analytics" : "Refresh analytics")
-                .sensoryFeedback(.impact(weight: .light), trigger: refreshSpin)
             }
         }
         .onAppear {
@@ -449,29 +454,17 @@ struct AnalyticsView: View {
     }
 
     private var breakdownColumns: [GridItem] {
-        hSize == .regular
-            ? [GridItem(.adaptive(minimum: 320, maximum: 480), spacing: 16)]
-            : [GridItem(.flexible())]
-    }
-
-    private var statsColumns: [GridItem] {
-        if dynamicTypeSize.isAccessibilitySize {
-            return [GridItem(.flexible(minimum: 0), alignment: .top)]
-        }
-        return Array(
-            repeating: GridItem(.flexible(minimum: 0), spacing: 10, alignment: .top),
-            count: 3
-        )
+        AppLayout.adaptiveColumns(for: hSize, regularMinimum: 320, regularMaximum: 520, spacing: 40)
     }
 
     private var chartHeight: CGFloat {
         if dynamicTypeSize.isAccessibilitySize { return 340 }
-        return hSize == .regular ? 340 : 260
+        return hSize == .regular ? 320 : 230
     }
 
     private var analyticsContent: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 header
 
                 if let error = vm.error {
@@ -488,19 +481,22 @@ struct AnalyticsView: View {
                 if let analyticsUnavailableMessage = vm.analyticsUnavailableMessage {
                     analyticsUnavailableCard(analyticsUnavailableMessage)
                 } else {
-                    statsCards
-                    analyticsChartCard
+                    AnalyticsTrend(analytics: vm.data, chartHeight: chartHeight)
                 }
 
-                projectExtras
+                deploymentsSection
 
                 if vm.analyticsUnavailableMessage == nil {
-                    analyticsBreakdowns
+                    breakdownSections
                 }
+
+                projectSection
+                domainsSection
             }
-            .padding()
-            .frame(maxWidth: hSize == .regular ? 1100 : .infinity)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, AppLayout.pagePadding(for: hSize))
+            .padding(.top, 4)
+            .padding(.bottom, 40)
+            .appContentWidth(1100, horizontalSizeClass: hSize)
         }
         .refreshable {
             let task = startLoad(forceRefresh: true)
@@ -519,558 +515,230 @@ struct AnalyticsView: View {
 
     private func staleAnalyticsMessage(_ error: String) -> String {
         guard let range = vm.displayedRange, let environment = vm.displayedEnvironment else { return error }
-        return "\(error) Showing the last successful \(range.rawValue) · \(environment.controlLabel) result."
+        return "\(error) Showing the last \(range.controlLabel.lowercased()) of \(environment.controlLabel.lowercased()) data that loaded."
     }
 
-    private var analyticsChartCard: some View {
-        AnalyticsChart(data: vm.data.timeseries)
-            .frame(height: chartHeight)
-            .padding(18)
-            .appSurface()
+    private struct Breakdown: Identifiable {
+        let title: String
+        let items: [BreakdownItem]
+        var emptyLabel = "Unknown"
+        var isCountry = false
+        var requirement: String?
+        var id: String { title }
     }
 
-    private var analyticsBreakdowns: some View {
-        LazyVGrid(columns: breakdownColumns, spacing: 16) {
-            breakdownCard(title: "Pages", icon: "doc.text", items: vm.data.pages, isPath: true)
-            breakdownCard(title: "Routes", icon: "arrow.triangle.branch", items: vm.data.routes, isPath: true)
-            breakdownCard(title: "Hostnames", icon: "server.rack", items: vm.data.hostnames)
-
-            breakdownCard(title: "Referrers", icon: "link", items: vm.data.referrers, emptyLabel: "Direct")
-            breakdownCard(
-                title: "UTM Parameters",
-                icon: "tag",
+    private var breakdowns: [Breakdown] {
+        [
+            Breakdown(title: "Pages", items: vm.data.pages),
+            Breakdown(title: "Referrers", items: vm.data.referrers, emptyLabel: "Direct"),
+            Breakdown(title: "Countries", items: vm.data.countries, isCountry: true),
+            Breakdown(title: "Devices", items: vm.data.devices),
+            Breakdown(title: "Browsers", items: vm.data.browsers),
+            Breakdown(title: "Operating systems", items: vm.data.os),
+            Breakdown(title: "Routes", items: vm.data.routes),
+            Breakdown(title: "Hostnames", items: vm.data.hostnames),
+            Breakdown(
+                title: "UTM parameters",
                 items: vm.data.utmSources,
-                lockedTitle: vm.hasLongAnalyticsHistory ? "Upgrade to Web Analytics Plus" : "Requires Pro + Web Analytics Plus",
-                lockedSubtitle: "to access this feature"
-            )
+                requirement: vm.hasLongAnalyticsHistory ? "Needs Web Analytics Plus" : "Needs Vercel Pro and Web Analytics Plus"
+            ),
+            Breakdown(title: "Events", items: vm.data.events, requirement: "Needs Vercel Pro"),
+            Breakdown(title: "Flags", items: vm.data.flags),
+            Breakdown(title: "Query parameters", items: vm.data.queryParams),
+        ]
+    }
 
-            breakdownCard(title: "Countries", icon: "globe.americas", items: vm.data.countries, isCountry: true)
+    @ViewBuilder
+    private var breakdownSections: some View {
+        let filled = breakdowns.filter { !$0.items.isEmpty }
+        let empty = breakdowns.filter { $0.items.isEmpty }
 
-            breakdownCard(title: "Devices", icon: "desktopcomputer", items: vm.data.devices)
-            breakdownCard(title: "Browsers", icon: "safari", items: vm.data.browsers)
-            breakdownCard(title: "Operating Systems", icon: "laptopcomputer", items: vm.data.os)
+        if !filled.isEmpty {
+            LazyVGrid(columns: breakdownColumns, alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                ForEach(filled) { breakdown in
+                    BreakdownSection(title: breakdown.title, items: breakdown.items) { key in
+                        displayName(key, emptyLabel: breakdown.emptyLabel, isCountry: breakdown.isCountry)
+                    }
+                }
+            }
+        }
 
-            breakdownCard(title: "Events", icon: "bolt.fill", items: vm.data.events, proHint: "Pro")
-            breakdownCard(title: "Flags", icon: "flag.fill", items: vm.data.flags)
-            breakdownCard(title: "Query Parameters", icon: "questionmark.circle", items: vm.data.queryParams)
+        if !empty.isEmpty {
+            AppSection(title: "No data yet") {
+                AppRowGroup {
+                    ForEach(empty) { breakdown in
+                        AppDetailRow(
+                            title: breakdown.title,
+                            value: breakdown.requirement ?? "Nothing in this period",
+                            valueColor: AppTheme.textTertiary
+                        )
+                    }
+                }
+            }
         }
     }
 
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                ProjectIcon(domain: project.primaryDomain, name: project.name)
-
-                if let domain = project.primaryDomain, let url = URL(string: "https://\(domain)") {
-                    Button {
-                        UIApplication.shared.open(url)
-                    } label: {
-                        HStack(spacing: 7) {
-                            Text(domain)
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-
-                            Image(systemName: "arrow.up.right")
-                                .font(.system(size: 8, weight: .semibold))
-                                .foregroundStyle(AppTheme.signal)
-                                .frame(width: 17, height: 17)
-                                .background(AppTheme.signal.opacity(0.12))
-                                .clipShape(Circle())
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(AppTheme.surfaceRaised)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
+        VStack(alignment: .leading, spacing: 18) {
+            if let domain = project.primaryDomain, let url = URL(string: "https://\(domain)") {
+                Button {
+                    UIApplication.shared.open(url)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(domain)
+                            .font(.body.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Image(systemName: "arrow.up.right")
+                            .font(.footnote.weight(.semibold))
                     }
-                    .buttonStyle(PressScaleButtonStyle())
-                    .accessibilityLabel("Open \(domain)")
+                    .foregroundStyle(AppTheme.signal)
+                    .contentShape(Rectangle())
                 }
-                Spacer()
+                .buttonStyle(PressScaleButtonStyle())
+                .accessibilityLabel("Open \(domain)")
             }
 
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 8) {
-                        rangeMenu
-                        environmentMenu
-                        if vm.isLoading {
-                            ProgressView().controlSize(.small).tint(AppTheme.textSecondary)
-                                .accessibilityLabel("Refreshing analytics")
-                        }
-                    }
-                } else {
-                    HStack(spacing: 8) {
-                        rangeMenu
-                        environmentMenu
-                        Spacer()
-                        if vm.isLoading {
-                            ProgressView().controlSize(.small).tint(AppTheme.textSecondary)
-                                .accessibilityLabel("Refreshing analytics")
-                        }
-                    }
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 10))
+            layout {
+                rangeMenu
+                environmentMenu
+                if vm.isLoading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Refreshing analytics")
                 }
-            }
-
-            if let lastUpdated {
-                Label("Updated \(lastUpdated.formatted(.relative(presentation: .named)))", systemImage: "checkmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .transition(.opacity)
             }
         }
-        .padding(.bottom, 2)
     }
 
     private var rangeMenu: some View {
-                Menu {
-                    ForEach(TimeRange.allCases) { range in
-                        Button {
-                            vm.selectedRange = range
-                        } label: {
-                            HStack {
-                                Text(range.label)
-                                if range.isPro && !vm.hasLongAnalyticsHistory {
-                                    Image(systemName: "lock.fill")
-                                }
-                                if vm.selectedRange == range {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
+        Menu {
+            ForEach(TimeRange.allCases) { range in
+                Button {
+                    vm.selectedRange = range
+                } label: {
+                    HStack {
+                        Text(range.label)
+                        if range.isPro && !vm.hasLongAnalyticsHistory {
+                            Image(systemName: "lock.fill")
+                        }
+                        if vm.selectedRange == range {
+                            Image(systemName: "checkmark")
                         }
                     }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "calendar")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Text(vm.selectedRange.controlLabel)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.textTertiary)
-                    }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 9)
-                    .background(AppTheme.surfaceRaised)
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous).strokeBorder(AppTheme.stroke, lineWidth: 0.5))
                 }
-                .buttonStyle(PressScaleButtonStyle())
-                .accessibilityLabel("Analytics range")
-                .accessibilityValue(vm.selectedRange.controlLabel)
+            }
+        } label: {
+            AppMenuLabel(title: vm.selectedRange.controlLabel)
+        }
+        .buttonStyle(PressScaleButtonStyle())
+        .accessibilityLabel("Analytics range")
+        .accessibilityValue(vm.selectedRange.controlLabel)
     }
 
     private var environmentMenu: some View {
-                Menu {
-                    ForEach(VercelEnvironment.allCases) { environment in
-                        Button {
-                            vm.selectedEnvironment = environment
-                        } label: {
-                            HStack {
-                                Text(environment.label)
-                                if vm.selectedEnvironment == environment {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
+        Menu {
+            ForEach(VercelEnvironment.allCases) { environment in
+                Button {
+                    vm.selectedEnvironment = environment
+                } label: {
+                    HStack {
+                        Text(environment.label)
+                        if vm.selectedEnvironment == environment {
+                            Image(systemName: "checkmark")
                         }
                     }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "shippingbox")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Text(vm.selectedEnvironment.controlLabel)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.textTertiary)
-                    }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 9)
-                    .background(AppTheme.surfaceRaised)
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous).strokeBorder(AppTheme.stroke, lineWidth: 0.5))
                 }
-                .buttonStyle(PressScaleButtonStyle())
-                .layoutPriority(1)
-                .accessibilityLabel("Deployment environment")
-                .accessibilityValue(vm.selectedEnvironment.controlLabel)
-    }
-
-    // MARK: - Stats Cards
-
-    private var statsCards: some View {
-        LazyVGrid(columns: statsColumns, spacing: 10) {
-            StatCard(
-                title: "Visitors",
-                value: formatNumber(vm.data.overview?.devices ?? 0),
-                change: vm.data.visitorsChange,
-                icon: "person.2",
-                appearDelay: 0.0
-            )
-            StatCard(
-                title: "Page Views",
-                value: formatNumber(vm.data.overview?.total ?? 0),
-                change: vm.data.pageViewsChange,
-                icon: "eye",
-                appearDelay: 0.06
-            )
-            StatCard(
-                title: "Bounce Rate",
-                value: (vm.data.overview?.bounceRate).map { "\($0)%" } ?? "—",
-                change: vm.data.bounceRateChange,
-                invertChange: true,
-                icon: "arrow.uturn.left",
-                appearDelay: 0.12
-            )
+            }
+        } label: {
+            AppMenuLabel(title: vm.selectedEnvironment.controlLabel)
         }
+        .buttonStyle(PressScaleButtonStyle())
+        .layoutPriority(1)
+        .accessibilityLabel("Deployment environment")
+        .accessibilityValue(vm.selectedEnvironment.controlLabel)
     }
 
-    // MARK: - Vercel Project Metadata
+    // MARK: - Project
 
-    private var projectExtras: some View {
-        LazyVGrid(columns: breakdownColumns, spacing: 16) {
-            projectSnapshotCard
-            deploymentsCard
-            domainsCard
-        }
-    }
-
-    private var projectSnapshotCard: some View {
-        infoPanel(title: "Project", icon: "folder.fill") {
-            VStack(spacing: 0) {
-                detailRow(
-                    icon: "triangle.fill",
+    private var projectSection: some View {
+        AppSection(title: "Project") {
+            AppRowGroup {
+                AppDetailRow(
                     title: "Scope",
                     value: vm.projectDetails.sourceScope?.name ?? project.sourceScope?.name ?? "Personal"
                 )
-
-                detailRow(
-                    icon: "square.stack.3d.up.fill",
+                AppDetailRow(
                     title: "Framework",
-                    value: vm.projectDetails.framework ?? project.framework ?? "Not set"
+                    value: (vm.projectDetails.framework ?? project.framework).map(Project.frameworkName) ?? "Not set"
                 )
-
                 if let link = vm.projectDetails.link ?? project.link,
                    let org = link.org,
                    let repo = link.repo {
-                    detailRow(
-                        icon: "chevron.left.forwardslash.chevron.right",
-                        title: "Repository",
-                        value: "\(org)/\(repo)"
-                    )
-                }
-
-                if let deployment = vm.projectDetails.lastDeployment ?? project.lastDeployment {
-                    detailRow(
-                        icon: "text.bubble.fill",
-                        title: "Last Commit",
-                        value: deployment.commitMessage ?? "No commit message"
-                    )
-
-                    if let date = deployment.date {
-                        detailRow(
-                            icon: "clock.fill",
-                            title: "Last Deploy",
-                            value: date.formatted(.relative(presentation: .named))
-                        )
-                    }
+                    AppDetailRow(title: "Repository", value: "\(org)/\(repo)")
                 }
             }
         }
     }
 
-    private var deploymentsCard: some View {
-        infoPanel(title: "Recent Deployments", icon: "shippingbox.fill") {
+    private var deploymentsSection: some View {
+        AppSection(title: "Deployments") {
             if vm.recentDeployments.isEmpty {
                 emptyInfoState("No deployments returned")
             } else {
+                let deployments = Array(vm.recentDeployments.prefix(5))
                 VStack(spacing: 0) {
-                    ForEach(vm.recentDeployments.prefix(5)) { deployment in
-                        deploymentRow(deployment)
+                    ForEach(Array(deployments.enumerated()), id: \.element.id) { index, deployment in
+                        NavigationLink {
+                            DeploymentDetailView(
+                                project: project,
+                                deployment: deployment,
+                                initialToken: isSample ? nil : authManager.token, isSample: isSample
+                            )
+                        } label: {
+                            DeploymentRow(
+                                deployment: deployment,
+                                position: RailPosition(index: index, count: deployments.count, startsRail: true)
+                            )
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
                     }
                 }
             }
         }
-    }
-
-    private var domainsCard: some View {
-        infoPanel(title: "Domains", icon: "globe") {
-            if vm.domains.isEmpty {
-                emptyInfoState("No verified domains returned")
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(vm.domains.prefix(8), id: \.self) { domain in
-                        detailRow(
-                            icon: Project.isVercelDomain(domain) ? "triangle.fill" : "checkmark.seal.fill",
-                            title: Project.isVercelDomain(domain) ? "Vercel Alias" : "Custom Domain",
-                            value: domain,
-                            url: URL(string: "https://\(domain)")
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    private func infoPanel<Content: View>(
-        title: String,
-        icon: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                AppIconTile(icon: icon, tint: AppTheme.signal, size: 28)
-
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            Divider().overlay(AppTheme.divider)
-
-            content()
-        }
-        .appSurface()
     }
 
     @ViewBuilder
-    private func detailRow(icon: String, title: String, value: String, url: URL? = nil) -> some View {
-        let content = HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textTertiary)
-                .frame(width: 18)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .textCase(.uppercase)
-                    .tracking(0.7)
-
-                Text(value)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-            }
-
-            Spacer(minLength: 8)
-
-            if url != nil {
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(AppTheme.signal)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
-        .contentShape(Rectangle())
-
-        if let url {
-            Button {
-                UIApplication.shared.open(url)
-            } label: {
-                content
-            }
-            .buttonStyle(PressScaleButtonStyle())
-        } else {
-            content
-        }
-    }
-
-    private func deploymentRow(_ deployment: RecentDeployment) -> some View {
-        NavigationLink {
-            DeploymentDetailView(
-                project: project,
-                deployment: deployment,
-                initialToken: isSample ? nil : authManager.token, isSample: isSample
-            )
-        } label: {
-            deploymentRowContent(deployment)
-        }
-        .buttonStyle(PressScaleButtonStyle())
-    }
-
-    private func deploymentRowContent(_ deployment: RecentDeployment) -> some View {
-        let title = deployment.meta?.githubCommitMessage ?? deployment.name ?? deployment.url ?? "Deployment"
-        let branch = deployment.meta?.githubCommitRef
-        let sha = deployment.meta?.githubCommitSha.map { String($0.prefix(7)) }
-        let date = deployment.date?.formatted(.relative(presentation: .named))
-
-        return HStack(alignment: .top, spacing: 10) {
-            Circle()
-                .fill(deploymentStatusColor(deployment.displayState))
-                .frame(width: 8, height: 8)
-                .padding(.top, 5)
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-
-                    AppStatusBadge(text: deployment.displayState.capitalized, tone: .status(deployment.displayState))
-                }
-
-                HStack(spacing: 6) {
-                    Text(deployment.displayTarget)
-                    if let branch {
-                        Text("·")
-                        Image(systemName: "arrow.triangle.branch")
-                        Text(branch)
-                    }
-                    if let sha {
-                        Text("·")
-                        Text(sha)
-                    }
-                    if let date {
-                        Text("·")
-                        Text(date)
+    private var domainsSection: some View {
+        if !vm.domains.isEmpty {
+            AppSection(title: "Domains", count: vm.domains.count) {
+                AppRowGroup {
+                    ForEach(vm.domains.prefix(8), id: \.self) { domain in
+                        Button {
+                            if let url = URL(string: "https://\(domain)") { UIApplication.shared.open(url) }
+                        } label: {
+                            AppDetailRow(
+                                title: Project.isVercelDomain(domain) ? "Vercel alias" : "Custom domain",
+                                value: domain,
+                                showsLink: true
+                            )
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
                     }
                 }
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(1)
             }
-
-            Spacer(minLength: 8)
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(AppTheme.textTertiary)
-                .frame(width: 24, height: 24)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 
     private func emptyInfoState(_ text: String) -> some View {
         Text(text)
             .font(.footnote)
             .foregroundStyle(AppTheme.textSecondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 28)
-    }
-
-    private func deploymentStatusColor(_ state: String) -> Color {
-        AppStatusTone.status(state).color
-    }
-
-    // MARK: - Breakdown Card
-
-    private func breakdownCard(
-        title: String,
-        icon: String,
-        items: [BreakdownItem],
-        emptyLabel: String = "",
-        isPath: Bool = false,
-        isCountry: Bool = false,
-        lockedTitle: String? = nil,
-        lockedSubtitle: String? = nil,
-        proHint: String? = nil
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack {
-                HStack(spacing: 8) {
-                    AppIconTile(icon: icon, tint: AppTheme.signal, size: 28)
-                    Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-                Spacer()
-                HStack(spacing: 0) {
-                    Text("VIEWS")
-                        .frame(width: 54, alignment: .trailing)
-                    Text("VISITORS")
-                        .frame(width: 64, alignment: .trailing)
-                }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-                .tracking(0.7)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            Divider().overlay(AppTheme.divider)
-
-            if items.isEmpty {
-                let lockTitle = lockedTitle ?? proHint.map { "Requires \($0)" }
-                if let lockTitle {
-                    VStack(spacing: 8) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(AppTheme.textTertiary)
-                        Text(lockTitle)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text(lockedSubtitle ?? "Upgrade your Vercel plan")
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
-                } else {
-                    Text("No data available")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 28)
-                }
-            } else {
-                let maxVal = max(items.first?.visitors ?? 0, 1)
-                ForEach(items.prefix(8)) { item in
-                    HStack(spacing: 0) {
-                        ZStack(alignment: .leading) {
-                            GeometryReader { geo in
-                                RoundedRectangle(cornerRadius: 5)
-                                    .fill(AppTheme.signal.opacity(0.13))
-                                    .frame(width: geo.size.width * CGFloat(item.visitors) / CGFloat(maxVal))
-                            }
-                            HStack(spacing: 7) {
-                                if isCountry {
-                                    Text(countryFlag(item.key))
-                                        .font(.system(size: 13))
-                                }
-                                Text(displayName(item.key, emptyLabel: emptyLabel, isCountry: isCountry))
-                                    .font(.footnote.weight(.medium))
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, 12)
-                        }
-                        .frame(height: 36)
-
-                        Text(formatNumber(item.pageViews))
-                            .frame(width: 54, alignment: .trailing)
-
-                        Text(formatNumber(item.visitors))
-                            .frame(width: 64, alignment: .trailing)
-                            .padding(.trailing, 12)
-                    }
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(AppTheme.textSecondary)
-                }
-                Spacer().frame(height: 4)
-            }
-        }
-        .appSurface()
     }
 
     // MARK: - Helpers
@@ -1126,16 +794,9 @@ struct AnalyticsView: View {
         }
     }
 
-    private func formatNumber(_ value: Int) -> String {
-        if value >= 1_000_000 { return String(format: "%.1fM", Double(value) / 1_000_000) }
-        if value >= 1_000 { return String(format: "%.1fK", Double(value) / 1_000) }
-        return "\(value)"
-    }
-
     private func displayName(_ key: String, emptyLabel: String, isCountry: Bool) -> String {
-        if key.isEmpty { return emptyLabel.isEmpty ? "Unknown" : emptyLabel }
-        if isCountry { return countryName(key) }
-        return key
+        if key.isEmpty { return emptyLabel }
+        return isCountry ? "\(countryFlag(key))  \(countryName(key))" : key
     }
 
     private func countryFlag(_ code: String) -> String {
@@ -1149,82 +810,122 @@ struct AnalyticsView: View {
     }
 }
 
-// MARK: - Skeleton
+/// One breakdown: the top five as share lines, the rest on request.
+private struct BreakdownSection: View {
+    let title: String
+    let items: [BreakdownItem]
+    let label: (String) -> String
+    @State private var showsAll = false
+
+    private static let collapsedCount = 5
+
+    var body: some View {
+        let largest = max(items.map(\.visitors).max() ?? 0, 1)
+        AppSection(title: title) {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(showsAll ? items : Array(items.prefix(Self.collapsedCount))) { item in
+                    ShareRow(
+                        label: label(item.key),
+                        value: item.visitors.formatted(),
+                        fraction: Double(item.visitors) / Double(largest)
+                    )
+                    .accessibilityValue("\(item.visitors) visitors, \(item.pageViews) page views")
+                }
+                if items.count > Self.collapsedCount {
+                    Button(showsAll ? "Show fewer" : "Show all \(items.count)") { showsAll.toggle() }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.signal)
+                        .frame(minHeight: 44)
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+/// A deployment on the rail. Previews branch off it.
+struct DeploymentRow: View {
+    let deployment: RecentDeployment
+    let position: RailPosition
+
+    private var isPreview: Bool { deployment.target != "production" }
+    private var style: DeploymentStopStyle { DeploymentStopStyle(state: deployment.displayState) }
+
+    private var stateText: String? {
+        switch style {
+        case .live: nil
+        case .building, .failed: deployment.displayState.sentenceCased
+        }
+    }
+
+    private var detail: String {
+        [deployment.displayTarget, deployment.meta?.githubCommitRef.map { "from \($0)" }]
+            .compactMap { $0 }
+            .joined(separator: " ")
+    }
+
+    var body: some View {
+        DeploymentRailRow(position: position, isPreview: isPreview, style: style) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(deployment.meta?.githubCommitMessage ?? deployment.name ?? deployment.url ?? "Deployment")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(detail)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let stateText {
+                        Text(stateText)
+                            .fontWeight(.medium)
+                            .foregroundStyle(style == .failed ? AppTheme.danger : AppTheme.signal)
+                    } else if let date = deployment.date {
+                        Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+                .font(.footnote)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Loading
 
 struct AnalyticsSkeletonView: View {
     @Environment(\.horizontalSizeClass) private var hSize
 
-    private var statsColumns: [GridItem] {
-        Array(
-            repeating: GridItem(.flexible(minimum: 0), spacing: 10, alignment: .top),
-            count: 3
-        )
-    }
-
-    private var panelColumns: [GridItem] {
-        hSize == .regular
-            ? [GridItem(.adaptive(minimum: 320, maximum: 480), spacing: 16)]
-            : [GridItem(.flexible())]
-    }
-
-    private var chartHeight: CGFloat {
-        hSize == .regular ? 340 : 260
-    }
-
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(AppTheme.skeletonStrong)
-                        .frame(width: 100, height: 34)
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(AppTheme.skeletonStrong)
-                        .frame(width: 120, height: 34)
-                    Spacer()
-                }
-
-                LazyVGrid(columns: statsColumns, spacing: 10) {
+            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                HStack(alignment: .top, spacing: 14) {
                     ForEach(0..<3, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: 8) {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(AppTheme.skeletonStrong)
-                                .frame(width: 60, height: 12)
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(AppTheme.skeletonStrong)
-                                .frame(width: 44, height: 24)
+                        VStack(alignment: .leading, spacing: 12) {
+                            Capsule().fill(AppTheme.skeleton).frame(width: 24, height: AppTheme.lineWidth)
+                            Capsule().fill(AppTheme.skeleton).frame(width: 58, height: 10)
+                            Capsule().fill(AppTheme.skeleton).frame(width: 74, height: 20)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                        .appSurface()
                     }
                 }
-
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(AppTheme.surface)
-                    .frame(height: chartHeight)
-
-                LazyVGrid(columns: panelColumns, spacing: 16) {
-                    ForEach(0..<6, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: 8) {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(AppTheme.skeletonStrong)
-                                .frame(width: 80, height: 14)
-                            ForEach(0..<4, id: \.self) { _ in
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(AppTheme.skeleton)
-                                    .frame(height: 36)
-                            }
-                        }
-                        .padding(16)
-                        .appSurface()
-                    }
+                Path { path in
+                    path.move(to: CGPoint(x: 4, y: 150))
+                    path.addCurve(to: CGPoint(x: 330, y: 30), control1: CGPoint(x: 130, y: 150), control2: CGPoint(x: 190, y: 40))
                 }
+                .stroke(AppTheme.skeleton, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .frame(height: 200)
+                LoadingRail(widths: [170, 140, 190])
             }
-            .padding()
-            .frame(maxWidth: hSize == .regular ? 1100 : .infinity)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, AppLayout.pagePadding(for: hSize))
+            .padding(.top, 60)
+            .appContentWidth(1100, horizontalSizeClass: hSize)
             .shimmering()
         }
+        .scrollDisabled(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Loading analytics")
     }
 }

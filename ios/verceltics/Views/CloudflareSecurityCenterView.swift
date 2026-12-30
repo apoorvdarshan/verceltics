@@ -220,7 +220,7 @@ struct CloudflareSecurityCenterView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     postureRail
                     securityLevelPanel
 
@@ -287,13 +287,15 @@ struct CloudflareSecurityCenterView: View {
                         CloudflareSecurityItemDetailView(title: item.title, item: item)
                     }
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle("Security")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .sheet(isPresented: $showingAccessRuleEditor) {
@@ -356,107 +358,60 @@ struct CloudflareSecurityCenterView: View {
         } message: {
             Text("Traffic matching this rule will immediately stop using its current action.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var postureRail: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(zone.name)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text("SECURITY CONTROL PLANE")
-                        .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                        .tracking(1.1)
-                        .foregroundStyle(CloudflareStyle.orange)
-                }
-                Spacer()
-                if viewModel.isLoading {
-                    ProgressView().tint(CloudflareStyle.orange)
-                } else {
-                    CloudflareStatusPill(text: "\(viewModel.snapshot.totalItems) ITEMS", color: CloudflareStyle.green)
-                }
-            }
-            HStack(spacing: 8) {
-                postureValue("WAF", viewModel.snapshot.rulesets.count)
-                postureValue("ACCESS", viewModel.snapshot.accessRules.count)
-                postureValue("RATE", viewModel.snapshot.rateLimits.count)
-                postureValue("TLS", viewModel.snapshot.certificates.count)
-            }
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
+        CloudflareDetailHeader(
+            subtitle: zone.name,
+            isLoading: viewModel.isLoading,
+            metrics: [
+                LineMetric(title: "WAF", value: viewModel.snapshot.rulesets.count.formatted(), color: AppTheme.lineHosting),
+                LineMetric(title: "IP rules", value: viewModel.snapshot.accessRules.count.formatted(), color: AppTheme.lineRegistrars),
+                LineMetric(title: "Rate limits", value: viewModel.snapshot.rateLimits.count.formatted(), color: AppTheme.lineSites),
+                LineMetric(title: "Certificates", value: viewModel.snapshot.certificates.count.formatted(), color: AppTheme.success),
+            ]
+        )
     }
 
-    private func postureValue(_ title: String, _ value: Int) -> some View {
-        VStack(spacing: 4) {
-            Text(value.formatted())
-                .font(.system(size: 18, weight: .semibold, design: .default).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-            Text(title)
-                .font(.system(size: 7, weight: .semibold, design: .monospaced))
-                .tracking(0.7)
-                .foregroundStyle(AppTheme.textTertiary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 9)
-        .background(AppTheme.strokeSoft)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
 
     private var securityLevelPanel: some View {
         HStack(spacing: 12) {
-            Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(CloudflareStyle.orange)
-                .frame(width: 40, height: 40)
-                .background(CloudflareStyle.orange.opacity(0.11))
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("Security level")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.headline)
                     .foregroundStyle(AppTheme.textPrimary)
-                Text((viewModel.snapshot.securityLevel ?? "Not returned").replacingOccurrences(of: "_", with: " ").capitalized)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
+                Text((viewModel.snapshot.securityLevel ?? "Not returned").replacingOccurrences(of: "_", with: " ").capitalizedFirst)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
-            Spacer()
+            Spacer(minLength: 8)
             if viewModel.workingAction == "security-level" {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                ProgressView().controlSize(.small)
             } else {
                 Menu {
                     ForEach(["essentially_off", "low", "medium", "high", "under_attack"], id: \.self) { level in
-                        Button(level.replacingOccurrences(of: "_", with: " ").capitalized) {
+                        Button(level.replacingOccurrences(of: "_", with: " ").capitalizedFirst) {
                             pendingSecurityLevel = level
                         }
                     }
                 } label: {
                     Text("Change")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(CloudflareStyle.orange)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 8)
-                        .background(CloudflareStyle.orange.opacity(0.1))
-                        .clipShape(Capsule())
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.signal)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Change security level")
             }
         }
-        .padding(16)
-        .cloudflarePanel()
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .appSurface()
     }
 
     private var accessRulesPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "IP access rules",
-                icon: "hand.raised.fill",
-                count: viewModel.snapshot.accessRules.count,
-                actionTitle: "Add"
-            ) {
-                showingAccessRuleEditor = true
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "IP access rules", count: viewModel.snapshot.accessRules.count, actionTitle: "Add", action: { showingAccessRuleEditor = true }) {
             if viewModel.snapshot.accessRules.isEmpty {
                 CloudflareEmptySection(
                     icon: "hand.raised",
@@ -468,15 +423,15 @@ struct CloudflareSecurityCenterView: View {
                     CloudflareResourceRow(
                         icon: "hand.raised.fill",
                         title: item.title,
-                        subtitle: [item.status, item.subtitle].compactMap { $0 }.joined(separator: " · "),
+                        subtitle: [item.status, item.subtitle].compactMap { $0 }.joined(separator: ", "),
                         tint: securityTint(item.status)
                     ) {
                         if viewModel.workingAction == "access-\(item.id)" {
-                            ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                            ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
                         } else {
                             Button(role: .destructive) { deletingAccessRule = item } label: {
                                 Image(systemName: "trash")
-                                    .font(.system(size: 12, weight: .bold))
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(CloudflareStyle.red.opacity(0.82))
                                     .frame(width: 44, height: 44)
                             }
@@ -486,7 +441,6 @@ struct CloudflareSecurityCenterView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func securityPanel<Destination: View>(
@@ -496,9 +450,7 @@ struct CloudflareSecurityCenterView: View {
         emptyMessage: String,
         @ViewBuilder destination: @escaping (CloudflareSecurityItem) -> Destination
     ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon, count: items.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: title, count: items.count) {
             if items.isEmpty {
                 CloudflareEmptySection(icon: icon, title: "Nothing returned", message: emptyMessage)
             } else {
@@ -507,7 +459,7 @@ struct CloudflareSecurityCenterView: View {
                         CloudflareResourceRow(
                             icon: icon,
                             title: item.title,
-                            subtitle: [item.status, item.subtitle].compactMap { $0 }.joined(separator: " · "),
+                            subtitle: [item.status, item.subtitle].compactMap { $0 }.joined(separator: ", "),
                             tint: securityTint(item.status)
                         )
                     }
@@ -515,12 +467,11 @@ struct CloudflareSecurityCenterView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var warningPanel: some View {
         DisclosureGroup {
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(viewModel.snapshot.warnings, id: \.self) { warning in
                     Text(warning)
                         .font(.footnote)
@@ -528,14 +479,16 @@ struct CloudflareSecurityCenterView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 12)
         } label: {
-            Label("Plan-limited security products", systemImage: "lock.trianglebadge.exclamationmark.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(CloudflareStyle.amber)
+            Text("Not included in this plan")
+                .font(.headline)
+                .foregroundStyle(AppTheme.textPrimary)
         }
-        .padding(16)
-        .cloudflarePanel()
+        .tint(AppTheme.textSecondary)
+        .padding(18)
+        .appSurface()
     }
 
     private func securityTint(_ status: String?) -> Color {
@@ -634,18 +587,12 @@ private struct CloudflareRulesetDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     CloudflareSecurityItemDetailCard(item: viewModel.ruleset)
 
-                    VStack(spacing: 0) {
-                        CloudflareSectionHeader(
-                            title: "Rules",
-                            icon: "list.bullet.rectangle.fill",
-                            count: viewModel.rules.count
-                        )
-                        Divider().overlay(AppTheme.divider)
+                    CloudflareGroup(title: "Rules", count: viewModel.rules.count) {
                         if viewModel.isLoading && viewModel.rules.isEmpty {
-                            ProgressView().tint(CloudflareStyle.orange).padding(.vertical, 34)
+                            ProgressView().tint(AppTheme.lineHosting).padding(.vertical, 34)
                         } else if let error = viewModel.error, viewModel.rules.isEmpty {
                             CloudflareEmptySection(
                                 icon: "exclamationmark.triangle.fill",
@@ -666,15 +613,14 @@ private struct CloudflareRulesetDetailView: View {
                                     CloudflareResourceRow(
                                         icon: "shield.lefthalf.filled",
                                         title: rule.title,
-                                        subtitle: [rule.status, rule.subtitle].compactMap { $0 }.joined(separator: " · "),
-                                        tint: rule.status?.lowercased() == "block" ? CloudflareStyle.red : CloudflareStyle.orange
+                                        subtitle: [rule.status, rule.subtitle].compactMap { $0 }.joined(separator: ", "),
+                                        tint: rule.status?.lowercased() == "block" ? CloudflareStyle.red : AppTheme.lineHosting
                                     )
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                     }
-                    .cloudflarePanel()
                 }
                 .padding()
             }
@@ -694,21 +640,20 @@ private struct CloudflareSecurityItemDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     CloudflareSecurityItemDetailCard(item: item)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("RAW RETURNED CONFIGURATION")
-                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                            .tracking(0.9)
-                            .foregroundStyle(CloudflareStyle.orange)
+                        Text("Raw returned configuration")
+                            .font(.mono(weight: .semibold))
+                            .foregroundStyle(AppTheme.lineHosting)
                         Text(prettySecurityJSON(item.raw))
-                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textSecondary)
                             .textSelection(.enabled)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .cloudflarePanel()
+                    .appSurface()
                 }
                 .padding()
             }
@@ -725,34 +670,32 @@ private struct CloudflareSecurityItemDetailCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 Image(systemName: "shield.checkered")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(CloudflareStyle.orange)
-                    .frame(width: 42, height: 42)
-                    .background(CloudflareStyle.orange.opacity(0.11))
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AppTheme.lineHosting)
+                    .frame(width: 28, height: 42)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.title3)
                         .foregroundStyle(AppTheme.textPrimary)
                     if let subtitle = item.subtitle {
                         Text(subtitle)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.footnote)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
                 }
                 Spacer()
                 if let status = item.status {
-                    CloudflareStatusPill(text: status.uppercased(), color: CloudflareStyle.orange)
+                    CloudflareStatusPill(text: status.sentenceCased, color: AppTheme.lineHosting)
                 }
             }
             Text(item.id)
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .font(.mono(weight: .semibold))
                 .foregroundStyle(AppTheme.textTertiary)
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .cloudflarePanel(accentOpacity: 0.07)
+        .appSurface()
     }
 }
 
@@ -777,17 +720,17 @@ private struct CloudflareAccessRuleEditor: View {
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Add IP access rule")
-                                .font(.system(size: 22, weight: .semibold))
+                                .font(.title2)
                                 .foregroundStyle(AppTheme.textPrimary)
                             Text("The action applies immediately to matching requests for this zone.")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.footnote)
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
 
-                        pickerPanel("TARGET", values: targets, selection: $target)
+                        pickerPanel("Target", values: targets, selection: $target)
                         securityTextField(valuePlaceholder, text: $value)
                             .keyboardType(target == "asn" ? .numberPad : .asciiCapable)
-                        pickerPanel("ACTION", values: modes, selection: $mode)
+                        pickerPanel("Action", values: modes, selection: $mode)
                         securityTextField("Optional note", text: $notes)
                     }
                     .padding()
@@ -825,7 +768,7 @@ private struct CloudflareAccessRuleEditor: View {
             }
         }
         .presentationDetents([.large])
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var valuePlaceholder: String {
@@ -841,8 +784,7 @@ private struct CloudflareAccessRuleEditor: View {
     private func pickerPanel(_ title: String, values: [String], selection: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                .tracking(0.8)
+                .font(.mono(size: 12, weight: .semibold))
                 .foregroundStyle(AppTheme.textTertiary)
             Picker(title, selection: selection) {
                 ForEach(values, id: \.self) { value in
@@ -857,7 +799,7 @@ private struct CloudflareAccessRuleEditor: View {
         TextField(placeholder, text: text)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+            .font(.mono(weight: .semibold))
             .foregroundStyle(AppTheme.textPrimary)
             .padding(14)
             .background(AppTheme.divider)

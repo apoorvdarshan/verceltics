@@ -409,7 +409,7 @@ private final class SearchConsoleDetailViewModel {
             case .query, .page:
                 return raw
             }
-        }.joined(separator: " · ")
+        }.joined(separator: ", ")
     }
 
     func inspectURL(forceRefresh: Bool = false) async {
@@ -1015,7 +1015,7 @@ struct SearchConsoleDetailView: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: 28) {
                 if let sitesError = viewModel.sitesError {
                     AppFeedbackBanner(
                         title: "Couldn’t load properties",
@@ -1033,8 +1033,6 @@ struct SearchConsoleDetailView: View {
                         title: "No Search Console properties",
                         message: "This Google account did not return any verified Search Console properties."
                     )
-                    .frame(maxWidth: .infinity)
-                    .appSurface()
                 } else {
                     propertyHeader
                     sectionPicker
@@ -1058,51 +1056,30 @@ struct SearchConsoleDetailView: View {
     }
 
     private var propertyHeader: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) {
-                propertyIdentity
-                Spacer(minLength: 18)
-                propertyPicker
-            }
-            VStack(alignment: .leading, spacing: 16) {
-                propertyIdentity
-                propertyPicker
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .padding(18)
-        .providerSurface(accent: SiteIntegrationProvider.googleSearchConsole.accentColor)
-    }
+        HStack(spacing: RailMetrics.textInset) {
+            SiteProviderMark(provider: .googleSearchConsole, size: 22)
+                .frame(width: RailMetrics.stop, height: RailMetrics.stop)
+                .background(AppTheme.surfaceRaised, in: Circle())
 
-    private var propertyIdentity: some View {
-        HStack(spacing: 14) {
-            SiteProviderMark(provider: .googleSearchConsole, size: 30)
-                .frame(width: 52, height: 52)
-                .background(
-                    SiteIntegrationProvider.googleSearchConsole.accentColor.opacity(0.105),
-                    in: RoundedRectangle(cornerRadius: AppTheme.iconRadius, style: .continuous)
-                )
-
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(SearchConsoleFormatting.propertyName(viewModel.selectedSiteURL ?? "Search Console"))
-                    .font(.title3.weight(.semibold))
+                    .font(.headline)
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(2)
                     .textSelection(.enabled)
-
-                HStack(spacing: 8) {
-                    Text(viewModel.selectedSiteURL?.hasPrefix("sc-domain:") == true ? "Domain property" : "URL-prefix property")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    if let site = viewModel.selectedSite {
-                        AppStatusBadge(
-                            text: SearchConsoleFormatting.permission(site.permissionLevel),
-                            tone: SearchConsoleFormatting.permissionTone(site.permissionLevel)
-                        )
-                    }
-                }
+                Text(propertyDetail)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
             }
+            Spacer(minLength: 8)
+            if viewModel.sites.count > 1 { propertyPicker }
         }
+    }
+
+    private var propertyDetail: String {
+        let kind = viewModel.selectedSiteURL?.hasPrefix("sc-domain:") == true ? "Domain property" : "URL-prefix property"
+        guard let site = viewModel.selectedSite else { return kind }
+        return "\(kind), \(SearchConsoleFormatting.permission(site.permissionLevel).lowercased())"
     }
 
     private var propertyPicker: some View {
@@ -1111,33 +1088,15 @@ struct SearchConsoleDetailView: View {
                 Button {
                     Task { await viewModel.selectSite(site) }
                 } label: {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(SearchConsoleFormatting.propertyName(site.siteUrl))
-                            Text(SearchConsoleFormatting.permission(site.permissionLevel))
-                        }
-                    } icon: {
-                        Image(systemName: site.siteUrl == viewModel.selectedSiteURL ? "checkmark.circle.fill" : "globe")
+                    if site.siteUrl == viewModel.selectedSiteURL {
+                        Label(SearchConsoleFormatting.propertyName(site.siteUrl), systemImage: "checkmark")
+                    } else {
+                        Text(SearchConsoleFormatting.propertyName(site.siteUrl))
                     }
                 }
             }
         } label: {
-            HStack(spacing: 9) {
-                Image(systemName: "rectangle.2.swap")
-                Text("Switch property")
-                    .lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2.weight(.semibold))
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AppTheme.textPrimary)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                    .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-            }
+            AppMenuLabel(title: "Switch")
         }
         .accessibilityLabel("Select Search Console property")
     }
@@ -1145,10 +1104,11 @@ struct SearchConsoleDetailView: View {
     private var sectionPicker: some View {
         Picker("Search Console section", selection: $selectedSection) {
             ForEach(SearchConsoleDetailSection.allCases) { section in
-                Label(section.title, systemImage: section.icon).tag(section)
+                Text(section.title).tag(section)
             }
         }
         .pickerStyle(.segmented)
+        .controlSize(.large)
     }
 
     // MARK: Performance
@@ -1189,94 +1149,49 @@ struct SearchConsoleDetailView: View {
 
     private var performanceControls: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("PERFORMANCE WINDOW")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(1.1)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Text(viewModel.dateRangeLabel)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-                Spacer()
-                if viewModel.isRefreshingPerformance {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(SiteIntegrationProvider.googleSearchConsole.accentColor)
-                        .accessibilityLabel("Updating performance")
-                }
-            }
-
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(SearchConsoleDatePreset.allCases) { preset in
-                        Button {
+                        AppChip(title: preset.shortLabel, isSelected: viewModel.selectedDatePreset == preset) {
                             if preset == .custom {
                                 showsDatePicker = true
                             } else {
                                 Task { await viewModel.selectPreset(preset) }
                             }
-                        } label: {
-                            Text(preset.shortLabel)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(
-                                    viewModel.selectedDatePreset == preset
-                                        ? Color.white
-                                        : AppTheme.textSecondary
-                                )
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 36)
-                                .background(
-                                    viewModel.selectedDatePreset == preset
-                                        ? SiteIntegrationProvider.googleSearchConsole.accentColor
-                                        : AppTheme.surfaceRaised,
-                                    in: Capsule()
-                                )
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
+            .scrollClipDisabled()
 
-            VStack(alignment: .leading, spacing: 9) {
-                Text("SEARCH SURFACE")
-                    .font(.caption2.weight(.semibold))
-                    .tracking(1.1)
-                    .foregroundStyle(AppTheme.textSecondary)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(SearchConsoleSearchType.allCases, id: \.self) { type in
-                            Button {
-                                Task { await viewModel.selectSearchType(type) }
-                            } label: {
-                                Label(type.displayName, systemImage: type.icon)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(
-                                        viewModel.selectedSearchType == type
-                                            ? AppTheme.textPrimary
-                                            : AppTheme.textSecondary
-                                    )
-                                    .padding(.horizontal, 12)
-                                    .frame(minHeight: 38)
-                                    .background(
-                                        viewModel.selectedSearchType == type
-                                            ? SiteIntegrationProvider.googleSearchConsole.accentColor.opacity(0.14)
-                                            : AppTheme.surfaceRaised,
-                                        in: Capsule()
-                                    )
-                                    .overlay {
-                                        Capsule().strokeBorder(
-                                            viewModel.selectedSearchType == type
-                                                ? SiteIntegrationProvider.googleSearchConsole.accentColor.opacity(0.38)
-                                                : AppTheme.stroke,
-                                            lineWidth: 0.6
-                                        )
-                                    }
+            HStack(spacing: 12) {
+                Menu {
+                    ForEach(SearchConsoleSearchType.allCases, id: \.self) { type in
+                        Button {
+                            Task { await viewModel.selectSearchType(type) }
+                        } label: {
+                            if viewModel.selectedSearchType == type {
+                                Label(type.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(type.displayName)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
+                } label: {
+                    AppMenuLabel(title: viewModel.selectedSearchType.displayName)
+                }
+                .accessibilityLabel("Search type")
+                .accessibilityValue(viewModel.selectedSearchType.displayName)
+
+                Text(viewModel.dateRangeLabel)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if viewModel.isRefreshingPerformance {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Updating performance")
                 }
             }
 
@@ -1284,13 +1199,12 @@ struct SearchConsoleDetailView: View {
                 VStack(spacing: 12) {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("DATA FRESHNESS")
+                            Text("Data freshness")
                                 .font(.caption2.weight(.semibold))
-                                .tracking(0.8)
                                 .foregroundStyle(AppTheme.textSecondary)
                             Text(viewModel.selectedDataState.explanation)
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .foregroundStyle(AppTheme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
@@ -1319,13 +1233,12 @@ struct SearchConsoleDetailView: View {
 
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("AGGREGATION")
+                            Text("Aggregation")
                                 .font(.caption2.weight(.semibold))
-                                .tracking(0.8)
                                 .foregroundStyle(AppTheme.textSecondary)
                             Text("Choose how Google groups result rows.")
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                         Spacer(minLength: 8)
                         Menu {
@@ -1363,88 +1276,63 @@ struct SearchConsoleDetailView: View {
                 }
                 .padding(.top, 12)
             } label: {
-                Label("Advanced query", systemImage: "slider.horizontal.3")
+                Text("More options")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
+                    .frame(minHeight: 44)
             }
+            .tint(AppTheme.textTertiary)
         }
-        .padding(18)
-        .appSurface()
     }
 
     private var performanceMetrics: some View {
         LazyVGrid(
-            columns: horizontalSizeClass == .regular
-                ? Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
-                : Array(repeating: GridItem(.flexible(), spacing: 10), count: 2),
-            spacing: 10
+            columns: Array(
+                repeating: GridItem(.flexible(), spacing: 16),
+                count: horizontalSizeClass == .regular ? 4 : 2
+            ),
+            alignment: .leading,
+            spacing: 20
         ) {
-            SearchConsoleMetricCard(
-                metric: .clicks,
-                value: viewModel.totals.clicks,
-                selected: viewModel.chartMetric == .clicks
-            ) { viewModel.chartMetric = .clicks }
-            SearchConsoleMetricCard(
-                metric: .impressions,
-                value: viewModel.totals.impressions,
-                selected: viewModel.chartMetric == .impressions
-            ) { viewModel.chartMetric = .impressions }
-            SearchConsoleMetricCard(
-                metric: .ctr,
-                value: viewModel.totals.ctr,
-                selected: viewModel.chartMetric == .ctr
-            ) { viewModel.chartMetric = .ctr }
-            SearchConsoleMetricCard(
-                metric: .position,
-                value: viewModel.totals.position,
-                selected: viewModel.chartMetric == .position
-            ) { viewModel.chartMetric = .position }
+            ForEach(SearchConsoleMetricKind.allCases) { metric in
+                SearchConsoleMetricSwitch(
+                    metric: metric,
+                    value: total(for: metric),
+                    selected: viewModel.chartMetric == metric
+                ) { viewModel.chartMetric = metric }
+            }
         }
     }
 
-    private var performanceChart: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("SEARCH PULSE")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Text("\(viewModel.selectedDataState == .hourlyAll ? "Hourly" : "Daily") \(viewModel.chartMetric.title.lowercased())")
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-                Spacer()
-                if viewModel.hasRetainedTimeline {
-                    Label("Updating", systemImage: "arrow.triangle.2.circlepath")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-
-            if viewModel.isLoadingTimeline, viewModel.timelineRows.isEmpty {
-                ProgressView("Loading \(viewModel.selectedDataState == .hourlyAll ? "hourly" : "daily") performance")
-                    .font(.footnote)
-                    .tint(SiteIntegrationProvider.googleSearchConsole.accentColor)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 250)
-            } else if viewModel.timelineRows.isEmpty {
-                AppEmptyState(
-                    icon: "chart.xyaxis.line",
-                    title: "No performance data",
-                    message: "Google returned no \(viewModel.selectedDataState == .hourlyAll ? "hourly" : "daily") rows for this property, surface and date range."
-                )
-                .frame(maxWidth: .infinity, minHeight: 250)
-            } else {
-                SearchConsolePerformanceChart(
-                    rows: viewModel.timelineRows,
-                    metric: viewModel.chartMetric
-                )
-                .frame(height: horizontalSizeClass == .regular ? 310 : 250)
-            }
+    private func total(for metric: SearchConsoleMetricKind) -> Double {
+        switch metric {
+        case .clicks: viewModel.totals.clicks
+        case .impressions: viewModel.totals.impressions
+        case .ctr: viewModel.totals.ctr
+        case .position: viewModel.totals.position
         }
-        .padding(18)
-        .providerSurface(accent: viewModel.chartMetric.color)
+    }
+
+    @ViewBuilder
+    private var performanceChart: some View {
+        if viewModel.isLoadingTimeline, viewModel.timelineRows.isEmpty {
+            Capsule()
+                .fill(AppTheme.skeleton)
+                .frame(height: AppTheme.lineWidth)
+                .frame(maxWidth: .infinity, minHeight: 250)
+                .shimmering()
+                .accessibilityLabel("Loading performance")
+        } else if viewModel.timelineRows.isEmpty {
+            Text("Google has no \(viewModel.selectedDataState == .hourlyAll ? "hourly" : "daily") data for this property and period.")
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.textSecondary)
+        } else {
+            SearchConsolePerformanceChart(
+                rows: viewModel.timelineRows,
+                metric: viewModel.chartMetric
+            )
+            .frame(height: horizontalSizeClass == .regular ? 320 : 270)
+        }
     }
 
     private var breakdownSection: some View {
@@ -1452,8 +1340,7 @@ struct SearchConsoleDetailView: View {
             HStack(spacing: 12) {
                 AppSectionHeader(
                     title: "Breakdown",
-                    count: viewModel.breakdownRows.count,
-                    accent: SiteIntegrationProvider.googleSearchConsole.accentColor
+                    count: viewModel.breakdownRows.count
                 )
                 Spacer(minLength: 0)
                 Button {
@@ -1463,12 +1350,12 @@ struct SearchConsoleDetailView: View {
                         viewModel.filters.isEmpty ? "Filter" : "Filters \(viewModel.filters.count)",
                         systemImage: "line.3.horizontal.decrease"
                     )
-                    .font(.caption.weight(.semibold))
+                    .labelStyle(.titleOnly)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
-                    .padding(.horizontal, 11)
-                    .frame(minHeight: 36)
-                    .background(AppTheme.surfaceRaised, in: Capsule())
-                    .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(AppTheme.surface, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
@@ -1490,38 +1377,21 @@ struct SearchConsoleDetailView: View {
                         "Dimensions \(viewModel.selectedDimensions.count)",
                         systemImage: "square.grid.2x2"
                     )
-                    .font(.caption.weight(.semibold))
+                    .labelStyle(.titleOnly)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
-                    .padding(.horizontal, 11)
-                    .frame(minHeight: 36)
-                    .background(AppTheme.surfaceRaised, in: Capsule())
-                    .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(AppTheme.surface, in: Capsule())
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(SearchConsoleDimension.breakdownCases, id: \.self) { dimension in
-                        Button {
+                        AppChip(title: dimension.displayName, isSelected: viewModel.selectedDimensions == [dimension]) {
                             Task { await viewModel.selectDimension(dimension) }
-                        } label: {
-                            Text(dimension.displayName)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(
-                                    viewModel.selectedDimensions == [dimension]
-                                        ? Color.white
-                                        : AppTheme.textSecondary
-                                )
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 36)
-                                .background(
-                                    viewModel.selectedDimensions == [dimension]
-                                        ? SiteIntegrationProvider.googleSearchConsole.accentColor
-                                        : AppTheme.surfaceRaised,
-                                    in: Capsule()
-                                )
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -1597,23 +1467,7 @@ struct SearchConsoleDetailView: View {
 
     private var sitemapSummary: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("SITEMAP COVERAGE")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(1.1)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Text("Submitted discovery files")
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-                Spacer()
-                if viewModel.isLoadingSitemaps {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(SiteIntegrationProvider.googleSearchConsole.accentColor)
-                }
-            }
+            AppSectionHeader(title: "Sitemaps")
 
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 118), spacing: 10)],
@@ -1626,12 +1480,10 @@ struct SearchConsoleDetailView: View {
                     label: "Issues",
                     value: Double(viewModel.sitemapIssueCount),
                     metric: .count,
-                    tint: viewModel.sitemapIssueCount > 0 ? AppTheme.warning : AppTheme.success
+                    tint: viewModel.sitemapIssueCount > 0 ? AppTheme.warning : AppTheme.textTertiary
                 )
             }
         }
-        .padding(18)
-        .providerSurface(accent: SiteIntegrationProvider.googleSearchConsole.accentColor)
     }
 
     private var sitemapColumns: [GridItem] {
@@ -1675,15 +1527,7 @@ struct SearchConsoleDetailView: View {
 
     private var inspectionInputCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("URL INSPECTION")
-                    .font(.caption2.weight(.semibold))
-                    .tracking(1.1)
-                    .foregroundStyle(AppTheme.textSecondary)
-                Text("Check Google’s latest indexed view")
-                    .font(.headline)
-                    .foregroundStyle(AppTheme.textPrimary)
-            }
+            AppSectionHeader(title: "Inspect a page")
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
@@ -1696,8 +1540,6 @@ struct SearchConsoleDetailView: View {
                 }
             }
         }
-        .padding(18)
-        .providerSurface(accent: SiteIntegrationProvider.googleSearchConsole.accentColor)
     }
 
     private var inspectionField: some View {
@@ -1705,7 +1547,7 @@ struct SearchConsoleDetailView: View {
             Image(systemName: "link")
                 .foregroundStyle(AppTheme.textSecondary)
             TextField("https://example.com/page", text: $viewModel.inspectionInput)
-                .font(.subheadline.monospaced())
+                .font(.mono())
                 .foregroundStyle(AppTheme.textPrimary)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
@@ -1713,40 +1555,19 @@ struct SearchConsoleDetailView: View {
                 .submitLabel(.search)
                 .onSubmit { Task { await viewModel.inspectURL() } }
         }
-        .padding(.horizontal, 13)
-        .frame(minHeight: 48)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                .strokeBorder(AppTheme.stroke, lineWidth: 0.6)
-        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
     }
 
     private var inspectButton: some View {
         Button {
             Task { await viewModel.inspectURL(forceRefresh: true) }
         } label: {
-            HStack(spacing: 8) {
-                if viewModel.isInspecting {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(.white)
-                } else {
-                    Image(systemName: "magnifyingglass")
-                }
-                Text(viewModel.isInspecting ? "Inspecting" : "Inspect URL")
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
-            .frame(maxWidth: horizontalSizeClass == .compact ? .infinity : nil)
-            .background(
-                SiteIntegrationProvider.googleSearchConsole.accentColor,
-                in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-            )
+            Text(viewModel.isInspecting ? "Inspecting" : "Inspect")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(AppPrimaryButtonStyle())
+        .frame(minWidth: 150)
         .disabled(viewModel.isInspecting)
     }
 }
@@ -1860,10 +1681,10 @@ private enum SearchConsoleMetricKind: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .clicks: SiteIntegrationProvider.googleSearchConsole.accentColor
-        case .impressions: Color(red: 0.55, green: 0.39, blue: 0.93)
-        case .ctr: Color(red: 0.10, green: 0.63, blue: 0.55)
-        case .position: Color(red: 0.91, green: 0.57, blue: 0.12)
+        case .clicks: AppTheme.lineHosting
+        case .impressions: AppTheme.lineRegistrars
+        case .ctr: AppTheme.lineSites
+        case .position: AppTheme.success
         }
     }
 
@@ -2111,58 +1932,43 @@ private struct SearchConsoleQueryControlLabel: View {
             .padding(.horizontal, 11)
             .frame(minHeight: 38)
             .background(AppTheme.surfaceRaised, in: Capsule())
-            .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
     }
 }
 
-private struct SearchConsoleMetricCard: View {
+/// One total that is also the chart's switch, like the analytics trio.
+private struct SearchConsoleMetricSwitch: View {
     let metric: SearchConsoleMetricKind
     let value: Double
     let selected: Bool
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: metric.icon)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(metric.color)
-                    Spacer()
-                    if selected {
-                        Circle()
-                            .fill(metric.color)
-                            .frame(width: 6, height: 6)
-                            .shadow(color: metric.color.opacity(0.65), radius: 3)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(metric.formatted(value, compact: true))
-                        .font(.title2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .contentTransition(.numericText())
-                    Text(metric.shortTitle.uppercased())
-                        .font(.caption2.weight(.semibold))
-                        .tracking(0.85)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                Capsule()
+                    .fill(metric.color)
+                    .frame(maxWidth: selected ? .infinity : 24)
+                    .frame(height: AppTheme.lineWidth)
+                    .opacity(selected ? 1 : 0.35)
+                    .padding(.bottom, 12)
+                Text(metric.shortTitle)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+                Text(metric.formatted(value, compact: true))
+                    .font(.title2)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .contentTransition(.numericText())
+                    .padding(.top, 3)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 102, alignment: .leading)
-            .background(
-                selected ? metric.color.opacity(0.085) : AppTheme.surface,
-                in: RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous)
-                    .strokeBorder(selected ? metric.color.opacity(0.45) : AppTheme.stroke, lineWidth: selected ? 1 : 0.6)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleButtonStyle())
         .accessibilityLabel("\(metric.title), \(metric.formatted(value))")
         .accessibilityHint("Shows \(metric.title.lowercased()) in the timeline")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -2202,91 +2008,58 @@ private struct SearchConsolePerformanceChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 9) {
-                Text(metric.formatted(selectedPoint.map { metric.value(in: $0.row) } ?? headlineValue, compact: true))
-                    .font(.title3.weight(.semibold).monospacedDigit())
+            let stop = selectedPoint ?? points.last
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(metric.formatted(stop.map { metric.value(in: $0.row) } ?? headlineValue, compact: true))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .contentTransition(.numericText())
-
-                if let selectedPoint {
-                    Text(
-                        selectedPoint.date,
-                        format: isHourly
-                            ? .dateTime.month(.abbreviated).day().hour()
-                            : .dateTime.month(.abbreviated).day()
-                    )
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(metric.color)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(metric.color.opacity(0.11), in: Capsule())
-                } else {
-                    Text("Drag across the chart")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+                if let stop {
+                    Text("on " + stop.date.formatted(
+                        isHourly ? .dateTime.month(.abbreviated).day().hour() : .dateTime.month(.abbreviated).day()
+                    ))
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
                 }
             }
             .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: selectedPoint?.date)
 
             Chart {
-                if metric == .clicks || metric == .impressions {
-                    ForEach(points) { point in
-                        AreaMark(
-                            x: .value("Date", point.date),
-                            y: .value(metric.title, metric.value(in: point.row))
-                        )
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [metric.color.opacity(0.26), metric.color.opacity(0.02)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .interpolationMethod(.catmullRom)
-                    }
-                }
-
                 ForEach(points) { point in
                     LineMark(
                         x: .value("Date", point.date),
                         y: .value(metric.title, metric.value(in: point.row))
                     )
                     .foregroundStyle(metric.color)
-                    .interpolationMethod(.catmullRom)
-                    .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.monotone)
+                    .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                 }
 
-                if let selectedPoint {
-                    RuleMark(x: .value("Selected date", selectedPoint.date))
-                        .foregroundStyle(AppTheme.textPrimary.opacity(0.22))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-
+                if let stop {
                     PointMark(
-                        x: .value("Selected date", selectedPoint.date),
-                        y: .value(metric.title, metric.value(in: selectedPoint.row))
+                        x: .value("Date", stop.date),
+                        y: .value(metric.title, metric.value(in: stop.row))
                     )
-                    .symbolSize(64)
-                    .foregroundStyle(metric.color)
+                    .symbol { AppChartStop(color: metric.color) }
                 }
             }
+            .chartXScale(range: .plotDimension(startPadding: 4, endPadding: 12))
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) {
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                        .foregroundStyle(AppTheme.divider)
+                AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) {
                     AxisValueLabel(format: .dateTime.month(.abbreviated).day())
                         .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary)
+                        .foregroundStyle(AppTheme.textTertiary)
                 }
             }
             .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
                         .foregroundStyle(AppTheme.divider)
                     AxisValueLabel {
-                        if let number = value.as(Double.self) {
+                        if let number = value.as(Double.self), number > 0 {
                             Text(metric.formatted(number, compact: true))
                                 .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
+                                .foregroundStyle(AppTheme.textTertiary)
                         }
                     }
                 }
@@ -2337,7 +2110,7 @@ private struct SearchConsoleAppliedFilters: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.caption)
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Remove filter")
@@ -2347,7 +2120,6 @@ private struct SearchConsoleAppliedFilters: View {
                     .padding(.trailing, 8)
                     .frame(minHeight: 34)
                     .background(AppTheme.surfaceRaised, in: Capsule())
-                    .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
                 }
             }
         }
@@ -2500,7 +2272,7 @@ private struct SearchConsoleBreakdownTable: View {
             Spacer()
             VStack(spacing: 2) {
                 Text(viewModel.pageRangeLabel)
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text("Page \(viewModel.currentPage + 1) of \(max(1, viewModel.totalPages))")
                     .font(.caption2)
@@ -2548,7 +2320,7 @@ private struct SearchConsoleBreakdownTable: View {
 
     private func metricText(_ metric: SearchConsoleMetricKind, row: SearchConsoleAnalyticsRow) -> some View {
         Text(metric.formatted(metric.value(in: row), compact: true))
-            .font(.caption.weight(.semibold).monospacedDigit())
+            .font(.caption.weight(.semibold))
             .foregroundStyle(AppTheme.textSecondary)
             .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -2556,11 +2328,10 @@ private struct SearchConsoleBreakdownTable: View {
     private func compactMetric(_ metric: SearchConsoleMetricKind, row: SearchConsoleAnalyticsRow) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(metric.formatted(metric.value(in: row), compact: true))
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
-            Text(metric.shortTitle.uppercased())
+            Text(metric.shortTitle)
                 .font(.caption2.weight(.semibold))
-                .tracking(0.6)
                 .foregroundStyle(AppTheme.textTertiary)
         }
     }
@@ -2575,21 +2346,15 @@ private struct SearchConsoleCompactStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(value.formatted(.number.notation(.compactName).precision(.fractionLength(0...1))))
-                .font(.title3.weight(.semibold).monospacedDigit())
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
-            Text(label.uppercased())
+            Text(label)
                 .font(.caption2.weight(.semibold))
-                .tracking(0.7)
                 .foregroundStyle(AppTheme.textSecondary)
                 .lineLimit(2)
         }
-        .padding(13)
-        .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-        .background(tint.opacity(0.075), in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                .strokeBorder(tint.opacity(0.16), lineWidth: 0.5)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 6)
     }
 }
 
@@ -2658,9 +2423,8 @@ private struct SearchConsoleSitemapCard: View {
                     ])
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("CONTENT COUNTS")
+                        Text("Content counts")
                             .font(.caption2.weight(.semibold))
-                            .tracking(0.9)
                             .foregroundStyle(AppTheme.textSecondary)
 
                         if sitemap.contents.isEmpty {
@@ -2676,15 +2440,15 @@ private struct SearchConsoleSitemapCard: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                     VStack(alignment: .trailing, spacing: 2) {
                                         Text(content.submitted.formatted())
-                                            .font(.footnote.weight(.semibold).monospacedDigit())
+                                            .font(.footnote.weight(.semibold))
                                             .foregroundStyle(AppTheme.textPrimary)
                                         Text("Submitted")
                                             .font(.caption2)
                                             .foregroundStyle(AppTheme.textTertiary)
                                     }
                                     VStack(alignment: .trailing, spacing: 2) {
-                                        Text(content.indexed?.formatted() ?? "—")
-                                            .font(.footnote.weight(.semibold).monospacedDigit())
+                                        Text(content.indexed?.formatted() ?? "None")
+                                            .font(.footnote.weight(.semibold))
                                             .foregroundStyle(AppTheme.textPrimary)
                                         Text("Indexed")
                                             .font(.caption2)
@@ -2700,7 +2464,7 @@ private struct SearchConsoleSitemapCard: View {
                     }
 
                     Text(sitemap.path)
-                        .font(.caption.monospaced())
+                        .font(.mono())
                         .foregroundStyle(AppTheme.textTertiary)
                         .textSelection(.enabled)
                         .accessibilityLabel("Sitemap path: \(sitemap.path)")
@@ -2713,7 +2477,7 @@ private struct SearchConsoleSitemapCard: View {
                     Spacer()
                     if issueCount > 0 {
                         Text("\(issueCount.formatted()) issues")
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(statusTone.color)
                     }
                 }
@@ -2729,11 +2493,10 @@ private struct SearchConsoleSitemapCard: View {
     private func sitemapStat(label: String, value: Int64) -> some View {
         VStack(spacing: 3) {
             Text(value.formatted())
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
-            Text(label.uppercased())
+            Text(label)
                 .font(.caption2.weight(.semibold))
-                .tracking(0.55)
                 .foregroundStyle(AppTheme.textTertiary)
         }
         .frame(maxWidth: .infinity)
@@ -2793,12 +2556,11 @@ private struct SearchConsoleInspectionResultView: View {
                     size: 42
                 )
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("INSPECTED URL")
+                    Text("Inspected URL")
                         .font(.caption2.weight(.semibold))
-                        .tracking(0.9)
                         .foregroundStyle(AppTheme.textSecondary)
                     Text(inspectedURL)
-                        .font(.subheadline.weight(.semibold).monospaced())
+                        .font(.mono(weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(4)
                         .textSelection(.enabled)
@@ -2838,7 +2600,7 @@ private struct SearchConsoleInspectionResultView: View {
             }
         }
         .padding(18)
-        .providerSurface(accent: SiteIntegrationProvider.googleSearchConsole.accentColor)
+        .appSurface()
     }
 
     private func indexCard(_ index: SearchConsoleIndexStatusInspectionResult) -> some View {
@@ -2928,7 +2690,7 @@ private struct SearchConsoleInspectionResultView: View {
                                 .foregroundStyle(AppTheme.textPrimary)
                             Spacer()
                             Text("\(detected.items.count.formatted()) items")
-                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
 
@@ -3017,22 +2779,11 @@ private struct SearchConsoleLabeledValueGrid: View {
     let values: [(String, String)]
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), alignment: .topLeading)], spacing: 10) {
-            ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(value.0.uppercased())
-                        .font(.caption2.weight(.semibold))
-                        .tracking(0.55)
-                        .foregroundStyle(AppTheme.textTertiary)
-                    Text(value.1)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-                .padding(11)
-                .frame(maxWidth: .infinity, minHeight: 62, alignment: .topLeading)
-                .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
+        VStack(spacing: 0) {
+            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                AppDetailRow(title: value.0, value: value.1)
+                    .padding(.horizontal, -18)
+                if index < values.count - 1 { AppInsetDivider(leading: 0) }
             }
         }
     }
@@ -3044,14 +2795,13 @@ private struct SearchConsoleStringList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title.uppercased())
+            Text(title)
                 .font(.caption2.weight(.semibold))
-                .tracking(0.7)
                 .foregroundStyle(AppTheme.textSecondary)
             if values.isEmpty {
                 Text("None reported")
                     .font(.footnote)
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .foregroundStyle(AppTheme.textSecondary)
             } else {
                 ForEach(Array(values.enumerated()), id: \.offset) { _, value in
                     HStack(alignment: .top, spacing: 8) {
@@ -3060,7 +2810,7 @@ private struct SearchConsoleStringList: View {
                             .frame(width: 5, height: 5)
                             .padding(.top, 6)
                         Text(value)
-                            .font(.footnote.monospaced())
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
@@ -3085,9 +2835,8 @@ private struct SearchConsoleIssueList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased())
+            Text(title)
                 .font(.caption2.weight(.semibold))
-                .tracking(0.7)
                 .foregroundStyle(AppTheme.textSecondary)
             if issues.isEmpty {
                 HStack(spacing: 8) {

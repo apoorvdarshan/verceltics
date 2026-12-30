@@ -268,7 +268,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
         let partialPayload = SiteIntegrationDetailPayload(
             provider: .googleAnalytics,
             resourceID: propertyID,
-            title: "Google Analytics · \(propertyID)",
+            title: "Property \(propertyID)",
             sections: surfaces.sections,
             series: surfaces.series,
             tables: surfaces.tables,
@@ -324,7 +324,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
         return SiteIntegrationDetailPayload(
             provider: .googleAnalytics,
             resourceID: propertyID,
-            title: surfaces.title ?? "Google Analytics · \(propertyID)",
+            title: surfaces.title ?? "Property \(propertyID)",
             sections: surfaces.sections,
             series: surfaces.series,
             tables: surfaces.tables,
@@ -382,7 +382,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
             if query.id == "overview", let first = normalized.rows.first {
                 output.sections.append(SiteIntegrationDetailSection(
                     id: "ga4.overview",
-                    title: "Overview · \(range.startDate) – \(range.endDate)",
+                    title: "Overview",
                     fields: first.keys.sorted().map {
                         SiteIntegrationDetailField(
                             key: $0,
@@ -650,7 +650,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
                 if let row = normalized.rows.first {
                     output.sections.append(SiteIntegrationDetailSection(
                         id: "ga4.realtime.overview",
-                        title: "Realtime · last 30 minutes",
+                        title: "Last 30 minutes",
                         fields: normalized.metricNames.map {
                             SiteIntegrationDetailField(
                                 key: $0,
@@ -719,7 +719,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
                 let response = try await requestJSON(url: url, headers: headers)
                 output.raw["property"] = response
                 output.title = response["displayName"]?.stringValue
-                    ?? "Google Analytics · \(propertyID)"
+                    ?? "Property \(propertyID)"
                 output.sections.append(SiteIntegrationDetailSection(
                     id: "ga4.property",
                     title: "Property metadata",
@@ -1083,7 +1083,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
                 for fraction in fractions.keys.sorted() {
                     fields.append(SiteIntegrationDetailField(
                         key: "\(key).\(fraction)",
-                        label: "\(humanized(key)) · \(humanized(fraction))",
+                        label: "\(humanized(key)), \(humanized(fraction).lowercased())",
                         value: fractions[fraction] ?? .null
                     ))
                 }
@@ -1359,7 +1359,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
                 let normalized = normalizePlausible(result.merged, query: query)
                 if query.id == "overview", let first = normalized.rows.first {
                     sections.append(SiteIntegrationDetailSection(
-                        id: "plausible.overview", title: "Overview · \(range.startDate) – \(range.endDate)",
+                        id: "plausible.overview", title: "Overview",
                         fields: first.keys.sorted().map {
                             SiteIntegrationDetailField(key: $0, label: humanized($0), value: first[$0] ?? .null)
                         }
@@ -1621,7 +1621,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
         return SiteIntegrationDetailPayload(
             provider: .umami,
             resourceID: websiteID,
-            title: "Umami · \(websiteID)",
+            title: "Umami \(websiteID)",
             sections: sections,
             series: series,
             tables: tables,
@@ -2051,7 +2051,7 @@ nonisolated struct SiteIntegrationDetailClient: Sendable {
                 guard let value = attributes[key]?.numberValue else { continue }
                 let metric = "\(region).\(key)"
                 byDate[x, default: [:]][metric] = value
-                labels[metric] = region == "default" ? label : "\(region) · \(label)"
+                labels[metric] = region == "default" ? label : "\(region): \(label)"
             }
         }
         guard !byDate.isEmpty else { return nil }

@@ -142,24 +142,24 @@ struct SiteIntegrationsAPI: Sendable {
         let name: String
         switch account.provider {
         case .googleSearchConsole:
-            name = "Search Console · \(snapshot.resources.count) \(snapshot.resources.count == 1 ? "property" : "properties")"
+            name = "Search Console, \(snapshot.resources.count) \(snapshot.resources.count == 1 ? "property" : "properties")"
         case .googleAnalytics:
-            name = "Google Analytics · \(snapshot.resources.count) \(snapshot.resources.count == 1 ? "property" : "properties")"
+            name = "Google Analytics, \(snapshot.resources.count) \(snapshot.resources.count == 1 ? "property" : "properties")"
         case .pageSpeed:
             name = snapshot.resources.first?.name ?? "PageSpeed & CrUX"
         case .bingWebmaster:
-            name = "Bing Webmaster · \(snapshot.resources.count) site\(snapshot.resources.count == 1 ? "" : "s")"
+            name = "Bing Webmaster, \(snapshot.resources.count) site\(snapshot.resources.count == 1 ? "" : "s")"
         case .clarity:
             name = nonEmpty(account.metadata["projectName"]) ?? "Microsoft Clarity"
         case .plausible:
             name = try requiredMetadata("siteID", label: "Plausible site ID")
         case .umami:
             let host = try umamiAPIBaseURL().host
-            name = host == "api.umami.is" ? "Umami Cloud" : "Umami · \(host ?? "Self-hosted")"
+            name = host == "api.umami.is" ? "Umami Cloud" : "Umami, \(host ?? "Self-hosted")"
         case .uptimeRobot:
-            name = "UptimeRobot · \(snapshot.resources.count) monitor\(snapshot.resources.count == 1 ? "" : "s")"
+            name = "UptimeRobot, \(snapshot.resources.count) monitor\(snapshot.resources.count == 1 ? "" : "s")"
         case .betterStack:
-            name = "Better Stack · \(snapshot.resources.count) monitor\(snapshot.resources.count == 1 ? "" : "s")"
+            name = "Better Stack, \(snapshot.resources.count) monitor\(snapshot.resources.count == 1 ? "" : "s")"
         }
         return (name, snapshot, connectionMetadata)
     }
@@ -280,7 +280,7 @@ struct SiteIntegrationsAPI: Sendable {
             provider: .googleSearchConsole,
             resources: resources,
             metrics: metrics,
-            status: resources.isEmpty ? "No properties" : (hasPartialMetrics ? "Connected · Partial metrics" : "Connected"),
+            status: resources.isEmpty ? "No properties" : (hasPartialMetrics ? "Connected with some gaps" : "Connected"),
             warnings: warnings
         )
     }
@@ -568,7 +568,7 @@ struct SiteIntegrationsAPI: Sendable {
                 when: hasPartialMetrics,
                 excluding: summaryListIsPartial ? [] : ["ga4.properties"]
             ),
-            status: resources.isEmpty ? "No GA4 properties" : (hasPartialMetrics ? "Connected · Partial metrics" : "Connected"),
+            status: resources.isEmpty ? "No GA4 properties" : (hasPartialMetrics ? "Connected with some gaps" : "Connected"),
             warnings: warnings
         )
     }
@@ -644,7 +644,7 @@ struct SiteIntegrationsAPI: Sendable {
         if metrics.isEmpty {
             status = "Property found"
         } else {
-            status = attribution.isPropertyWide ? "Reporting · Property-wide" : "Reporting"
+            status = attribution.isPropertyWide ? "Reporting for the whole property" : "Reporting"
         }
 
         return SiteIntegrationDetailResult(
@@ -742,9 +742,9 @@ struct SiteIntegrationsAPI: Sendable {
 
         let subtitle: String
         if webStreams.count > 1, webStreams.count == streams.count {
-            subtitle = "\(webStreams.count) web streams · \(accountName)"
+            subtitle = "\(webStreams.count) web streams, \(accountName)"
         } else if !streams.isEmpty {
-            subtitle = "\(streams.count) data streams · \(accountName)"
+            subtitle = "\(streams.count) data streams, \(accountName)"
         } else {
             subtitle = accountName
         }
@@ -1128,7 +1128,7 @@ struct SiteIntegrationsAPI: Sendable {
                 when: hasPartialMetrics,
                 excluding: ["bing.sites", "bing.verified"]
             ),
-            status: resources.isEmpty ? "No sites" : (hasPartialMetrics ? "Connected · Partial metrics" : "Connected"),
+            status: resources.isEmpty ? "No sites" : (hasPartialMetrics ? "Connected with some gaps" : "Connected"),
             warnings: warnings
         )
     }
@@ -1199,17 +1199,17 @@ struct SiteIntegrationsAPI: Sendable {
         let clicks = datedRows.reduce(0) { $0 + (number($1["Clicks"] ?? $1["clicks"]) ?? 0) }
         let impressions = datedRows.reduce(0) { $0 + (number($1["Impressions"] ?? $1["impressions"]) ?? 0) }
         return [
-            metric(key: "bing.clicks", label: "Clicks · 30d", value: clicks, unit: .count, resourceID: resourceID),
+            metric(key: "bing.clicks", label: "Clicks in 30 days", value: clicks, unit: .count, resourceID: resourceID),
             metric(
                 key: "bing.impressions",
-                label: "Impressions · 30d",
+                label: "Impressions in 30 days",
                 value: impressions,
                 unit: .count,
                 resourceID: resourceID
             ),
             metric(
                 key: "bing.ctr",
-                label: "CTR · 30d",
+                label: "CTR in 30 days",
                 value: impressions > 0 ? clicks / impressions * 100 : 0,
                 unit: .percent,
                 resourceID: resourceID
@@ -1361,7 +1361,7 @@ struct SiteIntegrationsAPI: Sendable {
             provider: .clarity,
             resources: [resource],
             metrics: metrics,
-            status: "Live insights · \(days)d"
+            status: "Live, last \(days) days"
         )
     }
 
@@ -1529,7 +1529,7 @@ struct SiteIntegrationsAPI: Sendable {
             provider: .umami,
             resources: resources,
             metrics: aggregate,
-            status: resources.isEmpty ? "No sites" : (hasPartialMetrics ? "Connected · Partial metrics" : "Connected"),
+            status: resources.isEmpty ? "No sites" : (hasPartialMetrics ? "Connected with some gaps" : "Connected"),
             warnings: warnings
         )
     }
@@ -1817,9 +1817,9 @@ struct SiteIntegrationsAPI: Sendable {
         } else if up == resources.count {
             status = "All operational"
         } else {
-            status = "\(up) up · \(resources.count - up) paused or checking"
+            status = "\(up) up, \(resources.count - up) paused or checking"
         }
-        let displayedStatus = accountMetricsArePartial ? "\(status) · Partial metrics" : status
+        let displayedStatus = accountMetricsArePartial ? "\(status) with some gaps" : status
         return SiteIntegrationSnapshot(
             accountID: accountID,
             provider: .uptimeRobot,
@@ -1951,9 +1951,9 @@ struct SiteIntegrationsAPI: Sendable {
         } else if up == resources.count {
             status = "All operational"
         } else {
-            status = "\(up) up · \(resources.count - up) paused or checking"
+            status = "\(up) up, \(resources.count - up) paused or checking"
         }
-        let displayedStatus = accountMetricsArePartial ? "\(status) · Partial metrics" : status
+        let displayedStatus = accountMetricsArePartial ? "\(status) with some gaps" : status
         return SiteIntegrationSnapshot(
             accountID: accountID,
             provider: .betterStack,
@@ -2340,7 +2340,7 @@ private func markPartialMetrics(
         guard !completeKeys.contains(metric.key) else { return metric }
         return SiteIntegrationMetric(
             key: metric.key,
-            label: "\(metric.label) · Partial",
+            label: "\(metric.label) (partial)",
             value: metric.value,
             unit: metric.unit,
             formattedValue: metric.formattedValue,

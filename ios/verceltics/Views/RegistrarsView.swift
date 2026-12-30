@@ -35,6 +35,12 @@ final class RegistrarDashboardViewModel {
         }
     }
 
+#if DEBUG
+    static func seedForUITests(_ domains: [RegistrarDomain], account: RegistrarAccount) {
+        cachedDomains[CredentialCacheScope.registrarAccount(account)] = CachedDomains(domains: domains, updatedAt: .distantFuture)
+    }
+#endif
+
     func load(refresh: Bool = false) async {
         if !refresh,
            let lastUpdatedAt,
@@ -120,9 +126,9 @@ struct RegistrarsView: View {
                         .frame(maxWidth: 560)
                     }
                     .navigationTitle("Registrars")
-                    .navigationBarTitleDisplayMode(.inline)
+                    .navigationBarTitleDisplayMode(.large)
                     .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
+                        ToolbarItem(placement: .topBarTrailing) {
                             RegistrarAccountMenu()
                         }
                     }
@@ -151,10 +157,8 @@ struct RegistrarDashboardView: View {
     @State private var viewModel: RegistrarDashboardViewModel
     @State private var searchText = ""
     @State private var isSearching = false
-    @State private var refreshSpin = 0.0
     @State private var proGate = ProAccessGate<RegistrarProRoute>()
     @State private var navigationRoute: RegistrarProRoute?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(RegistrarStore.self) private var store
     @Environment(PaywallManager.self) private var paywallManager
@@ -174,8 +178,11 @@ struct RegistrarDashboardView: View {
 
     private var provider: RegistrarProvider { account.provider }
     private var filteredDomains: [RegistrarDomain] {
-        guard !searchText.isEmpty else { return viewModel.domains }
-        return viewModel.domains.filter {
+        let domains = viewModel.domains.sorted {
+            ($0.expiresAt ?? .distantFuture) < ($1.expiresAt ?? .distantFuture)
+        }
+        guard !searchText.isEmpty else { return domains }
+        return domains.filter {
             $0.name.localizedCaseInsensitiveContains(searchText) || ($0.status?.localizedCaseInsensitiveContains(searchText) ?? false)
         }
     }
@@ -196,25 +203,15 @@ struct RegistrarDashboardView: View {
                 }
             }
             .navigationTitle("Registrars")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, isPresented: $isSearching, prompt: "Search domains")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { RegistrarAccountMenu() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        if !reduceMotion {
-                            withAnimation(.easeInOut(duration: 0.45)) { refreshSpin += 360 }
-                        }
+                    AppRefreshButton(isRefreshing: viewModel.isRefreshing, label: "domains") {
                         Task { await viewModel.load(refresh: true) }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .rotationEffect(.degrees(refreshSpin))
                     }
-                    .disabled(viewModel.isRefreshing)
-                    .accessibilityLabel(viewModel.isRefreshing ? "Refreshing domains" : "Refresh domains")
                 }
+                ToolbarItem(placement: .topBarTrailing) { RegistrarAccountMenu() }
             }
             .task { await viewModel.load() }
             .onChange(of: backgroundRefreshRequestID) { _, _ in
@@ -238,19 +235,16 @@ struct RegistrarDashboardView: View {
 
     private var dashboard: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
-                portfolioHeader
+            VStack(alignment: .leading, spacing: 28) {
+                headline
 
                 if let error = store.error {
                     AppFeedbackBanner(
                         title: "Saved registrar change failed",
                         message: error,
-                        icon: "lock.trianglebadge.exclamationmark.fill",
                         tint: AppTheme.danger
                     )
                 }
-                stats
-                actions
 
                 if let error = viewModel.error {
                     AppFeedbackBanner(
@@ -262,139 +256,110 @@ struct RegistrarDashboardView: View {
                     }
                 }
 
-                AppSectionHeader(title: "Domain portfolio", count: filteredDomains.count, accent: provider.accentColor)
-
                 if filteredDomains.isEmpty {
                     AppEmptyState(
-                        icon: searchText.isEmpty ? "globe" : "magnifyingglass",
-                        title: searchText.isEmpty ? "No domains returned" : "No matching domains",
+                        icon: "globe",
+                        title: searchText.isEmpty ? "No domains yet" : "No matches",
                         message: searchText.isEmpty
-                            ? "This registrar did not return any domains for the connected account."
+                            ? "\(provider.displayName) didn’t return any domains for this account."
                             : "Nothing matches “\(searchText)”."
                     )
-                    .frame(maxWidth: .infinity)
-                    .appSurface()
                 } else {
-                    LazyVGrid(columns: domainColumns, spacing: 14) {
-                        ForEach(filteredDomains) { domain in
-                            Button {
-                                request(.domain(domain.id))
-                            } label: { domainRow(domain) }
-                            .buttonStyle(PressScaleButtonStyle())
-                        }
-                    }
+                    runway
                 }
+
+                actions
             }
             .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
-            .padding(.top, 18)
-            .padding(.bottom, 24)
+            .padding(.top, 10)
+            .padding(.bottom, 32)
             .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: horizontalSizeClass)
         }
         .refreshable { await viewModel.load(refresh: true) }
     }
 
-    private var domainColumns: [GridItem] {
-        AppLayout.adaptiveColumns(
-            for: horizontalSizeClass,
-            regularMinimum: 340,
-            regularMaximum: 540,
-            spacing: 14
-        )
-    }
+    /// The answer to "do I need to do anything?", before any list.
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(headlineText)
+                .font(.title2)
+                .foregroundStyle(AppTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
 
-    private var portfolioHeader: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            HStack(spacing: 13) {
-                RegistrarMark(provider: provider, size: 55)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                RegistrarMark(provider: provider, size: 40)
+                    .background(AppTheme.surfaceRaised, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
                     Text(account.name)
                         .font(.headline)
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(1)
-                    Text(provider.apiDescription)
+                    Text(accountSummary)
                         .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
                 }
-                Spacer()
-                AppStatusBadge(text: "Connected", tone: .success)
             }
+            .accessibilityElement(children: .combine)
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text("EXPIRY HEALTH")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(1)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    Text(expiryHealthLabel)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(expiryHealthColor)
-                }
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(AppTheme.skeletonStrong)
-                        Capsule()
-                            .fill(expiryHealthColor)
-                            .frame(width: geometry.size.width * healthFraction)
+    private var headlineText: String {
+        let domains = viewModel.domains
+        guard !domains.isEmpty else { return "No domains here yet." }
+        let expired = domains.filter { ($0.daysUntilExpiry ?? 0) < 0 }.count
+        let soon = expiringDomains.count - expired
+        func phrase(_ count: Int, _ one: String, _ many: String) -> String {
+            count == 1 ? "1 domain \(one)" : "\(count) domains \(many)"
+        }
+        if expired > 0 {
+            return phrase(expired, "has expired", "have expired") + (soon > 0 ? ". \(soon) more within 30 days." : ".")
+        }
+        if soon > 0 {
+            return phrase(soon, "expires", "expire") + " in the next 30 days."
+        }
+        return "Nothing expires in the next 30 days."
+    }
+
+    private var accountSummary: String {
+        let count = viewModel.domains.count
+        let renewing = viewModel.domains.filter { $0.autoRenew == true }.count
+        return "\(count.formatted()) \(count == 1 ? "domain" : "domains"), \(renewing.formatted()) on auto-renew"
+    }
+
+    private var runway: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            let columns = horizontalSizeClass == .regular && filteredDomains.count > 3 ? 2 : 1
+            let domains = filteredDomains
+            let height = (domains.count + columns - 1) / columns
+            HStack(alignment: .top, spacing: 48) {
+                ForEach(0..<columns, id: \.self) { column in
+                    LazyVStack(spacing: 0) {
+                        RunwayScale()
+                            .padding(.bottom, 6)
+                        ForEach(domains.dropFirst(column * height).prefix(height)) { domain in
+                            Button {
+                                request(.domain(domain.id))
+                            } label: {
+                                RunwayRow(domain: domain)
+                            }
+                            .buttonStyle(PressScaleButtonStyle())
+                            .accessibilityHint("Open \(domain.name) details")
+                        }
                     }
                 }
-                .frame(height: 5)
             }
         }
-        .padding(18)
-        .providerSurface(accent: provider.accentColor)
-    }
-
-    private var stats: some View {
-        LazyVGrid(
-            columns: statColumns,
-            spacing: 10
-        ) {
-            statCard("Domains", value: viewModel.domains.count.formatted(), icon: "globe")
-            statCard("Attention", value: expiringDomains.count.formatted(), icon: "calendar.badge.exclamationmark")
-            statCard("Auto renew", value: viewModel.domains.filter { $0.autoRenew == true }.count.formatted(), icon: "arrow.triangle.2.circlepath")
-        }
-    }
-
-    private var statColumns: [GridItem] {
-        if horizontalSizeClass == .regular {
-            return Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-        }
-        return [GridItem(.adaptive(minimum: 96), spacing: 10)]
-    }
-
-    private func statCard(_ title: String, value: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon).font(.caption.weight(.semibold)).foregroundStyle(provider.accentColor)
-            Text(value).font(.title3.weight(.semibold).monospacedDigit())
-            Text(title.uppercased()).font(.caption2.weight(.semibold)).tracking(0.6).foregroundStyle(AppTheme.textSecondary).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .appSurface()
     }
 
     private var actions: some View {
         HStack(spacing: 10) {
-            Button {
-                request(.providerDashboard)
-            } label: { actionLabel("Dashboard", icon: "safari.fill") }
-            Button {
-                request(.completeAPI)
-            } label: { actionLabel("Complete API", icon: "list.bullet.rectangle.fill") }
+            Button("Open \(provider.displayName)") { request(.providerDashboard) }
+            Button("Full API") { request(.completeAPI) }
         }
-        .buttonStyle(PressScaleButtonStyle())
-        .frame(maxWidth: horizontalSizeClass == .regular ? 470 : .infinity, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func actionLabel(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .font(.system(size: 12, weight: .bold))
-            .foregroundStyle(AppTheme.textPrimary)
-            .frame(maxWidth: .infinity).frame(height: 47)
-            .appSurface(raised: true)
+        .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: 470)
     }
 
     @ViewBuilder
@@ -442,81 +407,12 @@ struct RegistrarDashboardView: View {
         }
     }
 
-    private func domainRow(_ domain: RegistrarDomain) -> some View {
-        HStack(spacing: 13) {
-            VStack(spacing: 1) {
-                Text(expiryValue(domain))
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                Text(expiryUnit(domain)).font(.caption2.weight(.semibold)).tracking(0.5)
-            }
-            .foregroundStyle(expiryColor(domain))
-            .frame(width: 42, height: 42)
-            .background(expiryColor(domain).opacity(0.11))
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(domain.name).font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.textPrimary).lineLimit(2)
-                HStack(spacing: 7) {
-                    if domain.autoRenew == true { Label("Auto", systemImage: "arrow.triangle.2.circlepath") }
-                    if domain.locked == true { Label("Locked", systemImage: "lock.fill") }
-                    if let date = domain.expiresAt { Text("Expires \(date.formatted(date: .abbreviated, time: .omitted))") }
-                }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            }
-            .layoutPriority(1)
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(AppTheme.textTertiary)
-        }
-        .padding(14)
-        .appSurface()
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Open \(domain.name) details")
-    }
-
-    private var healthFraction: CGFloat {
-        guard !viewModel.domains.isEmpty else { return 0 }
-        return max(0, CGFloat(viewModel.domains.count - expiringDomains.count) / CGFloat(viewModel.domains.count))
-    }
-
-    private var expiryHealthLabel: String {
-        guard !viewModel.domains.isEmpty else { return "No data" }
-        let unknown = viewModel.domains.filter { $0.daysUntilExpiry == nil }.count
-        if !expiringDomains.isEmpty { return "\(expiringDomains.count) need attention" }
-        if unknown > 0 { return "\(unknown) unknown" }
-        return "Clear"
-    }
-
-    private var expiryHealthColor: Color {
-        guard !viewModel.domains.isEmpty else { return AppTheme.textTertiary }
-        if !expiringDomains.isEmpty { return AppTheme.warning }
-        if viewModel.domains.contains(where: { $0.daysUntilExpiry == nil }) { return AppTheme.textSecondary }
-        return AppTheme.success
-    }
-
-    private func expiryColor(_ domain: RegistrarDomain) -> Color {
-        guard let days = domain.daysUntilExpiry else { return provider.accentColor }
-        if days < 0 { return AppTheme.danger }
-        if days <= 30 { return AppTheme.warning }
-        return AppTheme.success
-    }
-
-    private func expiryValue(_ domain: RegistrarDomain) -> String {
-        guard let days = domain.daysUntilExpiry else { return "—" }
-        return abs(days).formatted()
-    }
-
-    private func expiryUnit(_ domain: RegistrarDomain) -> String {
-        guard let days = domain.daysUntilExpiry else { return "UNKNOWN" }
-        return days < 0 ? "EXPIRED" : "DAYS"
-    }
-
     private func errorView(_ message: String) -> some View {
         AppEmptyState(
             icon: "exclamationmark.triangle.fill",
-            title: "Could not load domains",
+            title: "Couldn’t load domains",
             message: message,
-            actionTitle: "Try again"
+            actionTitle: "Try again", insetsFromEdge: true
         ) {
             Task { await viewModel.load(refresh: true) }
         }

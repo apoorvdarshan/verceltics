@@ -8,7 +8,6 @@ private enum SiteProRoute: Hashable {
 struct SitesView: View {
     @Environment(SiteStore.self) private var store
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(PaywallManager.self) private var paywallManager
 
     var startWithSearch = false
@@ -18,7 +17,6 @@ struct SitesView: View {
     @State private var searchText = ""
     @State private var isSearching = false
     @State private var showingConnection = false
-    @State private var refreshSpin = 0.0
     @State private var proGate = ProAccessGate<SiteProRoute>()
     @State private var navigationRoute: SiteProRoute?
 
@@ -84,21 +82,18 @@ struct SitesView: View {
                 }
             }
             .navigationTitle("Sites")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, isPresented: $isSearching, prompt: searchPrompt)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    SiteAccountMenu()
+                if let account = activeAccount {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        AppRefreshButton(isRefreshing: isRefreshingActiveAccount, label: account.provider.displayName) {
+                            refreshActive()
+                        }
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: refreshActive) {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .rotationEffect(.degrees(refreshSpin))
-                    }
-                    .disabled(isRefreshingActiveAccount || activeAccount == nil)
-                    .accessibilityLabel(isRefreshingActiveAccount ? "Refreshing selected site service" : "Refresh selected site service")
+                    SiteAccountMenu()
                 }
             }
             .task(id: siteAccountIdentity) {
@@ -134,19 +129,10 @@ struct SitesView: View {
 
     private var dashboard: some View {
         ScrollView {
-            LazyVStack(spacing: 18) {
-                if let account = activeAccount {
-                    Button {
-                        request(.service(account.id))
-                    } label: {
-                        serviceOverview(account)
-                    }
-                    .buttonStyle(PressScaleButtonStyle())
-                }
-
+            VStack(alignment: .leading, spacing: 20) {
                 if let activeRefreshError, let account = activeAccount {
                     AppFeedbackBanner(
-                        title: "\(account.provider.displayName) could not refresh",
+                        title: "Couldn’t refresh \(account.provider.displayName)",
                         message: activeRefreshError,
                         actionTitle: "Try again"
                     ) {
@@ -158,64 +144,62 @@ struct SitesView: View {
                     AppFeedbackBanner(
                         title: "Saved site data needs attention",
                         message: persistenceError,
-                        icon: "lock.trianglebadge.exclamationmark.fill",
                         tint: AppTheme.danger
                     )
                 }
 
                 if !snapshotWarnings.isEmpty {
                     AppFeedbackBanner(
-                        title: "\(snapshotWarnings.count) data \(snapshotWarnings.count == 1 ? "note" : "notes")",
+                        title: snapshotWarnings.count == 1 ? "One note about this data" : "\(snapshotWarnings.count) notes about this data",
                         message: snapshotWarnings.prefix(3).joined(separator: "\n"),
-                        icon: "info.circle.fill",
                         tint: AppTheme.warning
                     )
                 }
 
-                AppSectionHeader(
-                    title: resourceSectionTitle,
-                    count: resources.count,
-                    accent: activeAccount?.provider.accentColor ?? AppTheme.signal
-                )
+                VStack(alignment: .leading, spacing: 0) {
+                    if let account = activeAccount {
+                        Button {
+                            request(.service(account.id))
+                        } label: {
+                            serviceStop(account)
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                    }
+
+                    RailColumns(items: resources, columns: horizontalSizeClass == .regular ? 2 : 1) { resource, position in
+                        Button {
+                            if let account = activeAccount {
+                                request(.resource(accountID: account.id, resourceID: resource.id))
+                            }
+                        } label: {
+                            resourceRow(resource, position: position)
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityIdentifier("sites.resource.\(resource.name)")
+                    }
+                }
 
                 if resources.isEmpty {
                     AppEmptyState(
-                        icon: searchText.isEmpty ? "network.slash" : "magnifyingglass",
-                        title: searchText.isEmpty ? "No \(resourceSectionTitle.lowercased()) returned yet" : "No matching \(resourceSectionTitle.lowercased())",
+                        icon: "magnifyingglass",
+                        title: searchText.isEmpty ? "No \(resourceSectionTitle.lowercased()) yet" : "No matches",
                         message: searchText.isEmpty
                             ? emptyResourceMessage
                             : "Nothing matches “\(searchText)”.",
-                        actionTitle: searchText.isEmpty ? "Refresh service" : "Clear search"
+                        actionTitle: searchText.isEmpty ? "Refresh" : "Clear search"
                     ) {
                         if searchText.isEmpty { refreshActive() }
                         else { searchText = "" }
                     }
-                    .frame(maxWidth: .infinity)
-                    .appSurface()
-                } else {
-                    LazyVGrid(columns: siteColumns, spacing: 14) {
-                        ForEach(resources) { resource in
-                            Button {
-                                if let account = activeAccount {
-                                    request(.resource(accountID: account.id, resourceID: resource.id))
-                                }
-                            } label: {
-                                resourceCard(resource)
-                            }
-                            .buttonStyle(PressScaleButtonStyle())
-                            .accessibilityIdentifier("sites.resource.\(resource.name)")
-                        }
-                    }
                 }
 
-                Button { showingConnection = true } label: {
-                    addServiceCard
-                }
-                .buttonStyle(PressScaleButtonStyle())
+                Button("Add a site service") { showingConnection = true }
+                    .buttonStyle(AppSecondaryButtonStyle())
+                    .padding(.top, 14)
             }
             .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
-            .padding(.top, 18)
-            .padding(.bottom, 28)
+            .padding(.top, 10)
+            .padding(.bottom, 32)
             .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: horizontalSizeClass)
         }
         .refreshable { await loadActive(force: true) }
@@ -293,158 +277,94 @@ struct SitesView: View {
         navigationRoute = route
     }
 
-    private func serviceOverview(_ account: SiteIntegrationAccount) -> some View {
-        let snapshot = activeSnapshot
-        let status = siteServiceStatus(snapshot: snapshot, refreshError: activeRefreshError)
-        let summaryMetrics = Array(
-            (snapshot?.metrics ?? [])
-                .filter { !isResourceCountMetric($0) }
-                .prefix(2)
-        )
+    private func serviceStop(_ account: SiteIntegrationAccount) -> some View {
+        let status = siteServiceStatus(snapshot: activeSnapshot, refreshError: activeRefreshError)
+        let count = activeSnapshot?.resources.count ?? 0
+        let summary = "\(account.provider.displayName), \(count.formatted()) \(resourceNoun(for: account.provider, count: count).lowercased())"
+        let metrics = Array((activeSnapshot?.metrics ?? []).filter { !isResourceCountMetric($0) }.prefix(3))
+        let colors = [AppTheme.lineSites, AppTheme.lineHosting, AppTheme.lineRegistrars]
 
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                SiteProviderIconTile(provider: account.provider, size: 48)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(account.provider.displayName)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(account.name)
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                AppStatusBadge(text: status.text, tone: status.tone)
-            }
-
-            Text(account.provider.connectionSubtitle)
-                .font(.footnote)
-                .foregroundStyle(AppTheme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(alignment: .bottom, spacing: 12) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 20) {
-                        resourceCountMetric(snapshot: snapshot, provider: account.provider)
-                        ForEach(summaryMetrics) { metric in
-                            compactMetric(value: format(metric), label: metric.label)
+        return RailRow(
+            position: RailPosition(isFirst: true, isLast: resources.isEmpty),
+            color: AppTheme.lineSites,
+            spacing: 30
+        ) {
+            RailStop(isRound: true) { SiteProviderMark(provider: account.provider, size: 22) }
+        } content: {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(account.name)
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if status.tone != .success {
+                            AppStatusBadge(text: status.text, tone: status.tone)
                         }
                     }
-
-                    HStack(spacing: 20) {
-                        resourceCountMetric(snapshot: snapshot, provider: account.provider)
-                        if let metric = summaryMetrics.first {
-                            compactMetric(value: format(metric), label: metric.label)
-                        }
-                    }
-
-                    resourceCountMetric(snapshot: snapshot, provider: account.provider)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .providerSurface(accent: account.provider.accentColor)
-        .contentShape(RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Open the selected \(account.provider.displayName) workspace")
-    }
-
-    private var addServiceCard: some View {
-        HStack(spacing: 13) {
-            AppIconTile(icon: "plus", tint: AppTheme.textSecondary, size: 42)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Add a site service")
-                    .font(.headline)
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text("Connect another source of site intelligence")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 6)
-            Image(systemName: "arrow.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 138, alignment: .leading)
-        .appSurface()
-        .contentShape(RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Open the connection picker")
-    }
-
-    private func resourceCard(_ resource: SiteIntegrationResource) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                SiteProviderIconTile(provider: resource.provider, size: 42)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(resource.name)
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(resource.status ?? resource.subtitle ?? "Connected")
+                    Text(summary)
                         .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
                 }
-                Spacer(minLength: 6)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-
-            HStack(spacing: 16) {
-                ForEach(Array(resource.metrics.prefix(2))) { metric in
-                    compactMetric(value: format(metric), label: metric.label)
-                }
-                Spacer()
-                if resource.metrics.isEmpty, let subtitle = resource.subtitle, resource.status != nil {
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(1)
+                if !metrics.isEmpty, activeSnapshot?.resources.count != 1 {
+                    MetricTrio(metrics: metrics.enumerated().map { index, metric in
+                        LineMetric(title: metric.label, value: format(metric), color: colors[index])
+                    })
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
-        .providerSurface(accent: resource.provider.accentColor)
-        .contentShape(RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Open the \(account.provider.displayName) workspace")
+    }
+
+    private func resourceRow(_ resource: SiteIntegrationResource, position: RailPosition) -> some View {
+        let tone = statusTone(resource.status ?? "")
+        return RailRow(position: position, color: AppTheme.lineSites) {
+            RailStop(alert: tone == .danger ? AppTheme.danger : nil) {
+                ProjectIcon(domain: resource.url?.host(), name: resource.name)
+            }
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(resource.name)
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        if let status = resource.status {
+                            AppStatusBadge(text: status, tone: tone)
+                        }
+                    }
+                    if let subtitle = resource.subtitle {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+                if !resource.metrics.isEmpty {
+                    HStack(spacing: 24) {
+                        ForEach(Array(resource.metrics.prefix(3))) { metric in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(format(metric))
+                                    .font(.headline)
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                Text(metric.label)
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.textSecondary)
+                            }
+                            .lineLimit(1)
+                        }
+                    }
+                }
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityHint("Open \(resource.name) in \(resource.provider.displayName)")
-    }
-
-    private func compactMetric(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.subheadline.weight(.semibold).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-                .lineLimit(1)
-            Text(label.uppercased())
-                .font(.caption2.weight(.semibold))
-                .tracking(0.4)
-                .foregroundStyle(AppTheme.textTertiary)
-                .lineLimit(1)
-        }
-    }
-
-    private func resourceCountMetric(
-        snapshot: SiteIntegrationSnapshot?,
-        provider: SiteIntegrationProvider
-    ) -> some View {
-        let count = snapshot?.resources.count ?? 0
-        return compactMetric(
-            value: count.formatted(),
-            label: resourceNoun(for: provider, count: count)
-        )
     }
 
     private func resourceNoun(for provider: SiteIntegrationProvider, count: Int) -> String {
@@ -457,18 +377,15 @@ struct SitesView: View {
         case .uptimeRobot, .betterStack:
             singular = "Monitor"
         }
-        return count == 1 ? singular : "\(singular)s"
+        if count == 1 { return singular }
+        return singular == "Property" ? "Properties" : "\(singular)s"
     }
 
     private func isResourceCountMetric(_ metric: SiteIntegrationMetric) -> Bool {
         let label = metric.label
-            .replacingOccurrences(of: " · Partial", with: "")
+            .replacingOccurrences(of: " (partial)", with: "")
             .lowercased()
         return ["properties", "sites", "monitors"].contains(label)
-    }
-
-    private var siteColumns: [GridItem] {
-        AppLayout.adaptiveColumns(for: horizontalSizeClass, regularMinimum: 310, regularMaximum: 500, spacing: 14)
     }
 
     private var snapshotWarnings: [String] {
@@ -491,9 +408,6 @@ struct SitesView: View {
     }
 
     private func refreshActive() {
-        if !reduceMotion {
-            withAnimation(.easeInOut(duration: 0.45)) { refreshSpin += 360 }
-        }
         Task { await loadActive(force: true) }
     }
 
@@ -531,23 +445,6 @@ struct SiteDashboardSelection: Equatable {
             account: account,
             snapshot: snapshots[activeAccountID]
         )
-    }
-}
-
-private struct SiteProviderIconTile: View {
-    let provider: SiteIntegrationProvider
-    var size: CGFloat
-
-    var body: some View {
-        SiteProviderMark(provider: provider, size: size * 0.52)
-            .frame(width: size, height: size)
-            .background(provider.accentColor.opacity(0.105))
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.iconRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.iconRadius, style: .continuous)
-                    .strokeBorder(provider.accentColor.opacity(0.12), lineWidth: 0.5)
-            }
-            .accessibilityHidden(true)
     }
 }
 

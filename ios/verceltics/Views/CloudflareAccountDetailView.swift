@@ -15,28 +15,27 @@ struct CloudflareAccountDetailView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
-                    CloudflareEdgeHeader(
-                        accountName: account.name,
-                        email: email,
-                        zones: zoneCount,
-                        pages: pagesCount,
-                        workers: workerCount
-                    )
+                VStack(alignment: .leading, spacing: 28) {
+                    CloudflareDetailHeader(subtitle: email, metrics: [
+                        LineMetric(title: "Zones", value: zoneCount.formatted(), color: AppTheme.lineHosting),
+                        LineMetric(title: "Pages", value: pagesCount.formatted(), color: AppTheme.lineRegistrars),
+                        LineMetric(title: "Workers", value: workerCount.formatted(), color: AppTheme.lineSites),
+                    ])
 
                     operationsLink
                     accountPanel
                     securityPanel
-                    resourcePanel
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 760 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle("Account")
-        .navigationBarTitleDisplayMode(.inline)
-        .tint(CloudflareStyle.orange)
+        .navigationTitle(account.name)
+        .navigationBarTitleDisplayMode(.large)
+        .tint(AppTheme.lineHosting)
     }
 
     private var operationsLink: some View {
@@ -46,22 +45,19 @@ struct CloudflareAccountDetailView: View {
             CloudflareResourceRow(
                 icon: "switch.2",
                 title: "Account operations",
-                subtitle: "Members, roles, permissions, policies and audit logs",
-                tint: CloudflareStyle.orange
+                subtitle: "Members, roles, policies and the audit log"
             )
         }
         .buttonStyle(.plain)
-        .cloudflarePanel(accentOpacity: 0.07)
+        .appSurface()
     }
 
     private var accountPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Identity", icon: "building.2.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Identity") {
             CloudflareDetailRow(icon: "number", title: "Account ID", value: account.id)
             CloudflareDetailRow(icon: "building.2", title: "Name", value: account.name)
             CloudflareDetailRow(icon: "person.text.rectangle", title: "Type", value: account.type?.capitalized ?? "Standard")
-            CloudflareDetailRow(icon: "envelope.fill", title: "Global API user", value: email)
+            CloudflareDetailRow(icon: "envelope.fill", title: "Signed in as", value: email)
             if let createdDate = account.createdDate {
                 CloudflareDetailRow(
                     icon: "calendar",
@@ -70,16 +66,13 @@ struct CloudflareAccountDetailView: View {
                 )
             }
         }
-        .cloudflarePanel()
     }
 
     private var securityPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Security policy", icon: "lock.shield.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Security policy") {
             CloudflareDetailRow(
                 icon: "person.badge.shield.checkmark.fill",
-                title: "Enforce two-factor authentication",
+                title: "Two-factor sign-in",
                 value: twoFactorText,
                 valueColor: account.settings?.enforceTwoFactor == true
                     ? CloudflareStyle.green
@@ -91,55 +84,12 @@ struct CloudflareAccountDetailView: View {
                 value: account.settings?.abuseContactEmail ?? "Not returned"
             )
         }
-        .cloudflarePanel()
     }
 
-    private var resourcePanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Resource inventory", icon: "square.grid.2x2.fill")
-            Divider().overlay(AppTheme.divider)
-            CloudflareResourceRow(
-                icon: "globe.americas.fill",
-                title: "Zones",
-                subtitle: "Domains, DNS, analytics and cache",
-                tint: CloudflareStyle.orange
-            ) {
-                countPill(zoneCount)
-            }
-            Divider().overlay(AppTheme.divider).padding(.leading, 64)
-            CloudflareResourceRow(
-                icon: "doc.badge.gearshape.fill",
-                title: "Pages projects",
-                subtitle: "Sites and deployment history",
-                tint: CloudflareStyle.amber
-            ) {
-                countPill(pagesCount)
-            }
-            Divider().overlay(AppTheme.divider).padding(.leading, 64)
-            CloudflareResourceRow(
-                icon: "shippingbox.fill",
-                title: "Workers",
-                subtitle: "Edge scripts and deployments",
-                tint: CloudflareStyle.green
-            ) {
-                countPill(workerCount)
-            }
-        }
-        .cloudflarePanel()
-    }
 
     private var twoFactorText: String {
         guard let value = account.settings?.enforceTwoFactor else { return "Not returned" }
         return value ? "Required" : "Not required"
     }
 
-    private func countPill(_ value: Int) -> some View {
-        Text(value.formatted())
-            .font(.system(size: 11, weight: .semibold).monospacedDigit())
-            .foregroundStyle(AppTheme.textSecondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(AppTheme.divider)
-            .clipShape(Capsule())
-    }
 }

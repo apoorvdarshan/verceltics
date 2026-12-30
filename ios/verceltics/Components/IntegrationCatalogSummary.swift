@@ -16,21 +16,21 @@ enum IntegrationCatalogSummary {
                 icon: "server.rack",
                 count: AccountProvider.allCases.count,
                 label: "Hosting",
-                detail: "Projects · deploys · logs"
+                detail: "Projects, deployments and logs"
             ),
             IntegrationCatalogLane(
                 id: "registrars",
                 icon: "globe.americas.fill",
                 count: RegistrarProvider.allCases.count,
                 label: "Registrars",
-                detail: "Domains · DNS · renewals"
+                detail: "Domains, DNS and renewals"
             ),
             IntegrationCatalogLane(
                 id: "sites",
                 icon: "chart.xyaxis.line",
                 count: SiteIntegrationProvider.allCases.count,
                 label: "Site services",
-                detail: "Search · speed · uptime"
+                detail: "Search, speed and uptime"
             ),
         ]
     }

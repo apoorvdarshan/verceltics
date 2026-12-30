@@ -15,19 +15,11 @@ enum ConnectionCategory: String, CaseIterable, Identifiable {
         }
     }
 
-    var systemImage: String {
-        switch self {
-        case .hosting: "server.rack"
-        case .registrars: "globe.americas.fill"
-        case .sites: "chart.xyaxis.line"
-        }
-    }
-
     var sectionTitle: String {
         switch self {
-        case .hosting: "CONNECT A HOSTING PLATFORM"
-        case .registrars: "CONNECT A REGISTRAR"
-        case .sites: "CONNECT A SITE SERVICE"
+        case .hosting: "Connect a hosting platform"
+        case .registrars: "Connect a registrar"
+        case .sites: "Connect a site service"
         }
     }
 }
@@ -35,7 +27,6 @@ enum ConnectionCategory: String, CaseIterable, Identifiable {
 struct LoginView: View {
     @Environment(AuthManager.self) private var authManager
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var connectionCategory: ConnectionCategory
@@ -115,7 +106,7 @@ struct LoginView: View {
             for: hSize,
             regularMinimum: 320,
             regularMaximum: 480,
-            spacing: 14
+            spacing: 40
         )
     }
 
@@ -123,47 +114,73 @@ struct LoginView: View {
 
     private var welcomeView: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                SampleWorkspaceButton().padding(.top, 12)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(connectionCategory.sectionTitle)
+                    .font(.largeTitle)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .contentTransition(.opacity)
+
+                SampleWorkspaceButton {
+                    Text("Explore sample data first")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.signal)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .padding(.top, 2)
+
                 categorySelector
-                    .padding(.horizontal, 20)
-                    .padding(.top, 18)
                     .frame(maxWidth: AppLayout.formMaxWidth)
-                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(connectionCategory.sectionTitle)
-                        .font(.caption2.weight(.semibold))
-                        .tracking(1.5)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.horizontal, 4)
-
+                LazyVGrid(columns: providerColumns, spacing: 0) {
                     switch connectionCategory {
                     case .hosting:
-                        LazyVGrid(columns: providerColumns, spacing: 14) {
-                            ForEach(AccountProvider.allCases) { provider in
-                                providerButton(provider)
+                        ForEach(AccountProvider.allCases) { provider in
+                            catalogRow(
+                                name: provider.displayName,
+                                detail: provider.connectionSubtitle,
+                                identifier: "connect.hosting.\(provider.rawValue)"
+                            ) {
+                                ProviderMark(provider: provider, size: 22)
+                            } action: {
+                                authManager.error = nil
+                                updateSelection { selectedProvider = provider }
                             }
                         }
                     case .registrars:
-                        LazyVGrid(columns: providerColumns, spacing: 14) {
-                            ForEach(RegistrarProvider.allCases) { provider in
-                                registrarButton(provider)
+                        ForEach(RegistrarProvider.allCases) { provider in
+                            catalogRow(
+                                name: provider.displayName,
+                                detail: provider.apiDescription,
+                                identifier: "connect.registrar.\(provider.rawValue)"
+                            ) {
+                                RegistrarMark(provider: provider, size: 40)
+                            } action: {
+                                updateSelection { selectedRegistrarProvider = provider }
                             }
                         }
                     case .sites:
-                        LazyVGrid(columns: providerColumns, spacing: 14) {
-                            ForEach(SiteIntegrationProvider.allCases) { provider in
-                                siteProviderButton(provider)
+                        ForEach(SiteIntegrationProvider.allCases) { provider in
+                            catalogRow(
+                                name: provider.displayName,
+                                detail: provider.connectionSubtitle,
+                                identifier: "connect.site.\(provider.rawValue)"
+                            ) {
+                                SiteProviderMark(provider: provider, size: 22)
+                            } action: {
+                                updateSelection { selectedSiteProvider = provider }
                             }
                         }
                     }
                 }
-                .padding(.horizontal, AppLayout.pagePadding(for: hSize))
-                .padding(.top, 24)
-
-                Spacer().frame(height: 40)
+                .padding(.top, 14)
             }
+            .padding(.horizontal, AppLayout.pagePadding(for: hSize))
+            .padding(.top, 24)
+            .padding(.bottom, 40)
         }
         .scrollIndicators(.hidden)
     }
@@ -171,8 +188,7 @@ struct LoginView: View {
     private var categorySelector: some View {
         Picker("Connection type", selection: $connectionCategory) {
             ForEach(ConnectionCategory.allCases) { category in
-                Label(category.title, systemImage: category.systemImage)
-                    .tag(category)
+                Text(category.title).tag(category)
             }
         }
         .pickerStyle(.segmented)
@@ -185,380 +201,196 @@ struct LoginView: View {
         .accessibilityLabel("Connection type")
     }
 
-    private func providerButton(_ provider: AccountProvider) -> some View {
-        let accent = provider.accentColor
-        return Button {
-            authManager.error = nil
-            updateSelection { selectedProvider = provider }
-        } label: {
-            HStack(spacing: 13) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(accent.opacity(0.14))
-                    ProviderMark(provider: provider, size: 18)
-                }
-                .frame(width: 34, height: 34)
-
+    private func catalogRow<Mark: View>(
+        name: String,
+        detail: String,
+        identifier: String,
+        @ViewBuilder mark: () -> Mark,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                mark()
+                    .frame(width: 44, height: 44)
+                    .background(AppTheme.surfaceRaised, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Connect \(provider.displayName)")
+                    Text(name)
                         .font(.headline)
-                    Text(provider.connectionSubtitle)
-                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text(detail)
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .layoutPriority(1)
-
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 12, weight: .semibold))
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 64)
-            .padding(.vertical, 8)
-            .foregroundStyle(AppTheme.textPrimary)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
-            .liquidGlassSurface(cornerRadius: AppTheme.panelRadius)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { AppInsetDivider(leading: 58) }
         }
         .buttonStyle(PressScaleButtonStyle())
         .hoverEffect(.highlight)
-        .accessibilityIdentifier("connect.hosting.\(provider.rawValue)")
+        .accessibilityLabel("Connect \(name)")
+        .accessibilityHint(detail)
+        .accessibilityIdentifier(identifier)
     }
 
-    private func siteProviderButton(_ provider: SiteIntegrationProvider) -> some View {
-        Button {
-            updateSelection { selectedSiteProvider = provider }
-        } label: {
-            HStack(spacing: 13) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(provider.accentColor.opacity(0.14))
-                    SiteProviderMark(provider: provider, size: 20)
-                }
-                .frame(width: 34, height: 34)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Connect \(provider.displayName)")
-                        .font(.headline)
-                    Text(provider.connectionSubtitle)
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                }
-                .layoutPriority(1)
-
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 64)
-            .padding(.vertical, 8)
-            .foregroundStyle(AppTheme.textPrimary)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
-            .liquidGlassSurface(cornerRadius: AppTheme.panelRadius)
-        }
-        .buttonStyle(PressScaleButtonStyle())
-        .hoverEffect(.highlight)
-        .accessibilityIdentifier("connect.site.\(provider.rawValue)")
+    private func leaveProvider() {
+        authManager.error = nil
+        updateSelection { selectedProvider = nil }
     }
 
-    private func registrarButton(_ provider: RegistrarProvider) -> some View {
-        Button {
-            updateSelection { selectedRegistrarProvider = provider }
-        } label: {
-            HStack(spacing: 13) {
-                RegistrarMark(provider: provider, size: 34)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Connect \(provider.displayName)")
-                        .font(.headline)
-                    Text(provider.apiDescription)
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                }
-                .layoutPriority(1)
-
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 64)
-            .padding(.vertical, 8)
-            .foregroundStyle(AppTheme.textPrimary)
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.panelRadius, style: .continuous))
-            .liquidGlassSurface(cornerRadius: AppTheme.panelRadius)
-        }
-        .buttonStyle(PressScaleButtonStyle())
-        .hoverEffect(.highlight)
-        .accessibilityIdentifier("connect.registrar.\(provider.rawValue)")
-    }
-
-    // MARK: - Token Field (scrollable)
+    // MARK: - Vercel
 
     private var tokenFieldView: some View {
-        ScrollViewReader { _ in
-        ScrollView {
-            VStack(spacing: 0) {
-                credentialHeader(provider: .vercel)
+        ConnectionForm(
+            title: "Connect Vercel",
+            subtitle: "Projects, deployments, domains and Web Analytics.",
+            error: authManager.error,
+            onBack: leaveProvider
+        ) {
+            ProviderMark(provider: .vercel, size: 28)
+        } content: {
+            ConnectionSteps(title: "How to get your token", steps: [
+                "Open vercel.com/account/tokens",
+                "Tap Create Token and give it any name",
+                "Set the scope to your account",
+                "Copy the token and paste it below",
+            ])
 
-                if let error = authManager.error {
-                    AppFeedbackBanner(title: "Vercel couldn’t connect", message: error, tint: AppTheme.danger)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 24)
+            AppExternalLinkButton(
+                title: "Open Vercel tokens page",
+                url: URL(string: "https://vercel.com/account/tokens")
+            )
+
+            AppInputField(
+                title: "Vercel token",
+                placeholder: "Paste token",
+                text: $tokenInput,
+                isSecure: true,
+                isFocused: isTokenFocused
+            )
+            .focused($isTokenFocused)
+            .accessibilityIdentifier("vercel.token")
+
+            AppWorkingButton(title: "Connect", isWorking: authManager.isLoading) {
+                Task {
+                    await authManager.login(token: tokenInput.trimmingCharacters(in: .whitespacesAndNewlines))
+                    if authManager.error == nil {
+                        dismiss()
+                    }
                 }
-
-                VStack(spacing: 14) {
-                    // Steps
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("How to get your token")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-
-                        StepRow(number: 1, text: "Go to vercel.com/account/tokens")
-                        StepRow(number: 2, text: "Tap \"Create Token\"")
-                        StepRow(number: 3, text: "Name it anything (e.g. Verceltics)")
-                        StepRow(number: 4, text: "Set scope to your account")
-                        StepRow(number: 5, text: "Copy and paste below")
-                    }
-                    .padding(18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .providerSurface(accent: AppTheme.textSecondary)
-
-                    // Open Vercel
-                    Button {
-                        if let url = URL(string: "https://vercel.com/account/tokens") {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.up.right")
-                                .font(.caption.weight(.semibold))
-                            Text("Open Vercel Tokens Page")
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 46)
-                        .background(AppTheme.surfaceRaised)
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                        )
-                    }
-                    .buttonStyle(PressScaleButtonStyle())
-
-                    // Token input
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("Vercel token")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                        SecureField("Paste token", text: $tokenInput)
-                            .textFieldStyle(.plain)
-                            .font(.body.monospaced())
-                            .padding(15)
-                            .background(AppTheme.surfaceRaised)
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                                    .strokeBorder(isTokenFocused ? AppTheme.signal.opacity(0.7) : AppTheme.stroke, lineWidth: isTokenFocused ? 1.0 : 0.5)
-                            )
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .focused($isTokenFocused)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .animation(.easeOut(duration: 0.18), value: isTokenFocused)
-                            .accessibilityIdentifier("vercel.token")
-                    }
-
-                    // Connect
-                    Button {
-                        Task {
-                            await authManager.login(token: tokenInput.trimmingCharacters(in: .whitespacesAndNewlines))
-                            if authManager.error == nil {
-                                dismiss()
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            if authManager.isLoading {
-                                ProgressView().tint(.white)
-                            } else {
-                                Text("Connect")
-                                    .font(.headline)
-                                Image(systemName: "arrow.right")
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 54)
-                        .background(tokenInput.isEmpty ? AppTheme.surfaceRaised : AppTheme.signal)
-                        .foregroundStyle(tokenInput.isEmpty ? AppTheme.textTertiary : .white)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                        )
-                    }
-                    .buttonStyle(PressScaleButtonStyle())
-                    .disabled(tokenInput.isEmpty || authManager.isLoading)
-                    .accessibilityIdentifier("vercel.connect")
-                    .id("connect-button")
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 36)
-
-                Spacer().frame(height: 40)
             }
+            .disabled(tokenInput.isEmpty || authManager.isLoading)
+            .accessibilityIdentifier("vercel.connect")
+
+            ConnectionPrivacyNote(text: "Your token stays in this device’s Keychain and goes only to Vercel’s API.")
         }
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    // MARK: - Cloudflare
+
+    private var cloudflareSteps: [String] {
+        switch cloudflareAuthenticationMode {
+        case .globalAPIKey:
+            [
+                "In Cloudflare, open My Profile, then API Tokens",
+                "Tap View beside Global API Key and confirm it’s you",
+                "Paste your login email and the key below",
+            ]
+        case .apiToken:
+            [
+                "In Cloudflare, open My Profile, then API Tokens",
+                "Create a custom token with the permissions you need, including Account Read",
+                "Paste the token below",
+            ]
         }
     }
 
     private var cloudflareCredentialsView: some View {
-        ScrollViewReader { _ in
-            ScrollView {
-                VStack(spacing: 0) {
-                    credentialHeader(provider: .cloudflare)
-
-                    if let error = authManager.error {
-                        AppFeedbackBanner(title: "Cloudflare couldn’t connect", message: error, tint: AppTheme.danger)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 20)
-                    }
-
-                    VStack(spacing: 14) {
-                        Picker("Authentication", selection: $cloudflareAuthenticationMode) {
-                            ForEach(CloudflareAuthenticationMode.allCases) { mode in
-                                Text(mode.displayName).tag(mode)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-
-                        VStack(alignment: .leading, spacing: 14) {
-                            Text(
-                                cloudflareAuthenticationMode == .globalAPIKey
-                                    ? "Connect with Global API Key"
-                                    : "Connect with scoped API token"
-                                )
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.textPrimary)
-
-                            StepRow(number: 1, text: "Open Cloudflare My Profile → API Tokens")
-                            if cloudflareAuthenticationMode == .globalAPIKey {
-                                StepRow(number: 2, text: "In API Keys, tap View beside Global API Key")
-                                StepRow(number: 3, text: "Complete identity verification")
-                                StepRow(number: 4, text: "Paste your login email and key below")
-                            } else {
-                                StepRow(number: 2, text: "Create a custom token with the product permissions you need")
-                                StepRow(number: 3, text: "Include Account Read so the app can discover your accounts")
-                                StepRow(number: 4, text: "Paste the token below")
-                            }
-
-                            HStack(alignment: .top, spacing: 9) {
-                                Image(systemName: "lock.shield.fill")
-                                    .foregroundStyle(Color(red: 0.96, green: 0.45, blue: 0.10))
-                                Text(
-                                    cloudflareAuthenticationMode == .globalAPIKey
-                                        ? "Stored only in this device’s Keychain. The Global API Key has the same Cloudflare access as your user, including write access."
-                                        : "Stored only in this device’s Keychain. The app can only use permissions and resources included in this token."
-                                )
-                                    .font(.footnote)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .padding(18)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .providerSurface(accent: CloudflareStyle.orange)
-
-                        Button {
-                            if let tokenURL = URL(string: "https://dash.cloudflare.com/profile/api-tokens") {
-                                UIApplication.shared.open(tokenURL)
-                            }
-                        } label: {
-                            Label("Open Cloudflare API Tokens", systemImage: "arrow.up.right")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 46)
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .background(AppTheme.surfaceRaised)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-
-                        if cloudflareAuthenticationMode == .globalAPIKey {
-                            cloudflareTextField(
-                                "Cloudflare login email",
-                                text: $cloudflareEmail,
-                                field: .email,
-                                secure: false
-                            )
-                            .keyboardType(.emailAddress)
-
-                            cloudflareTextField(
-                                "Paste Global API Key",
-                                text: $cloudflareGlobalAPIKey,
-                                field: .key,
-                                secure: true
-                            )
-                        } else {
-                            cloudflareTextField(
-                                "Paste scoped API token",
-                                text: $cloudflareAPIToken,
-                                field: .key,
-                                secure: true
-                            )
-                        }
-
-                        Button {
-                            Task {
-                                if cloudflareAuthenticationMode == .globalAPIKey {
-                                    await authManager.loginCloudflare(
-                                        email: cloudflareEmail.trimmingCharacters(in: .whitespacesAndNewlines),
-                                        globalAPIKey: cloudflareGlobalAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    )
-                                } else {
-                                    await authManager.loginCloudflare(
-                                        apiToken: cloudflareAPIToken.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    )
-                                }
-                                if authManager.error == nil { dismiss() }
-                            }
-                        } label: {
-                            HStack(spacing: 10) {
-                                if authManager.isLoading {
-                                    ProgressView().tint(.white)
-                                } else {
-                                    Text("Connect Cloudflare")
-                                        .font(.headline)
-                                    Image(systemName: "arrow.right")
-                                        .font(.subheadline.weight(.semibold))
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 54)
-                            .background(canConnectCloudflare ? AppTheme.signal : AppTheme.surfaceRaised)
-                            .foregroundStyle(canConnectCloudflare ? .white : AppTheme.textTertiary)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        }
-                        .buttonStyle(PressScaleButtonStyle())
-                        .disabled(!canConnectCloudflare || authManager.isLoading)
-                        .id("cloudflare-connect")
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 28)
-
-                    Spacer().frame(height: 40)
+        ConnectionForm(
+            title: "Connect Cloudflare",
+            subtitle: "Zones, DNS, Pages, Workers, storage and security.",
+            error: authManager.error,
+            onBack: leaveProvider
+        ) {
+            ProviderMark(provider: .cloudflare, size: 32)
+        } content: {
+            Picker("Authentication", selection: $cloudflareAuthenticationMode) {
+                ForEach(CloudflareAuthenticationMode.allCases) { mode in
+                    Text(mode.displayName).tag(mode)
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
+            .pickerStyle(.segmented)
+            .controlSize(.large)
+
+            ConnectionSteps(
+                title: cloudflareAuthenticationMode == .globalAPIKey ? "Use your Global API Key" : "Use a scoped API token",
+                steps: cloudflareSteps
+            )
+
+            AppExternalLinkButton(
+                title: "Open Cloudflare API tokens",
+                url: URL(string: "https://dash.cloudflare.com/profile/api-tokens")
+            )
+
+            switch cloudflareAuthenticationMode {
+            case .globalAPIKey:
+                AppInputField(
+                    title: "Cloudflare login email",
+                    placeholder: "you@example.com",
+                    text: $cloudflareEmail,
+                    isFocused: focusedCloudflareField == .email
+                )
+                .keyboardType(.emailAddress)
+                .focused($focusedCloudflareField, equals: .email)
+
+                AppInputField(
+                    title: "Global API Key",
+                    placeholder: "Paste key",
+                    text: $cloudflareGlobalAPIKey,
+                    isSecure: true,
+                    isFocused: focusedCloudflareField == .key
+                )
+                .focused($focusedCloudflareField, equals: .key)
+            case .apiToken:
+                AppInputField(
+                    title: "Scoped API token",
+                    placeholder: "Paste token",
+                    text: $cloudflareAPIToken,
+                    isSecure: true,
+                    isFocused: focusedCloudflareField == .key
+                )
+                .focused($focusedCloudflareField, equals: .key)
+            }
+
+            AppWorkingButton(title: "Connect Cloudflare", isWorking: authManager.isLoading) {
+                Task {
+                    if cloudflareAuthenticationMode == .globalAPIKey {
+                        await authManager.loginCloudflare(
+                            email: cloudflareEmail.trimmingCharacters(in: .whitespacesAndNewlines),
+                            globalAPIKey: cloudflareGlobalAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                        )
+                    } else {
+                        await authManager.loginCloudflare(
+                            apiToken: cloudflareAPIToken.trimmingCharacters(in: .whitespacesAndNewlines)
+                        )
+                    }
+                    if authManager.error == nil { dismiss() }
+                }
+            }
+            .disabled(!canConnectCloudflare || authManager.isLoading)
+
+            ConnectionPrivacyNote(
+                text: cloudflareAuthenticationMode == .globalAPIKey
+                    ? "Stored only in this device’s Keychain. The Global API Key has the same access as your Cloudflare user, including write access."
+                    : "Stored only in this device’s Keychain. The app can use only the permissions and resources in this token."
+            )
         }
     }
 
@@ -571,82 +403,6 @@ struct LoginView: View {
         }
     }
 
-    @ViewBuilder
-    private func cloudflareTextField(
-        _ placeholder: String,
-        text: Binding<String>,
-        field: CloudflareField,
-        secure: Bool
-    ) -> some View {
-        let content = Group {
-            if secure {
-                SecureField(placeholder, text: text)
-            } else {
-                TextField(placeholder, text: text)
-            }
-        }
-        VStack(alignment: .leading, spacing: 7) {
-            Text(placeholder)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-            content
-                .textFieldStyle(.plain)
-                .font(.body.monospaced())
-                .padding(15)
-                .background(AppTheme.surfaceRaised)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                        .strokeBorder(
-                            focusedCloudflareField == field
-                                ? CloudflareStyle.orange.opacity(0.7)
-                                : AppTheme.stroke,
-                            lineWidth: focusedCloudflareField == field ? 1 : 0.5
-                        )
-                )
-                .foregroundStyle(AppTheme.textPrimary)
-                .focused($focusedCloudflareField, equals: field)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-        }
-    }
-
-    private func credentialHeader(provider: AccountProvider) -> some View {
-        VStack(spacing: 22) {
-            HStack {
-                Button {
-                    authManager.error = nil
-                    updateSelection { selectedProvider = nil }
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .background(AppTheme.surfaceRaised)
-                        .clipShape(Circle())
-                }
-                .foregroundStyle(AppTheme.textPrimary)
-                .accessibilityLabel("Back")
-                .accessibilityIdentifier("connect.back")
-                Spacer()
-            }
-
-            ProviderMark(provider: provider, size: 34)
-                .frame(width: 72, height: 72)
-                .background(provider.accentColor.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-            VStack(spacing: 6) {
-                Text("Connect \(provider.displayName)")
-                    .font(.title2.weight(.semibold))
-                Text(provider == .cloudflare ? "Manage your Cloudflare edge" : "Analytics for your Vercel projects")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
-    }
-
     private func updateSelection(_ changes: () -> Void) {
         if reduceMotion {
             changes()
@@ -655,47 +411,6 @@ struct LoginView: View {
         }
     }
 
-}
-
-private struct LiquidGlassSurfaceModifier: ViewModifier {
-    let cornerRadius: CGFloat
-
-    func body(content: Content) -> some View {
-        content.nativeGlassSurface(cornerRadius: cornerRadius)
-    }
-}
-
-private extension View {
-    func liquidGlassSurface(cornerRadius: CGFloat) -> some View {
-        modifier(
-            LiquidGlassSurfaceModifier(
-                cornerRadius: cornerRadius
-            )
-        )
-    }
-}
-
-// MARK: - Step Row
-
-struct StepRow: View {
-    let number: Int
-    let text: String
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text("\(number)")
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-                .frame(width: 22, height: 22)
-                .background(AppTheme.surfaceRaised)
-                .clipShape(Circle())
-                .overlay(Circle().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
-
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-    }
 }
 
 struct PressScaleButtonStyle: ButtonStyle {

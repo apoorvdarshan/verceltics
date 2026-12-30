@@ -405,7 +405,7 @@ actor ProviderAPICatalogStore {
             let value = ProviderAPICatalog(
                 id: fallback.id,
                 title: fallback.title,
-                apiVersion: "\(fallback.apiVersion) · Bundled fallback",
+                apiVersion: "\(fallback.apiVersion) (saved copy)",
                 sourceURL: fallback.sourceURL,
                 sourceDescription: "Live schema discovery was unavailable. The bundled manual GraphQL request remains usable. \(error.localizedDescription)",
                 operations: fallback.operations

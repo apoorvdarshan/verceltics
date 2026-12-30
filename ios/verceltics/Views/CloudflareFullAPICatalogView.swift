@@ -92,7 +92,7 @@ struct CloudflareFullAPICatalogView: View {
                 CloudflareErrorView(message: error) { Task { await viewModel.load() } }
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 14) {
+                    LazyVStack(alignment: .leading, spacing: 28) {
                         catalogHeader
                         filterRail
                         if searchText.isEmpty {
@@ -101,96 +101,48 @@ struct CloudflareFullAPICatalogView: View {
                             searchDirectory
                         }
                     }
-                    .padding()
+                    .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                    .padding(.top, 2)
+                    .padding(.bottom, 32)
                     .frame(maxWidth: horizontalSizeClass == .regular ? 980 : .infinity)
                     .frame(maxWidth: .infinity)
                 }
             }
         }
-        .navigationTitle("Complete API")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Full API")
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search official operations")
         .task { await viewModel.load() }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
+    @ViewBuilder
     private var catalogHeader: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(
-                    icon: "point.3.filled.connected.trianglepath.dotted",
-                    tint: CloudflareStyle.orange,
-                    size: 48
-                )
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Official API directory")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text("Generated from Cloudflare’s OpenAPI schema")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                Spacer()
-                CloudflareStatusPill(text: "COMPLETE", color: CloudflareStyle.green)
-            }
-
-            if let catalog = viewModel.catalog {
-                HStack(spacing: 8) {
-                    catalogMetric("OPERATIONS", catalog.operationCount)
-                    catalogMetric("PRODUCT GROUPS", catalog.tagCount)
-                    catalogMetric("PATHS", Set(catalog.operations.map(\.path)).count)
-                }
-                Text("Schema \(String(catalog.sourceCommit.prefix(8))) · OpenAPI \(catalog.openAPIVersion)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
+        if let catalog = viewModel.catalog {
+            CloudflareDetailHeader(
+                subtitle: "From Cloudflare’s OpenAPI \(catalog.openAPIVersion) schema",
+                metrics: [
+                    LineMetric(title: "Operations", value: catalog.operationCount.formatted(), color: AppTheme.lineHosting),
+                    LineMetric(title: "Products", value: catalog.tagCount.formatted(), color: AppTheme.lineRegistrars),
+                    LineMetric(title: "Paths", value: Set(catalog.operations.map(\.path)).count.formatted(), color: AppTheme.lineSites),
+                ]
+            )
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
     }
 
-    private func catalogMetric(_ label: String, _ value: Int) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(value.formatted())
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(AppTheme.textPrimary)
-            Text(label)
-                .font(.caption2.weight(.semibold))
-                .tracking(0.5)
-                .foregroundStyle(AppTheme.textSecondary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-    }
 
     private var filterRail: some View {
-        HStack(spacing: 7) {
+        Picker("Operations", selection: $filter) {
             ForEach(CloudflareOperationFilter.allCases) { item in
-                Button {
-                    filter = item
-                } label: {
-                    Text(item.rawValue.uppercased())
-                        .font(.caption.weight(.semibold))
-                        .tracking(0.6)
-                        .foregroundStyle(filter == item ? .white : AppTheme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
-                        .background(filter == item ? AppTheme.signal : AppTheme.surfaceRaised)
-                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                }
-                .buttonStyle(.plain)
+                Text(item.rawValue).tag(item)
             }
         }
-        .padding(5)
-        .appSurface()
+        .pickerStyle(.segmented)
+        .controlSize(.large)
     }
 
     private var tagDirectory: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Product Directory", icon: "square.grid.3x3.fill", count: visibleTags.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Products", count: visibleTags.count) {
             if visibleTags.isEmpty {
                 AppEmptyState(
                     icon: "line.3.horizontal.decrease.circle",
@@ -213,32 +165,31 @@ struct CloudflareFullAPICatalogView: View {
                         }
                     } label: {
                         HStack(spacing: 12) {
-                            AppIconTile(icon: "shippingbox", tint: CloudflareStyle.orange, size: 38)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(tag.name)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
-                                Text("\(tag.operationCount) operations · \(tag.writeCount) writes")
+                                Text("\(tag.operationCount) operations, \(tag.writeCount) writes")
                                     .font(.caption)
                                     .foregroundStyle(AppTheme.textSecondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
-                        .padding(13)
-                        .frame(minHeight: 58)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
+                        .frame(minHeight: 60)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     if index < visibleTags.count - 1 {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 62)
+                        AppInsetDivider(leading: 18)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     @ViewBuilder
@@ -249,19 +200,16 @@ struct CloudflareFullAPICatalogView: View {
                 title: "No API operations found",
                 message: "Search by product, endpoint, permission, method or path."
             )
-            .cloudflarePanel()
+            .appSurface()
         } else {
-            VStack(spacing: 0) {
-                CloudflareSectionHeader(title: "Matching Operations", icon: "terminal.fill", count: searchResults.count)
-                Divider().overlay(AppTheme.divider)
+            CloudflareGroup(title: "Matches", count: searchResults.count) {
                 ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, operation in
                     endpointLink(operation)
                     if index < searchResults.count - 1 {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 62)
+                        AppInsetDivider(leading: 18)
                     }
                 }
             }
-            .cloudflarePanel()
         }
     }
 
@@ -324,11 +272,11 @@ private struct CloudflareAPITagView: View {
                                 }
                                 .buttonStyle(.plain)
                                 if index < visibleOperations.count - 1 {
-                                    Divider().overlay(AppTheme.strokeSoft).padding(.leading, 62)
+                                    AppInsetDivider(leading: 18)
                                 }
                             }
                         }
-                        .cloudflarePanel()
+                        .appSurface()
                     }
                 }
                 .padding()
@@ -347,7 +295,7 @@ private struct CloudflareAPITagView: View {
                 .font(.subheadline.weight(.semibold))
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 }
 
@@ -357,17 +305,16 @@ private struct CloudflareOpenAPIOperationRow: View {
     var body: some View {
         HStack(spacing: 11) {
             Text(operation.method.rawValue)
-                .font(.caption2.weight(.semibold).monospaced())
+                .font(.mono(weight: .semibold))
                 .foregroundStyle(methodColor)
-                .frame(width: 44, height: 32)
-                .background(methodColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+                .frame(width: 28, height: 32)
             VStack(alignment: .leading, spacing: 3) {
                 Text(operation.summary)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(operation.deprecated ? AppTheme.textTertiary : AppTheme.textPrimary)
                     .lineLimit(2)
                 Text(operation.path)
-                    .font(.caption2.monospaced())
+                    .font(.mono())
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(1)
             }
@@ -375,11 +322,11 @@ private struct CloudflareOpenAPIOperationRow: View {
             if operation.deprecated {
                 Text("OLD")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(CloudflareStyle.amber)
+                    .foregroundStyle(AppTheme.lineHosting)
             }
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textTertiary)
+                .foregroundStyle(AppTheme.textSecondary)
         }
         .padding(13)
         .frame(minHeight: 58)
@@ -389,8 +336,8 @@ private struct CloudflareOpenAPIOperationRow: View {
     private var methodColor: Color {
         switch operation.method {
         case .get: CloudflareStyle.green
-        case .post: CloudflareStyle.orange
-        case .put, .patch: CloudflareStyle.amber
+        case .post: AppTheme.lineHosting
+        case .put, .patch: AppTheme.lineHosting
         case .delete: CloudflareStyle.red
         }
     }
@@ -469,7 +416,7 @@ private struct CloudflareGeneratedOperationView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     operationHeader
                     if !credentialIsSupported { credentialWarning }
                     if !operation.permissions.isEmpty { permissionPanel }
@@ -478,78 +425,69 @@ private struct CloudflareGeneratedOperationView: View {
                     NavigationLink {
                         CloudflareAPIExplorerView(api: api, accountID: accountID, preset: requestPreset)
                     } label: {
-                        Label("Review and execute request", systemImage: "arrow.right.circle.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.black.opacity(0.84))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(CloudflareStyle.orange)
-                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        Text("Review and execute request")
                     }
-                    .buttonStyle(PressScaleButtonStyle())
+                    .buttonStyle(AppPrimaryButtonStyle())
                     .disabled(!credentialIsSupported)
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 860 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle(operation.summary)
         .navigationBarTitleDisplayMode(.inline)
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var operationHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(operation.method.rawValue)
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.black.opacity(0.82))
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 7)
-                    .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 8))
-                Text(operation.primaryTag.uppercased())
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.6)
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.mono(weight: .semibold))
+                    .foregroundStyle(AppTheme.lineHosting)
+                Text(operation.primaryTag)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
                 Spacer()
                 if operation.deprecated {
-                    CloudflareStatusPill(text: "DEPRECATED", color: CloudflareStyle.amber)
+                    CloudflareStatusPill(text: "Deprecated", color: AppTheme.lineHosting)
                 }
             }
             Text(operation.summary)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.title3)
                 .foregroundStyle(AppTheme.textPrimary)
             Text(operation.path)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .foregroundStyle(CloudflareStyle.orange.opacity(0.72))
+                .font(.mono(weight: .semibold))
+                .foregroundStyle(AppTheme.textSecondary)
                 .textSelection(.enabled)
             if !operation.description.isEmpty {
                 Text(operation.description)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(17)
-        .cloudflarePanel(accentOpacity: 0.08)
+        .appSurface()
     }
 
     private var permissionPanel: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("REQUIRED TOKEN PERMISSIONS")
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(0.8)
-                .foregroundStyle(AppTheme.textTertiary)
+            Text("Required token permissions")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
             ForEach(operation.permissions, id: \.self) { permission in
                 Label(permission, systemImage: "key.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(CloudflareStyle.amber.opacity(0.82))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(15)
-        .cloudflarePanel()
+        .appSurface()
     }
 
     private var credentialIsSupported: Bool {
@@ -571,38 +509,35 @@ private struct CloudflareGeneratedOperationView: View {
     @ViewBuilder
     private var parameterPanel: some View {
         if !operation.parameters.isEmpty {
-            VStack(spacing: 0) {
-                CloudflareSectionHeader(title: "Request Parameters", icon: "slider.horizontal.3", count: operation.parameters.count)
-                Divider().overlay(AppTheme.divider)
+            CloudflareGroup(title: "Parameters", count: operation.parameters.count) {
                 ForEach(Array(operation.parameters.enumerated()), id: \.element.id) { index, parameter in
                     parameterEditor(parameter)
                     if index < operation.parameters.count - 1 {
-                        Divider().overlay(AppTheme.strokeSoft).padding(.leading, 16)
+                        Divider().overlay(AppTheme.divider).padding(.leading, 16)
                     }
                 }
             }
-            .cloudflarePanel()
         }
     }
 
     private func parameterEditor(_ parameter: CloudflareOpenAPIParameter) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                Text(parameter.location.rawValue.uppercased())
-                    .font(.system(size: 7, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(CloudflareStyle.orange)
+                Text(parameter.location.rawValue)
+                    .font(.mono(size: 12, weight: .semibold))
+                    .foregroundStyle(AppTheme.lineHosting)
                 Text(parameter.name)
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .font(.mono(weight: .semibold))
                     .foregroundStyle(AppTheme.textSecondary)
                 if parameter.required {
-                    Text("REQUIRED")
-                        .font(.system(size: 7, weight: .semibold))
+                    Text("Required")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(CloudflareStyle.red.opacity(0.8))
                 }
                 Spacer()
                 Text(parameter.format ?? parameter.type ?? "value")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
             if let values = parameter.enumValues, !values.isEmpty {
                 Menu {
@@ -617,8 +552,8 @@ private struct CloudflareGeneratedOperationView: View {
             }
             if !parameter.description.isEmpty {
                 Text(parameter.description)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -627,56 +562,51 @@ private struct CloudflareGeneratedOperationView: View {
 
     private func parameterField(_ parameter: CloudflareOpenAPIParameter) -> some View {
         TextField(parameter.required ? "Required value" : "Optional", text: valueBinding(parameter.id))
-            .font(.system(size: 11, weight: .medium, design: .monospaced))
+            .font(.mono())
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .padding(11)
             .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(AppTheme.stroke, lineWidth: 0.5))
     }
 
     private var requestBodyPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Request Body", icon: "doc.text.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Request body") {
             VStack(alignment: .leading, spacing: 11) {
                 Picker("Content type", selection: $contentType) {
                     ForEach(operation.contentTypes, id: \.self) { Text($0).tag($0) }
                 }
                 .pickerStyle(.menu)
-                .font(.system(size: 10, weight: .bold))
+                .font(.footnote.weight(.semibold))
 
                 if operation.isMultipart {
                     Text("The API Explorer includes a multipart composer for these \(operation.multipartFields.count) schema fields, including files.")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(CloudflareStyle.amber.opacity(0.72))
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                     ForEach(operation.multipartFields) { field in
                         HStack {
                             Image(systemName: field.isFile ? "doc.badge.plus" : "text.cursor")
-                                .foregroundStyle(CloudflareStyle.orange)
+                                .foregroundStyle(AppTheme.lineHosting)
                             Text(field.name)
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .font(.mono(weight: .semibold))
                                 .foregroundStyle(AppTheme.textSecondary)
                             Spacer()
-                            Text(field.required ? "REQUIRED" : (field.format ?? field.type ?? "FIELD").uppercased())
-                                .font(.system(size: 7, weight: .semibold))
-                                .foregroundStyle(AppTheme.textTertiary)
+                            Text(field.required ? "Required" : (field.format ?? field.type ?? "Field"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                     }
                 } else {
                     TextEditor(text: $bodyText)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.mono())
                         .foregroundStyle(AppTheme.textPrimary)
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 180)
                         .padding(8)
                         .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AppTheme.stroke, lineWidth: 0.5))
                 }
             }
             .padding(14)
         }
-        .cloudflarePanel()
     }
 
     private func valueBinding(_ id: String) -> Binding<String> {

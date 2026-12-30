@@ -239,7 +239,7 @@ final class CloudflarePagesOperationsViewModel {
             )
             let deploymentID = result.deployment.shortID ?? String(result.deployment.id.prefix(8))
             let reused = result.reusedAssetCount > 0
-                ? " · \(result.reusedAssetCount) already on Cloudflare"
+                ? ", \(result.reusedAssetCount) already on Cloudflare"
                 : ""
             actionMessage = "Deployment \(deploymentID) created with \(result.assetCount) files\(reused)."
             actionFailed = false
@@ -374,8 +374,8 @@ struct CloudflarePagesOperationsView: View {
                 content(fullProject)
             }
         }
-        .navigationTitle("Pages operations")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Settings and domains")
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .sheet(item: $selectedDomain) { domain in
@@ -436,12 +436,12 @@ struct CloudflarePagesOperationsView: View {
                 dismiss()
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func content(_ fullProject: CloudflarePagesOperationsProject) -> some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: 28) {
                 projectHeader(fullProject)
                 CloudflareWriteNotice()
 
@@ -457,8 +457,9 @@ struct CloudflarePagesOperationsView: View {
                 deploymentPanel(fullProject)
                 maintenancePanel(fullProject)
             }
-            .padding()
-            .padding(.bottom, 28)
+            .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+            .padding(.top, 2)
+            .padding(.bottom, 32)
             .frame(maxWidth: horizontalSizeClass == .regular ? 880 : .infinity)
             .frame(maxWidth: .infinity)
         }
@@ -466,55 +467,16 @@ struct CloudflarePagesOperationsView: View {
     }
 
     private func projectHeader(_ fullProject: CloudflarePagesOperationsProject) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(
-                    icon: "point.3.filled.connected.trianglepath.dotted",
-                    tint: CloudflareStyle.orange,
-                    size: 48
-                )
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(fullProject.name)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(fullProject.subdomain ?? "Cloudflare Pages")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-
-                Spacer(minLength: 8)
-
-                CloudflareStatusPill(
-                    text: fullProject.latestDeployment?.displayStatus.uppercased() ?? "READY",
-                    color: deploymentTint(fullProject.latestDeployment)
-                )
-            }
-
-            HStack(spacing: 8) {
-                if let framework = fullProject.framework, !framework.isEmpty {
-                    projectBadge(
-                        [framework, fullProject.frameworkVersion].compactMap { $0 }.joined(separator: " "),
-                        icon: "shippingbox.fill"
-                    )
-                }
-                projectBadge(fullProject.productionBranch ?? "No production branch", icon: "arrow.triangle.branch")
-                if fullProject.usesFunctions == true {
-                    projectBadge("Functions", icon: "function")
-                }
-            }
-        }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.09)
+        CloudflareDetailHeader(
+            subtitle: [fullProject.framework, fullProject.productionBranch.map { "Production from \($0)" }]
+                .compactMap { $0?.nilIfEmpty?.capitalizedFirst }.joined(separator: ", ").nilIfEmpty ?? "Cloudflare Pages",
+            status: fullProject.latestDeployment?.displayStatus ?? "Ready",
+            statusColor: deploymentTint(fullProject.latestDeployment)
+        )
     }
 
     private func identityPanel(_ fullProject: CloudflarePagesOperationsProject) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Project identity", icon: "fingerprint")
-            panelDivider
+        CloudflareGroup(title: "Project") {
             CloudflareDetailRow(icon: "number", title: "Project ID", value: fullProject.id)
             CloudflareDetailRow(icon: "globe", title: "Pages subdomain", value: fullProject.subdomain ?? "Not assigned")
             CloudflareDetailRow(icon: "calendar", title: "Created", value: dateText(fullProject.createdDate))
@@ -534,13 +496,10 @@ struct CloudflarePagesOperationsView: View {
                 value: fullProject.previewScriptName ?? "Not provisioned"
             )
         }
-        .cloudflarePanel()
     }
 
     private func buildPanel(_ fullProject: CloudflarePagesOperationsProject) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Build pipeline", icon: "hammer.fill")
-            panelDivider
+        CloudflareGroup(title: "Build") {
 
             if let config = fullProject.buildConfig {
                 CloudflareDetailRow(icon: "terminal.fill", title: "Build command", value: valueOrNotSet(config.buildCommand))
@@ -551,23 +510,20 @@ struct CloudflarePagesOperationsView: View {
                 CloudflareDetailRow(
                     icon: "key.fill",
                     title: "Analytics token",
-                    value: config.webAnalyticsTokenConfigured ? "Configured · value hidden" : "Not configured",
+                    value: config.webAnalyticsTokenConfigured ? "Configured, value hidden" : "Not configured",
                     valueColor: config.webAnalyticsTokenConfigured ? CloudflareStyle.green : AppTheme.textSecondary
                 )
             } else {
                 CloudflareEmptySection(icon: "hammer", title: "No build configuration", message: "This project may use direct uploads.")
             }
         }
-        .cloudflarePanel()
     }
 
     private func sourcePanel(_ fullProject: CloudflarePagesOperationsProject) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Source control", icon: "arrow.triangle.branch")
-            panelDivider
+        CloudflareGroup(title: "Source control") {
 
             if let source = fullProject.source, let config = source.config {
-                CloudflareDetailRow(icon: "server.rack", title: "Provider", value: source.type?.uppercased() ?? "Unknown")
+                CloudflareDetailRow(icon: "server.rack", title: "Provider", value: source.type?.sentenceCased ?? "Unknown")
                 CloudflareDetailRow(
                     icon: "chevron.left.forwardslash.chevron.right",
                     title: "Repository",
@@ -586,7 +542,6 @@ struct CloudflarePagesOperationsView: View {
                 CloudflareEmptySection(icon: "link.badge.plus", title: "Direct upload project", message: "No Git repository is connected to this project.")
             }
         }
-        .cloudflarePanel()
     }
 
     private func environmentPanel(_ fullProject: CloudflarePagesOperationsProject) -> some View {
@@ -596,7 +551,7 @@ struct CloudflarePagesOperationsView: View {
 
         return VStack(spacing: 0) {
             VStack(spacing: 12) {
-                CloudflareSectionHeader(title: "Runtime switchboard", icon: "switch.2")
+                CloudflareSectionHeader(title: "Runtime", icon: "switch.2")
 
                 Picker("Environment", selection: $selectedEnvironment) {
                     Label("Production", systemImage: "checkmark.seal.fill").tag(CloudflarePagesEnvironment.production)
@@ -616,7 +571,7 @@ struct CloudflarePagesOperationsView: View {
                 CloudflareEmptySection(icon: "switch.2", title: "No environment configuration", message: "Cloudflare returned no \(selectedEnvironment.rawValue) runtime settings.")
             }
         }
-        .cloudflarePanel(accentOpacity: selectedEnvironment == .production ? 0.045 : 0.075)
+        .appSurface()
         .animation(.easeInOut(duration: 0.18), value: selectedEnvironment)
     }
 
@@ -639,8 +594,8 @@ struct CloudflarePagesOperationsView: View {
         CloudflareSectionHeader(title: "Environment variables", icon: "textformat.abc", count: config.environmentVariables.count)
         if config.environmentVariables.isEmpty {
             Text("No variables configured")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 14)
@@ -649,21 +604,19 @@ struct CloudflarePagesOperationsView: View {
                 if let variable = config.environmentVariables[key] {
                     HStack(spacing: 11) {
                         Image(systemName: variable.isSecret ? "lock.fill" : "textformat")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(variable.isSecret ? CloudflareStyle.amber : CloudflareStyle.orange)
-                            .frame(width: 30, height: 30)
-                            .background((variable.isSecret ? CloudflareStyle.amber : CloudflareStyle.orange).opacity(0.1))
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(variable.isSecret ? AppTheme.lineHosting : AppTheme.lineHosting)
+                            .frame(width: 28, height: 30)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(key)
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                .font(.mono(weight: .semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
-                            Text(variable.isSecret ? "Secret · value hidden" : "Plain text · value hidden")
-                                .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(AppTheme.textTertiary)
+                            Text(variable.isSecret ? "Secret, value hidden" : "Plain text, value hidden")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                         Spacer()
-                        CloudflareStatusPill(text: variable.valueConfigured ? "SET" : "EMPTY", color: variable.valueConfigured ? CloudflareStyle.green : AppTheme.textTertiary)
+                        CloudflareStatusPill(text: variable.valueConfigured ? "Set" : "Empty", color: variable.valueConfigured ? CloudflareStyle.green : AppTheme.textTertiary)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -678,28 +631,27 @@ struct CloudflarePagesOperationsView: View {
         CloudflareSectionHeader(title: "Function bindings", icon: "link", count: config.bindingCount)
         if config.bindingGroups.isEmpty {
             Text("No resource bindings configured")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 14)
         } else {
             ForEach(config.bindingGroups, id: \.name) { group in
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(group.name.uppercased())
-                        .font(.system(size: 9, weight: .semibold))
-                        .tracking(0.7)
-                        .foregroundStyle(CloudflareStyle.orange.opacity(0.8))
+                    Text(group.name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                     ForEach(group.values.keys.sorted(), id: \.self) { key in
                         if let reference = group.values[key] {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(key)
-                                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    .font(.mono(weight: .semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
                                 Spacer(minLength: 8)
                                 Text(reference.summary.nilIfEmpty ?? "Configured")
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                    .font(.footnote)
+                                    .foregroundStyle(AppTheme.textSecondary)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.trailing)
                             }
@@ -713,16 +665,7 @@ struct CloudflarePagesOperationsView: View {
     }
 
     private var domainsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Custom domains",
-                icon: "globe.americas.fill",
-                count: viewModel.domains.count,
-                actionTitle: "Add domain"
-            ) {
-                isAddingDomain = true
-            }
-            panelDivider
+        CloudflareGroup(title: "Custom domains", count: viewModel.domains.count, actionTitle: "Add domain", action: { isAddingDomain = true }) {
 
             if let error = viewModel.domainsError, viewModel.domains.isEmpty {
                 CloudflareEmptySection(icon: "exclamationmark.triangle.fill", title: "Domains unavailable", message: error)
@@ -735,7 +678,6 @@ struct CloudflarePagesOperationsView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func domainRow(_ domain: CloudflarePagesCustomDomain) -> some View {
@@ -745,30 +687,28 @@ struct CloudflarePagesOperationsView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: domain.isActive ? "checkmark.seal.fill" : "clock.badge.exclamationmark.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(domainTint(domain))
-                        .frame(width: 36, height: 36)
-                        .background(domainTint(domain).opacity(0.11))
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(width: 28, height: 36)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(domain.name)
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.textPrimary)
                             .lineLimit(1)
                         Text(domain.validationData?.errorMessage ?? "Certificate: \(domain.certificateAuthority?.replacingOccurrences(of: "_", with: " ").capitalized ?? "pending")")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 6)
-                    CloudflareStatusPill(text: (domain.status ?? "unknown").uppercased(), color: domainTint(domain))
+                    CloudflareStatusPill(text: (domain.status ?? "unknown").sentenceCased, color: domainTint(domain))
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
             if viewModel.workingResourceID == domain.id {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
             } else {
                 Menu {
                     Button {
@@ -787,10 +727,7 @@ struct CloudflarePagesOperationsView: View {
                         Label("Remove domain", systemImage: "trash")
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 44, height: 44)
+                    CloudflareMoreLabel()
                 }
             }
         }
@@ -804,36 +741,32 @@ struct CloudflarePagesOperationsView: View {
             projectName: fullProject.name
         )
 
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Deploy a build", icon: "shippingbox.and.arrow.backward.fill")
-            panelDivider
+        return CloudflareGroup(title: "Deploy a build") {
 
             if let latest = fullProject.latestDeployment {
                 CloudflareDetailRow(icon: "clock.arrow.circlepath", title: "Latest deployment", value: deploymentLabel(latest))
                 CloudflareDetailRow(icon: "globe", title: "Latest URL", value: valueOrNotSet(latest.url))
-                CloudflareDetailRow(icon: "arrow.triangle.branch", title: "Latest source", value: [latest.branch, latest.commitHash.map { String($0.prefix(10)) }].compactMap { $0 }.joined(separator: " · ").nilIfEmpty ?? "Direct upload")
+                CloudflareDetailRow(icon: "arrow.triangle.branch", title: "Latest source", value: [latest.branch, latest.commitHash.map { String($0.prefix(10)) }].compactMap { $0 }.joined(separator: ", ").nilIfEmpty ?? "Direct upload")
                 CloudflareDetailRow(icon: "calendar", title: "Latest created", value: dateText(latest.createdDate))
                 panelDivider
             }
 
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "arrow.up.doc.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(CloudflareStyle.orange)
-                    .frame(width: 40, height: 40)
-                    .background(CloudflareStyle.orange.opacity(0.11))
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.lineHosting)
+                    .frame(width: 28, height: 40)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Direct upload")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Text("Choose a prebuilt folder and Verceltics will hash, deduplicate and upload every asset directly to Cloudflare Pages. Binary files stay intact and are sent only to Cloudflare.")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(preparation.endpointPath)
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .font(.mono())
                         .foregroundStyle(AppTheme.textSecondary)
                         .lineLimit(2)
                         .textSelection(.enabled)
@@ -846,15 +779,15 @@ struct CloudflarePagesOperationsView: View {
                     HStack(spacing: 8) {
                         ProgressView()
                             .controlSize(.small)
-                            .tint(CloudflareStyle.orange)
+                            .tint(AppTheme.lineHosting)
                         Text(uploadProgress.message)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(AppTheme.textSecondary)
                         Spacer(minLength: 0)
                     }
                     if let fraction = uploadProgress.fractionCompleted {
                         ProgressView(value: fraction)
-                            .tint(CloudflareStyle.orange)
+                            .tint(AppTheme.lineHosting)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -890,13 +823,10 @@ struct CloudflarePagesOperationsView: View {
             CloudflareDetailRow(icon: "doc.text.fill", title: "Required multipart parts", value: preparation.requiredParts.joined(separator: ", "))
             CloudflareDetailRow(icon: "plus.square.on.square", title: "Optional metadata", value: preparation.optionalParts.joined(separator: ", "))
         }
-        .cloudflarePanel(accentOpacity: 0.055)
     }
 
     private func maintenancePanel(_ fullProject: CloudflarePagesOperationsProject) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Project controls", icon: "slider.horizontal.3")
-            panelDivider
+        CloudflareGroup(title: "Project controls") {
 
             VStack(spacing: 10) {
                 operationRow(
@@ -924,7 +854,7 @@ struct CloudflarePagesOperationsView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Label("Danger zone", systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(CloudflareStyle.red)
 
                 destructiveButton("Delete Pages project", icon: "trash.fill") {
@@ -934,7 +864,6 @@ struct CloudflarePagesOperationsView: View {
             .padding(16)
             .background(CloudflareStyle.red.opacity(0.035))
         }
-        .cloudflarePanel()
     }
 
     private func operationRow(
@@ -947,27 +876,25 @@ struct CloudflarePagesOperationsView: View {
         Button(action: action) {
             HStack(spacing: 11) {
                 Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(CloudflareStyle.orange)
-                    .frame(width: 36, height: 36)
-                    .background(CloudflareStyle.orange.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.lineHosting)
+                    .frame(width: 28, height: 36)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Text(message)
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
             .padding(11)
-            .background(AppTheme.strokeSoft)
+            .background(AppTheme.divider)
             .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle())
@@ -986,16 +913,6 @@ struct CloudflarePagesOperationsView: View {
             && config.pullRequestCommentsEnabled != nil
     }
 
-    private func projectBadge(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(AppTheme.textSecondary)
-            .lineLimit(1)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .background(AppTheme.divider)
-            .clipShape(Capsule())
-    }
 
     private func smallActionButton(
         _ title: String,
@@ -1005,13 +922,12 @@ struct CloudflarePagesOperationsView: View {
     ) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(CloudflareStyle.orange)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 8)
-                .background(CloudflareStyle.orange.opacity(0.09))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppTheme.textPrimary)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 38)
+                .background(AppTheme.surfaceRaised)
                 .clipShape(Capsule())
-                .overlay(Capsule().strokeBorder(CloudflareStyle.orange.opacity(0.14), lineWidth: 0.5))
         }
         .buttonStyle(PressScaleButtonStyle())
         .disabled(disabled)
@@ -1020,13 +936,12 @@ struct CloudflarePagesOperationsView: View {
     private func destructiveButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(role: .destructive, action: action) {
             Label(title, systemImage: icon)
-                .font(.system(size: 11, weight: .bold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(CloudflareStyle.red)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
-                .background(CloudflareStyle.red.opacity(0.08))
+                .background(AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(CloudflareStyle.red.opacity(0.15), lineWidth: 0.5))
         }
         .buttonStyle(PressScaleButtonStyle())
         .disabled(viewModel.isWorking)
@@ -1052,20 +967,20 @@ struct CloudflarePagesOperationsView: View {
 
     private func deploymentLabel(_ deployment: CloudflarePagesDeployment?) -> String {
         guard let deployment else { return "Not available" }
-        return "\(deployment.shortID ?? String(deployment.id.prefix(12))) · \(deployment.displayStatus.capitalized)"
+        return "\(deployment.shortID ?? String(deployment.id.prefix(12))), \(deployment.displayStatus.capitalized)"
     }
 
     private func ruleText(includes: [String], excludes: [String]) -> String {
         let includeText = includes.isEmpty ? nil : "Include: \(includes.joined(separator: ", "))"
         let excludeText = excludes.isEmpty ? nil : "Exclude: \(excludes.joined(separator: ", "))"
-        return [includeText, excludeText].compactMap { $0 }.joined(separator: " · ").nilIfEmpty ?? "No filters"
+        return [includeText, excludeText].compactMap { $0 }.joined(separator: ", ").nilIfEmpty ?? "No filters"
     }
 
     private func deploymentTint(_ deployment: CloudflarePagesDeployment?) -> Color {
         switch deployment?.displayStatus.lowercased() {
         case "success", "active": CloudflareStyle.green
         case "failure", "failed", "error": CloudflareStyle.red
-        default: CloudflareStyle.amber
+        default: AppTheme.lineHosting
         }
     }
 
@@ -1073,7 +988,7 @@ struct CloudflarePagesOperationsView: View {
         switch domain.status?.lowercased() {
         case "active": CloudflareStyle.green
         case "error", "blocked", "deactivated": CloudflareStyle.red
-        default: CloudflareStyle.amber
+        default: AppTheme.lineHosting
         }
     }
 
@@ -1125,30 +1040,23 @@ private struct CloudflarePagesDirectUploadSheet: View {
             ZStack {
                 AppTheme.canvas.ignoresSafeArea()
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 28) {
                         HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: "arrow.up.doc.fill")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(.black.opacity(0.82))
-                                .frame(width: 43, height: 43)
-                                .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 12))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Deploy a prebuilt folder")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(.body.weight(.semibold))
                                     .foregroundStyle(AppTheme.textPrimary)
                                 Text("Assets are hashed on this device, deduplicated by Cloudflare and then attached to a new Pages deployment.")
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundStyle(AppTheme.textTertiary)
+                                    .font(.footnote)
+                                    .foregroundStyle(AppTheme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 0)
                         }
                         .padding(16)
-                        .cloudflarePanel(accentOpacity: 0.08)
+                        .appSurface()
 
-                        VStack(spacing: 0) {
-                            CloudflareSectionHeader(title: "Deployment", icon: "shippingbox.fill")
-                            Divider().overlay(AppTheme.divider)
+                        CloudflareGroup(title: "Deployment") {
 
                             Picker("Environment", selection: $draft.environment) {
                                 Text("Production").tag(CloudflarePagesEnvironment.production)
@@ -1157,19 +1065,19 @@ private struct CloudflarePagesDirectUploadSheet: View {
                             .pickerStyle(.segmented)
                             .padding(14)
 
-                            Divider().overlay(AppTheme.strokeSoft).padding(.leading, 14)
+                            Divider().overlay(AppTheme.divider).padding(.leading, 14)
 
                             if draft.environment == .production {
                                 HStack(spacing: 11) {
                                     Image(systemName: "arrow.triangle.branch")
-                                        .foregroundStyle(CloudflareStyle.orange)
+                                        .foregroundStyle(AppTheme.lineHosting)
                                         .frame(width: 24)
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text("Production branch")
-                                            .font(.system(size: 10, weight: .bold))
-                                            .foregroundStyle(AppTheme.textTertiary)
+                                            .font(.footnote.weight(.semibold))
+                                            .foregroundStyle(AppTheme.textSecondary)
                                         Text(draft.productionBranch?.nilIfEmpty ?? "Cloudflare default")
-                                            .font(.system(size: 12, weight: .semibold))
+                                            .font(.subheadline.weight(.semibold))
                                             .foregroundStyle(AppTheme.textPrimary)
                                     }
                                     Spacer()
@@ -1183,14 +1091,13 @@ private struct CloudflarePagesDirectUploadSheet: View {
                                 )
                             }
 
-                            Divider().overlay(AppTheme.strokeSoft).padding(.leading, 14)
+                            Divider().overlay(AppTheme.divider).padding(.leading, 14)
                             uploadField(
                                 "Commit message (optional)",
                                 text: $draft.commitMessage,
                                 icon: "text.bubble.fill"
                             )
                         }
-                        .cloudflarePanel()
 
                         if let errorMessage {
                             CloudflareActionResultBanner(message: errorMessage, isError: true)
@@ -1201,8 +1108,8 @@ private struct CloudflarePagesDirectUploadSheet: View {
                             Label("Each file may be up to 25 MiB; the account plan controls the file-count limit.", systemImage: "checkmark.shield.fill")
                             Label("Raw Pages Functions source must be bundled first.", systemImage: "function")
                         }
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 4)
 
@@ -1215,14 +1122,9 @@ private struct CloudflarePagesDirectUploadSheet: View {
                             errorMessage = nil
                             isChoosingFolder = true
                         } label: {
-                            Label("Choose folder and deploy", systemImage: "folder.badge.plus")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.black.opacity(0.84))
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 52)
-                                .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 14))
+                            Text("Choose folder and deploy")
                         }
-                        .buttonStyle(PressScaleButtonStyle())
+                        .buttonStyle(AppPrimaryButtonStyle())
                     }
                     .padding()
                 }
@@ -1243,18 +1145,18 @@ private struct CloudflarePagesDirectUploadSheet: View {
                     errorMessage = error.localizedDescription
                 }
             }
-            .tint(CloudflareStyle.orange)
+            .tint(AppTheme.lineHosting)
         }
     }
 
     private func uploadField(_ title: String, text: Binding<String>, icon: String) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(CloudflareStyle.orange)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.lineHosting)
                 .frame(width: 24)
             TextField(title, text: text)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -1362,16 +1264,16 @@ private struct CloudflarePagesProjectEditorSheet: View {
             ZStack {
                 AppTheme.canvas.ignoresSafeArea()
                 ScrollView {
-                    VStack(spacing: 16) {
-                        editorSection("Build pipeline", icon: "hammer.fill") {
+                    VStack(alignment: .leading, spacing: 28) {
+                        editorSection("Build", icon: "hammer.fill") {
                             editorField("Production branch", text: $draft.productionBranch, icon: "arrow.triangle.branch")
                             editorField("Build command", text: $draft.buildCommand, icon: "terminal.fill")
                             editorField("Output directory", text: $draft.destinationDirectory, icon: "folder.fill")
                             editorField("Root directory", text: $draft.rootDirectory, icon: "folder.badge.gearshape")
                             Toggle("Build caching", isOn: $draft.buildCaching)
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
-                                .tint(CloudflareStyle.orange)
+                                .tint(AppTheme.lineHosting)
                                 .padding(14)
                         }
 
@@ -1384,7 +1286,7 @@ private struct CloudflarePagesProjectEditorSheet: View {
                                     Text("Disabled").tag("none")
                                     Text("Custom rules").tag("custom")
                                 }
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .padding(14)
                                 Toggle("Pull request comments", isOn: $draft.pullRequestCommentsEnabled)
@@ -1400,8 +1302,8 @@ private struct CloudflarePagesProjectEditorSheet: View {
                         }
 
                         Text("Separate multiple branches or paths with commas. Secret variables and Analytics credentials are never sent by this editor, so existing sensitive values remain untouched.")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 4)
 
@@ -1441,22 +1343,19 @@ private struct CloudflarePagesProjectEditorSheet: View {
         icon: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: title) {
             content()
         }
-        .cloudflarePanel()
     }
 
     private func editorField(_ title: String, text: Binding<String>, icon: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(AppTheme.textTertiary)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppTheme.textSecondary)
                 .frame(width: 18)
             TextField(title, text: text, axis: .vertical)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -1468,9 +1367,9 @@ private struct CloudflarePagesProjectEditorSheet: View {
 
 private extension View {
     func editorToggleStyle() -> some View {
-        font(.system(size: 12, weight: .bold))
+        font(.footnote.weight(.semibold))
             .foregroundStyle(AppTheme.textPrimary)
-            .tint(CloudflareStyle.orange)
+            .tint(AppTheme.lineHosting)
             .padding(14)
     }
 }
@@ -1490,15 +1389,15 @@ private struct CloudflarePagesAddDomainSheet: View {
                 AppTheme.canvas.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 16) {
                     Label("Connect a hostname", systemImage: "globe.badge.chevron.backward")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.title3)
                         .foregroundStyle(AppTheme.textPrimary)
                     Text("Cloudflare will check DNS ownership, validate the hostname and provision its certificate.")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     TextField("www.example.com", text: $domain)
-                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                        .font(.mono(weight: .semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
@@ -1519,14 +1418,14 @@ private struct CloudflarePagesAddDomainSheet: View {
                         }
                     } label: {
                         HStack {
-                            if isAdding { ProgressView().tint(.black) }
+                            if isAdding { ProgressView().tint(AppTheme.onSignal) }
                             Text(isAdding ? "Adding domain…" : "Add domain")
                         }
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.black)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.onSignal)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .background(CloudflareStyle.orange)
+                        .background(AppTheme.lineHosting)
                         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                     }
                     .buttonStyle(PressScaleButtonStyle())
@@ -1693,42 +1592,35 @@ private struct CloudflarePagesDomainDetailSheet: View {
     private func domainHero(_ current: CloudflarePagesCustomDomain) -> some View {
         HStack(spacing: 13) {
             Image(systemName: current.isActive ? "checkmark.seal.fill" : "globe.badge.chevron.backward")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(current.isActive ? CloudflareStyle.green : CloudflareStyle.amber)
-                .frame(width: 46, height: 46)
-                .background((current.isActive ? CloudflareStyle.green : CloudflareStyle.amber).opacity(0.11))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .font(.title3)
+                .foregroundStyle(current.isActive ? CloudflareStyle.green : AppTheme.lineHosting)
+                .frame(width: 28, height: 46)
             VStack(alignment: .leading, spacing: 4) {
                 Text(current.name)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.textPrimary)
                 Text((current.status ?? "unknown").capitalized)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
             }
             Spacer()
         }
         .padding(16)
-        .cloudflarePanel(accentOpacity: 0.06)
+        .appSurface()
     }
 
     private func domainMetadata(_ current: CloudflarePagesCustomDomain) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Domain", icon: "info.circle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Domain") {
             CloudflareDetailRow(icon: "number", title: "Domain ID", value: current.domainID ?? current.id)
             CloudflareDetailRow(icon: "number", title: "Zone tag", value: current.zoneTag ?? "Not linked")
             CloudflareDetailRow(icon: "checkmark.shield.fill", title: "Certificate authority", value: current.certificateAuthority?.replacingOccurrences(of: "_", with: " ").capitalized ?? "Pending")
             CloudflareDetailRow(icon: "calendar", title: "Created", value: current.createdDate?.formatted(date: .abbreviated, time: .shortened) ?? "Not available")
         }
-        .cloudflarePanel()
     }
 
     private func validationPanel(_ current: CloudflarePagesCustomDomain) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Validation", icon: "checkmark.shield.fill")
-            Divider().overlay(AppTheme.divider)
-            CloudflareDetailRow(icon: "network", title: "Method", value: current.validationData?.method?.uppercased() ?? "Not assigned")
+        CloudflareGroup(title: "Validation") {
+            CloudflareDetailRow(icon: "network", title: "Method", value: current.validationData?.method?.sentenceCased ?? "Not assigned")
             CloudflareDetailRow(icon: "checkmark.circle", title: "Validation status", value: current.validationData?.status?.capitalized ?? "Pending")
             CloudflareDetailRow(icon: "checkmark.seal", title: "Verification status", value: current.verificationData?.status?.capitalized ?? "Pending")
             if let txtName = current.validationData?.txtName {
@@ -1741,7 +1633,6 @@ private struct CloudflarePagesDomainDetailSheet: View {
                 CloudflareDetailRow(icon: "exclamationmark.triangle.fill", title: "Cloudflare message", value: message, valueColor: CloudflareStyle.red)
             }
         }
-        .cloudflarePanel()
     }
 }
 

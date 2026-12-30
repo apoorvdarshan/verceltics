@@ -17,19 +17,18 @@ struct AboutView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    Spacer().frame(height: 8)
-
-                    VStack(spacing: 24) {
+                    VStack(spacing: 32) {
                         aboutSections
                         footer
                     }
+                    .padding(.top, 12)
                 }
                 .frame(maxWidth: hSize == .regular ? 960 : .infinity)
                 .frame(maxWidth: .infinity)
             }
             .background(AppTheme.canvas)
             .navigationTitle("About")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .task {
                 await appUpdateChecker.checkForUpdates()
             }
@@ -40,13 +39,13 @@ struct AboutView: View {
     private var aboutSections: some View {
         if hSize == .regular {
             HStack(alignment: .top, spacing: 0) {
-                VStack(spacing: 24) {
+                VStack(spacing: 32) {
                     appSection
                     appearanceSection
                     linksSection
                     waysToHelpSection
                 }
-                VStack(spacing: 24) {
+                VStack(spacing: 32) {
                     helpSection
                     accountSection
                     legalSection
@@ -54,7 +53,7 @@ struct AboutView: View {
                 }
             }
         } else {
-            VStack(spacing: 24) {
+            VStack(spacing: 32) {
                 appSection
                 appearanceSection
                 linksSection
@@ -70,36 +69,23 @@ struct AboutView: View {
     private var appSection: some View {
         SectionCard(title: "App") {
             updateCheckRow
-            SampleWorkspaceButton().padding()
+            AppInsetDivider()
+            SampleWorkspaceButton {
+                AboutRowContent(icon: "play.circle", title: "Explore sample data", subtitle: "Try every screen without an account")
+            }
         }
     }
 
     private var appearanceSection: some View {
         SectionCard(title: "Appearance") {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    AppIconTile(
-                        icon: appearanceStore.selection.systemImage,
-                        tint: AppTheme.signal,
-                        size: 36
-                    )
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Color mode")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text(appearanceStore.selection.explanation)
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-
                 appearancePicker
+                Text(appearanceStore.selection.explanation)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(14)
+            .padding(18)
         }
     }
 
@@ -140,21 +126,21 @@ struct AboutView: View {
         SectionCard(title: "Links") {
             AboutRow(icon: "globe", title: "Website", subtitle: "verceltics.com", url: "https://verceltics.com")
             AppInsetDivider()
-            AboutRow(icon: "chevron.left.forwardslash.chevron.right", title: "Source Code", subtitle: "github.com/apoorvdarshan/verceltics", url: "https://github.com/apoorvdarshan/verceltics")
+            AboutRow(icon: "chevron.left.forwardslash.chevron.right", title: "Source code", subtitle: "github.com/apoorvdarshan/verceltics", url: "https://github.com/apoorvdarshan/verceltics")
             AppInsetDivider()
-            AboutRow(icon: "building.2.fill", title: "Follow on LinkedIn", subtitle: "linkedin.com/company/verceltics", url: "https://www.linkedin.com/company/verceltics")
+            AboutRow(icon: "building.2", title: "Follow on LinkedIn", subtitle: "linkedin.com/company/verceltics", url: "https://www.linkedin.com/company/verceltics")
             AppInsetDivider()
             AboutRow(icon: "at", title: "Follow on X", subtitle: "@apoorvdarshan", url: "https://x.com/apoorvdarshan")
             AppInsetDivider()
             AboutRow(icon: "camera", title: "Follow on Instagram", subtitle: "@apoorvxi", url: "https://www.instagram.com/apoorvxi/")
             AppInsetDivider()
-            AboutRow(icon: "bubble.left.and.bubble.right.fill", title: "Join Discord", subtitle: "Get help and share ideas", url: "https://discord.gg/qv5nsTmkxA")
+            AboutRow(icon: "bubble.left.and.bubble.right", title: "Join Discord", subtitle: "Get help and share ideas", url: "https://discord.gg/qv5nsTmkxA")
         }
     }
 
     private var helpSection: some View {
         SectionCard(title: "Help") {
-            AboutRow(icon: "envelope.fill", title: "Contact", subtitle: "ad13dtu@gmail.com", url: "mailto:ad13dtu@gmail.com")
+            AboutRow(icon: "envelope", title: "Contact", subtitle: "ad13dtu@gmail.com", url: "mailto:ad13dtu@gmail.com")
             AppInsetDivider()
             AboutRow(
                 icon: "ant",
@@ -202,7 +188,7 @@ struct AboutView: View {
     private var waysToHelpSection: some View {
         SectionCard(title: "Ways to help") {
             AboutRow(
-                icon: "star.bubble.fill",
+                icon: "star.bubble",
                 title: "Rate Verceltics",
                 subtitle: "Tap a star, no App Store needed",
                 action: { requestReview() }
@@ -211,14 +197,14 @@ struct AboutView: View {
             ShareAppRow()
             AppInsetDivider()
             AboutRow(
-                icon: "star.fill",
+                icon: "star",
                 title: "Star on GitHub",
                 subtitle: "Open the GitHub repository",
                 url: "https://github.com/apoorvdarshan/verceltics"
             )
             AppInsetDivider()
             AboutRow(
-                icon: "arrow.up.circle.fill",
+                icon: "arrow.up.circle",
                 title: "Upvote on Product Hunt",
                 subtitle: "producthunt.com/products/verceltics-2",
                 url: "https://www.producthunt.com/products/verceltics-2"
@@ -228,34 +214,35 @@ struct AboutView: View {
 
     private var accountSection: some View {
         SectionCard(title: "Account") {
-            AboutRow(icon: "creditcard.fill", title: "Manage subscription", subtitle: "Change plan or cancel", url: "https://apps.apple.com/account/subscriptions")
+            AboutRow(icon: "creditcard", title: "Manage subscription", subtitle: "Change plan or cancel", url: "https://apps.apple.com/account/subscriptions")
         }
     }
 
     private var legalSection: some View {
         SectionCard(title: "Legal") {
-            AboutRow(icon: "hand.raised.fill", title: "Privacy policy", subtitle: "verceltics.com/privacy", url: "https://verceltics.com/privacy")
+            AboutRow(icon: "hand.raised", title: "Privacy policy", subtitle: "verceltics.com/privacy", url: "https://verceltics.com/privacy")
             AppInsetDivider()
-            AboutRow(icon: "doc.text.fill", title: "Terms of service", subtitle: "verceltics.com/terms", url: "https://verceltics.com/terms")
+            AboutRow(icon: "doc.text", title: "Terms of service", subtitle: "verceltics.com/terms", url: "https://verceltics.com/terms")
             AppInsetDivider()
-            AboutRow(icon: "checkmark.seal.fill", title: "License", subtitle: "MIT License", url: "https://github.com/apoorvdarshan/verceltics/blob/main/LICENSE")
+            AboutRow(icon: "checkmark.seal", title: "License", subtitle: "MIT License", url: "https://github.com/apoorvdarshan/verceltics/blob/main/LICENSE")
         }
     }
 
     private var footer: some View {
-        VStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            LogoLinesMark(width: 60)
+                .padding(.bottom, 8)
             Text("Made by Apoorv Darshan")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.textPrimary)
 
             Text("Verceltics is an independent app and is not affiliated with, endorsed by, or sponsored by any supported hosting platform, domain registrar, analytics provider, or webmaster service. All provider names and marks belong to their respective owners.")
                 .font(.caption)
-                .foregroundStyle(AppTheme.textTertiary)
-                .multilineTextAlignment(.center)
+                .foregroundStyle(AppTheme.textSecondary)
                 .lineSpacing(2)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 40)
     }
@@ -287,19 +274,19 @@ struct AboutView: View {
     }
 
     private var updateIconColor: Color {
-        if appUpdateChecker.isUpdateAvailable { return Color(red: 0.84, green: 1.0, blue: 0.36) }
-        if appUpdateChecker.errorMessage != nil { return Color(red: 1.0, green: 0.72, blue: 0.35) }
+        if appUpdateChecker.isUpdateAvailable { return AppTheme.success }
+        if appUpdateChecker.errorMessage != nil { return AppTheme.warning }
         return AppTheme.textSecondary
     }
 
     private var updateTitle: String {
-        if appUpdateChecker.isUpdateAvailable { return "Update Available" }
-        return "Check for Updates"
+        if appUpdateChecker.isUpdateAvailable { return "Update available" }
+        return "Check for updates"
     }
 
     private var updateSubtitle: String {
         if appUpdateChecker.isChecking {
-            return "Checking App Store..."
+            return "Checking the App Store"
         }
         if let errorMessage = appUpdateChecker.errorMessage {
             return errorMessage
@@ -368,15 +355,13 @@ struct AboutRowContent: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.title3)
                 .foregroundStyle(iconColor)
-                .frame(width: 34, height: 34)
-                .background(AppTheme.surfaceRaised)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(AppTheme.textPrimary)
                 Text(subtitle)
                     .font(.footnote)
@@ -389,13 +374,13 @@ struct AboutRowContent: View {
 
             if showsChevron {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .frame(minHeight: 58)
+        .frame(minHeight: 62)
         .contentShape(Rectangle())
     }
 }

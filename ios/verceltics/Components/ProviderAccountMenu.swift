@@ -25,7 +25,7 @@ struct ProviderAccountMenu: View {
 
             Section {
                 Button { showingAddAccount = true } label: {
-                    Label("Add Account", systemImage: "plus.circle.fill")
+                    Label("Add account", systemImage: "plus.circle.fill")
                 }
             }
 
@@ -34,14 +34,14 @@ struct ProviderAccountMenu: View {
                     Button(role: .destructive) {
                         removalIntent = .current(active)
                     } label: {
-                        Label("Remove Current Account", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label("Remove this account", systemImage: "rectangle.portrait.and.arrow.right")
                     }
 
                     if authManager.accounts.count > 1 {
                         Button(role: .destructive) {
                             removalIntent = .all
                         } label: {
-                            Label("Remove All Accounts", systemImage: "trash.fill")
+                            Label("Remove all accounts", systemImage: "trash.fill")
                         }
                     }
                 }
@@ -89,7 +89,7 @@ struct ProviderAccountMenu: View {
 
     private var removalButtonTitle: String {
         switch removalIntent {
-        case .all: "Remove All Accounts"
+        case .all: "Remove all accounts"
         case .current, nil: "Remove Account"
         }
     }

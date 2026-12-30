@@ -43,11 +43,11 @@ nonisolated struct CloudflarePagesDirectUploadProgress: Equatable, Sendable {
         case .authorizing:
             "Authorizing the Pages upload…"
         case .hashing:
-            total > 0 ? "Preparing files · \(completed) of \(total)" : "Reading the build folder…"
+            total > 0 ? "Preparing files, \(completed) of \(total)" : "Reading the build folder…"
         case .checking:
             "Checking which assets Cloudflare already has…"
         case .uploading:
-            "Uploading assets · \(completed) of \(total)"
+            "Uploading assets, \(completed) of \(total)"
         case .deploying:
             "Creating the Pages deployment…"
         }

@@ -200,7 +200,7 @@ struct CloudflareKVNamespaceView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     header
                     CloudflareWriteNotice()
 
@@ -211,13 +211,15 @@ struct CloudflareKVNamespaceView: View {
                     keySection
                     dangerZone
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle(viewModel.namespace.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search KV keys")
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
@@ -282,51 +284,27 @@ struct CloudflareKVNamespaceView: View {
         } message: {
             Text("\(viewModel.namespace.title) and every key in it will be permanently deleted.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "key.fill", tint: CloudflareStyle.orange, size: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.namespace.title)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text("Workers KV namespace")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-                Spacer(minLength: 8)
-                CloudflareStatusPill(text: "\(viewModel.keys.count) KEYS", color: CloudflareStyle.green)
+        VStack(alignment: .leading, spacing: 22) {
+            CloudflareDetailHeader(
+                subtitle: "Workers KV, \(viewModel.keys.count.formatted()) \(viewModel.keys.count == 1 ? "key" : "keys")"
+            ) {
+                Button("Rename") { isRenaming = true }
             }
-
-            CloudflareDetailRow(icon: "number", title: "Namespace ID", value: viewModel.namespace.id)
-
-            HStack {
-                CloudflareActionButton(title: "Rename", icon: "pencil", action: { isRenaming = true })
-                Spacer()
+            AppRowGroup {
+                AppDetailRow(title: "Namespace ID", value: viewModel.namespace.id)
             }
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
     }
 
     private var keySection: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Keys",
-                icon: "key.horizontal.fill",
-                count: filteredKeys.count,
-                actionTitle: "Write",
-                action: { editorItem = CloudflareKVEditorItem(key: nil) }
-            )
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Keys", count: filteredKeys.count, actionTitle: "Write", action: { editorItem = CloudflareKVEditorItem(key: nil) }) {
 
             if viewModel.isLoading {
-                ProgressView().tint(CloudflareStyle.orange).padding(30)
+                ProgressView().tint(AppTheme.lineHosting).padding(30)
             } else if filteredKeys.isEmpty {
                 CloudflareEmptySection(
                     icon: searchText.isEmpty ? "key.horizontal" : "magnifyingglass",
@@ -349,21 +327,18 @@ struct CloudflareKVNamespaceView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var dangerZone: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Danger Zone", icon: "exclamationmark.triangle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Danger zone") {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Delete namespace")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Text("This permanently removes the namespace and every value.")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer(minLength: 8)
                 CloudflareActionButton(
@@ -376,7 +351,6 @@ struct CloudflareKVNamespaceView: View {
             }
             .padding(16)
         }
-        .cloudflarePanel(accentOpacity: 0.06)
     }
 
     private func keySubtitle(_ key: CloudflareKVKey) -> String {
@@ -387,7 +361,7 @@ struct CloudflareKVNamespaceView: View {
             parts.append("No expiration")
         }
         if key.metadata != nil { parts.append("Metadata") }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -446,7 +420,7 @@ private struct CloudflareKVValueEditor: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     CloudflareStorageFormPanel(title: "Value", icon: "key.horizontal.fill") {
                         CloudflareStorageTextFieldRow(label: "Key", placeholder: "settings/theme", text: $keyName)
                             .disabled(key != nil)
@@ -463,28 +437,23 @@ private struct CloudflareKVValueEditor: View {
                             .keyboardType(.numberPad)
                         CloudflareStorageFormDivider()
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(encoding == .text ? "TEXT VALUE" : "BASE64 VALUE")
-                                .font(.system(size: 9, weight: .semibold))
-                                .tracking(0.8)
-                                .foregroundStyle(AppTheme.textTertiary)
+                            Text(encoding == .text ? "Text value" : "Base64 value")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                             TextEditor(text: $value)
-                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .font(.mono())
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .scrollContentBackground(.hidden)
                                 .frame(minHeight: 170)
                                 .padding(10)
                                 .background(AppTheme.surfaceRaised)
                                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                        .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                                )
                         }
                         .padding(16)
                     }
 
                     if isLoading {
-                        ProgressView("Reading value…").tint(CloudflareStyle.orange)
+                        ProgressView("Reading value…").tint(AppTheme.lineHosting)
                     }
                     if let errorMessage {
                         CloudflareActionResultBanner(message: errorMessage, isError: true)
@@ -503,7 +472,7 @@ private struct CloudflareKVValueEditor: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { validateAndConfirm() }
                     .fontWeight(.bold)
-                    .foregroundStyle(CloudflareStyle.orange)
+                    .foregroundStyle(AppTheme.lineHosting)
                     .disabled(
                         isLoading || isSaving || keyName.isEmpty ||
                         (key != nil && !hasLoadedExistingValue)
@@ -518,7 +487,7 @@ private struct CloudflareKVValueEditor: View {
             Text(key == nil ? "This creates \(keyName)." : "This overwrites the current value for \(keyName).")
         }
         .interactiveDismissDisabled(isSaving)
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func readExistingValue() async {
@@ -612,7 +581,7 @@ private struct CloudflareKVRenameView: View {
 
     var body: some View {
         CloudflareStorageCreateScaffold(
-            title: "Rename Namespace",
+            title: "Rename namespace",
             actionTitle: "Rename",
             isSaving: isSaving,
             canSave: !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && title != namespace.title,
@@ -624,7 +593,7 @@ private struct CloudflareKVRenameView: View {
             }
         }
         .confirmationDialog("Rename this namespace?", isPresented: $isConfirming, titleVisibility: .visible) {
-            Button("Rename Namespace") { Task { await rename() } }
+            Button("Rename namespace") { Task { await rename() } }
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -652,20 +621,18 @@ private struct CloudflareKVKeyRow: View {
             Button(action: open) {
                 HStack(spacing: 12) {
                     Image(systemName: "key.horizontal.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(key.expiration == nil ? CloudflareStyle.amber : CloudflareStyle.orange)
-                        .frame(width: 36, height: 36)
-                        .background((key.expiration == nil ? CloudflareStyle.amber : CloudflareStyle.orange).opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(key.expiration == nil ? AppTheme.lineHosting : AppTheme.lineHosting)
+                        .frame(width: 28, height: 36)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(key.name)
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.headline)
                             .foregroundStyle(AppTheme.textPrimary)
                             .lineLimit(1)
                         Text(subtitle)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 8)
@@ -677,11 +644,10 @@ private struct CloudflareKVKeyRow: View {
 
             Button(action: delete) {
                 Image(systemName: "trash")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(CloudflareStyle.red.opacity(0.82))
                     .frame(width: 44, height: 44)
-                    .background(CloudflareStyle.red.opacity(0.08))
-                    .clipShape(Circle())
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Delete \(key.name)")

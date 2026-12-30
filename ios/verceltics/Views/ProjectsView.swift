@@ -172,6 +172,12 @@ final class ProjectsViewModel {
     private static func cacheKey(for token: String) -> String {
         CredentialCacheScope.fingerprint(fields: ["vercel-projects", token])
     }
+
+#if DEBUG
+    static func seedForUITests(_ projects: [Project], token: String) {
+        cachedProjects[cacheKey(for: token)] = CachedProjects(projects: projects, warning: nil, updatedAt: .distantFuture)
+    }
+#endif
 }
 
 private enum ProjectProRoute: Hashable {
@@ -226,7 +232,7 @@ struct ProjectsView: View {
                 AppTheme.canvas.ignoresSafeArea()
 
                 if vm.isLoading {
-                    ProjectsSkeletonView()
+                    AppDashboardLoadingView(showsMetrics: false)
                 } else if let error = vm.error, vm.projects.isEmpty {
                     ErrorStateView(message: error) {
                         Task { await loadProjects() }
@@ -257,10 +263,16 @@ struct ProjectsView: View {
                     projectsList
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, isPresented: $isSearching, prompt: "Search projects...")
+            .navigationTitle("Hosting")
+            .navigationBarTitleDisplayMode(.large)
+            .searchable(text: $searchText, isPresented: $isSearching, prompt: "Search projects")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AppRefreshButton(isRefreshing: vm.isRefreshing, label: "projects") {
+                        Task { await refreshProjects() }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     ProviderAccountMenu()
                 }
             }
@@ -294,15 +306,11 @@ struct ProjectsView: View {
         }
     }
 
-    private var gridColumns: [GridItem] {
-        hSize == .regular
-            ? [GridItem(.adaptive(minimum: 340, maximum: 520), spacing: 12)]
-            : [GridItem(.flexible())]
-    }
+    private var columnCount: Int { hSize == .regular ? 2 : 1 }
 
     private var projectsList: some View {
         ScrollView {
-            VStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 20) {
                 if let error = authManager.error {
                     AppFeedbackBanner(
                         title: "Saved account change failed",
@@ -329,12 +337,18 @@ struct ProjectsView: View {
                     )
                 }
 
-                LazyVGrid(columns: gridColumns, spacing: 12) {
-                    ForEach(filteredProjects) { project in
+                VStack(alignment: .leading, spacing: 0) {
+                    AccountStop(
+                        name: authManager.activeAccount?.name ?? "Vercel",
+                        summary: accountSummary
+                    ) {
+                        ProviderMark(provider: .vercel, size: 18)
+                    }
+                    RailColumns(items: filteredProjects, columns: columnCount) { project, position in
                         Button {
                             openProject(project)
                         } label: {
-                            ProjectCard(project: project)
+                            ProjectRow(project: project, position: position)
                         }
                         .buttonStyle(PressScaleButtonStyle())
                         .hoverEffect(.highlight)
@@ -345,10 +359,18 @@ struct ProjectsView: View {
                 }
             }
             .padding(.horizontal, AppLayout.pagePadding(for: hSize))
-            .padding(.top, 4)
+            .padding(.top, 10)
+            .padding(.bottom, 32)
             .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: hSize)
         }
         .refreshable { await refreshProjects() }
+    }
+
+    private var accountSummary: String {
+        let count = vm.projects.count
+        let total = "\(count.formatted()) \(count == 1 ? "project" : "projects")"
+        guard !searchText.isEmpty else { return total }
+        return "\(filteredProjects.count.formatted()) of \(total) match"
     }
 
     @ViewBuilder
@@ -428,207 +450,66 @@ struct ProjectsView: View {
     }
 }
 
-// MARK: - Project Card (Vercel-style)
+// MARK: - Project row
 
-struct ProjectCard: View {
+struct ProjectRow: View {
     let project: Project
-    @State private var pulse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    let position: RailPosition
 
-    private var isFreshDeploy: Bool {
-        guard let date = project.lastDeployment?.date else { return false }
-        return Date().timeIntervalSince(date) < 1800 // 30 min
+    var body: some View {
+        RailRow(position: position) {
+            RailStop { ProjectIcon(domain: project.primaryDomain, name: project.name) }
+        } content: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(project.name)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    if let date = project.lastDeployment?.date {
+                        Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .fixedSize()
+                    }
+                }
+                if let domain = project.primaryDomain {
+                    Text(domain)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                if let message = project.lastDeployment?.commitMessage {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                        .padding(.top, 4)
+                } else if let framework = project.framework {
+                    Text(Project.frameworkName(framework))
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(.top, 4)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
+}
 
-    private static let frameworkColors: [String: Color] = [
-        "nextjs": AppTheme.textPrimary,
-        "next.js": AppTheme.textPrimary,
-        "astro": Color(red: 1.00, green: 0.45, blue: 0.30),
-        "vite": Color(red: 0.60, green: 0.50, blue: 0.95),
-        "gatsby": Color(red: 0.85, green: 0.40, blue: 0.95),
-        "nuxtjs": Color(red: 0.30, green: 0.85, blue: 0.55),
-        "nuxt": Color(red: 0.30, green: 0.85, blue: 0.55),
-        "sveltekit": Color(red: 1.00, green: 0.45, blue: 0.30),
-        "svelte": Color(red: 1.00, green: 0.45, blue: 0.30),
-        "remix": Color(red: 0.30, green: 0.75, blue: 0.95),
-        "create-react-app": Color(red: 0.30, green: 0.75, blue: 0.95),
-        "vue": Color(red: 0.30, green: 0.85, blue: 0.55),
-        "angular": Color(red: 0.95, green: 0.30, blue: 0.40),
-        "hugo": Color(red: 0.95, green: 0.45, blue: 0.95),
-        "hexo": Color(red: 0.30, green: 0.85, blue: 0.55),
-        "blitzjs": Color(red: 0.55, green: 0.50, blue: 0.95),
-        "eleventy": Color(red: 1.00, green: 0.85, blue: 0.30),
-    ]
-
-    private func frameworkColor(_ framework: String) -> Color {
-        Self.frameworkColors[framework.lowercased()] ?? Color(red: 0.30, green: 0.85, blue: 0.55)
-    }
-
-    private func frameworkName(_ framework: String) -> String {
+extension Project {
+    nonisolated static func frameworkName(_ framework: String) -> String {
         switch framework.lowercased() {
         case "nextjs", "next.js": "Next.js"
         case "nuxtjs", "nuxt": "Nuxt"
         case "sveltekit": "SvelteKit"
         case "create-react-app": "React"
         case "blitzjs": "Blitz.js"
-        default: framework.prefix(1).uppercased() + framework.dropFirst()
+        default: framework.capitalizedFirst
         }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // Top: icon + name + domain + chevron
-            HStack(spacing: 14) {
-                ProjectIcon(domain: project.primaryDomain, name: project.name)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 7) {
-                        Text(project.name)
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-
-                        if isFreshDeploy {
-                            Circle()
-                                .fill(AppTheme.success)
-                                .frame(width: 6, height: 6)
-                                .opacity(reduceMotion ? 1 : (pulse ? 0.45 : 1.0))
-                                .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: pulse)
-                                .onAppear { if !reduceMotion { pulse = true } }
-                        }
-                    }
-
-                    if let domain = project.primaryDomain {
-                        Text(domain)
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-
-            if let link = project.link, let org = link.org, let repo = link.repo {
-                Label("\(org)/\(repo)", systemImage: "chevron.left.forwardslash.chevron.right")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-
-            HStack(spacing: 14) {
-                if let framework = project.framework {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(frameworkColor(framework))
-                            .frame(width: 6, height: 6)
-                        Text(frameworkName(framework))
-                    }
-                }
-                if let scope = project.sourceScope, scope.isTeam {
-                    Label(scope.name, systemImage: "person.3.fill")
-                        .lineLimit(1)
-                }
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(AppTheme.textSecondary)
-
-            // Commit message + time
-            if let deployment = project.lastDeployment {
-                AppInsetDivider(leading: 0)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    if let message = deployment.commitMessage {
-                        Text(message)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                    }
-
-                    if let date = deployment.date {
-                        HStack(spacing: 5) {
-                            Image(systemName: "clock")
-                                .font(.system(size: 8, weight: .semibold))
-                            Text(date.formatted(.relative(presentation: .named)))
-                        }
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .frame(minHeight: horizontalSizeClass == .regular ? 184 : nil, alignment: .top)
-        .appSurface()
-        .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Skeleton
-
-struct ProjectsSkeletonView: View {
-    @Environment(\.horizontalSizeClass) private var hSize
-
-    private var gridColumns: [GridItem] {
-        hSize == .regular
-            ? [GridItem(.adaptive(minimum: 340, maximum: 520), spacing: 12)]
-            : [GridItem(.flexible())]
-    }
-
-    var body: some View {
-        ScrollView {
-            LazyVGrid(columns: gridColumns, spacing: 12) {
-                ForEach(0..<6, id: \.self) { _ in
-                    SkeletonCard()
-                }
-            }
-            .padding(.horizontal, AppLayout.pagePadding(for: hSize))
-            .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: hSize)
-        }
-    }
-}
-
-struct SkeletonCard: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(AppTheme.skeletonStrong)
-                    .frame(width: 40, height: 40)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppTheme.skeletonStrong)
-                        .frame(width: 120, height: 14)
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppTheme.skeleton)
-                        .frame(width: 180, height: 10)
-                }
-            }
-
-            RoundedRectangle(cornerRadius: 10)
-                .fill(AppTheme.skeleton)
-                .frame(width: 140, height: 20)
-
-            RoundedRectangle(cornerRadius: 4)
-                .fill(AppTheme.skeleton)
-                .frame(width: 220, height: 10)
-
-            RoundedRectangle(cornerRadius: 4)
-                .fill(AppTheme.skeleton)
-                .frame(width: 100, height: 10)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .appSurface()
-        .shimmering()
     }
 }
 
@@ -661,9 +542,7 @@ struct ProjectIcon: View {
                 Image(uiImage: loadedImage)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 40, height: 40)
-                    .background(AppTheme.surfaceRaised)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 28, height: 40)
             } else if didFail {
                 letterFallback
             } else {
@@ -710,7 +589,7 @@ struct ProjectIcon: View {
                 .frame(width: 40, height: 40)
 
             Text(String(name.prefix(1)).uppercased())
-                .font(.system(size: 18, weight: .bold, design: .default))
+                .font(.title3)
                 .foregroundStyle(.white)
         }
     }
@@ -720,7 +599,7 @@ struct ProjectIcon: View {
             .fill(AppTheme.surfaceRaised)
             .overlay {
                 Image(systemName: "globe")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.headline)
                     .foregroundStyle(AppTheme.textTertiary)
             }
             .shimmering()
@@ -1213,7 +1092,7 @@ struct ErrorStateView: View {
             icon: "exclamationmark.triangle.fill",
             title: "Couldn’t load data",
             message: message,
-            actionTitle: "Try again",
+            actionTitle: "Try again", insetsFromEdge: true,
             action: retry
         )
     }
@@ -1231,7 +1110,7 @@ struct EmptyStateView: View {
             icon: icon,
             title: title,
             message: subtitle,
-            actionTitle: actionTitle,
+            actionTitle: actionTitle, insetsFromEdge: true,
             action: action
         )
     }

@@ -124,11 +124,11 @@ nonisolated enum TimeRange: String, CaseIterable, Identifiable {
 
     var controlLabel: String {
         switch self {
-        case .day: "24 Hours"
-        case .week: "7 Days"
-        case .month: "30 Days"
-        case .quarter: "3 Months"
-        case .year: "12 Months"
+        case .day: "24 hours"
+        case .week: "7 days"
+        case .month: "30 days"
+        case .quarter: "3 months"
+        case .year: "12 months"
         }
     }
 

@@ -208,35 +208,35 @@ struct CloudflarePagesProjectDetailView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     projectHeader
                     if let error = viewModel.projectError {
                         AppFeedbackBanner(
-                            title: "Project refresh failed",
+                            title: "Project didn’t refresh",
                             message: "\(error) Showing the last successful project details.",
                             tint: AppTheme.warning,
-                            actionTitle: "Retry"
+                            actionTitle: "Try again"
                         ) {
                             Task { await viewModel.load(forceRefresh: true) }
                         }
                     }
-                    projectDetails
-                    operationsLink
-                    CloudflareWriteNotice()
-
                     if let message = viewModel.actionMessage {
                         CloudflareActionResultBanner(message: message, isError: viewModel.actionFailed)
                     }
 
                     deploymentsPanel
+                    operationsLink
+                    projectDetails
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 850 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle(viewModel.project.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .onChange(of: viewModel.project) { _, updatedProject in
@@ -271,7 +271,7 @@ struct CloudflarePagesProjectDetailView: View {
         } message: {
             Text(pendingAction?.message ?? "")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var operationsLink: some View {
@@ -288,63 +288,32 @@ struct CloudflarePagesProjectDetailView: View {
         } label: {
             CloudflareResourceRow(
                 icon: "switch.2",
-                title: "Pages operations",
-                subtitle: "Domains, builds, bindings, deployments and project settings",
-                tint: CloudflareStyle.orange
+                title: "Settings and domains",
+                subtitle: "Builds, bindings, custom domains and uploads"
             )
         }
         .buttonStyle(.plain)
-        .cloudflarePanel(accentOpacity: 0.07)
+        .appSurface()
     }
 
     private var projectHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "doc.badge.gearshape.fill", tint: CloudflareStyle.orange, size: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.project.name)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(viewModel.project.domains.first ?? viewModel.project.subdomain ?? "Cloudflare Pages")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-
-                Spacer(minLength: 8)
-
-                if let latest = viewModel.project.latestDeployment,
-                   let environment = latest.environment {
-                    CloudflareStatusPill(
-                        text: environment.rawValue.uppercased(),
-                        color: environment == .production
-                            ? CloudflareStyle.green
-                            : CloudflareStyle.amber
-                    )
-                }
+        CloudflareDetailHeader(
+            subtitle: viewModel.project.domains.first ?? viewModel.project.subdomain ?? "Cloudflare Pages",
+            status: viewModel.project.latestDeployment?.environment?.rawValue,
+            statusColor: viewModel.project.latestDeployment?.environment == .production ? AppTheme.success : AppTheme.lineSites
+        ) {
+            if let host = viewModel.project.domains.first ?? viewModel.project.subdomain,
+               let url = URL(string: host.hasPrefix("http") ? host : "https://\(host)") {
+                Button("Open site") { UIApplication.shared.open(url) }
             }
-
-            HStack(spacing: 9) {
-                if let host = viewModel.project.domains.first ?? viewModel.project.subdomain,
-                   let url = URL(string: host.hasPrefix("http") ? host : "https://\(host)") {
-                    headerButton("Open site", icon: "arrow.up.right", url: url)
-                }
-                if let url = URL(string: "https://dash.cloudflare.com/\(accountID)/pages/view/\(viewModel.project.name)") {
-                    headerButton("Dashboard", icon: "safari", url: url)
-                }
+            if let url = URL(string: "https://dash.cloudflare.com/\(accountID)/pages/view/\(viewModel.project.name)") {
+                Button("Dashboard") { UIApplication.shared.open(url) }
             }
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
     }
 
     private var projectDetails: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Project", icon: "info.circle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Project") {
             CloudflareDetailRow(icon: "number", title: "Project ID", value: viewModel.project.id)
             CloudflareDetailRow(
                 icon: "arrow.triangle.branch",
@@ -371,161 +340,123 @@ struct CloudflarePagesProjectDetailView: View {
                     : viewModel.project.domains.joined(separator: ", ")
             )
         }
-        .cloudflarePanel()
     }
 
     private var deploymentsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "Deployments",
-                icon: "square.stack.3d.up.fill",
-                count: viewModel.deployments.count
-            )
-            Divider().overlay(AppTheme.divider)
-
+        AppSection(title: "Deployments", count: viewModel.isLoading ? nil : viewModel.deployments.count) {
+            if let error = viewModel.error {
+                AppFeedbackBanner(
+                    title: viewModel.deployments.isEmpty ? "Deployments didn’t load" : "Deployments didn’t refresh",
+                    message: error,
+                    actionTitle: "Try again"
+                ) {
+                    Task { await viewModel.load(forceRefresh: true) }
+                }
+            }
             if viewModel.isLoading {
-                ProgressView()
-                    .tint(CloudflareStyle.orange)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 34)
-            } else if let error = viewModel.error, viewModel.deployments.isEmpty {
-                CloudflareEmptySection(
-                    icon: "exclamationmark.triangle.fill",
-                    title: "Deployments unavailable",
-                    message: error
-                )
-            } else if viewModel.deployments.isEmpty {
-                CloudflareEmptySection(
-                    icon: "square.stack.3d.up",
-                    title: "No deployments",
-                    message: "This Pages project has no deployments."
-                )
+                LoadingRail(widths: [180, 140, 200])
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Loading deployments")
+            } else if viewModel.deployments.isEmpty, viewModel.error == nil {
+                Text("This project has no deployments yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
             } else {
-                if let error = viewModel.error {
-                    AppFeedbackBanner(
-                        title: "Deployment refresh failed",
-                        message: "\(error) Showing the last successful result.",
-                        tint: AppTheme.warning,
-                        actionTitle: "Retry"
-                    ) {
-                        Task { await viewModel.load(forceRefresh: true) }
-                    }
-                    .padding(12)
-                }
-                ForEach(viewModel.deployments, id: \.id) { deployment in
-                    deploymentRow(deployment)
-                    if deployment.id != viewModel.deployments.last?.id {
-                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
+                VStack(spacing: 0) {
+                    ForEach(Array(viewModel.deployments.enumerated()), id: \.element.id) { index, deployment in
+                        deploymentRow(deployment, position: RailPosition(
+                            index: index, count: viewModel.deployments.count, startsRail: true
+                        ))
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
-    private func deploymentRow(_ deployment: CloudflarePagesDeployment) -> some View {
-        HStack(spacing: 12) {
-            NavigationLink {
-                CloudflarePagesDeploymentDetailView(
-                    api: api,
-                    accountID: accountID,
-                    projectName: viewModel.project.name,
-                    deployment: deployment
-                )
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: deployment.isSkipped == true ? "forward.fill" : "square.stack.3d.up.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(deploymentColor(deployment))
-                        .frame(width: 36, height: 36)
-                        .background(deploymentColor(deployment).opacity(0.11))
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(deployment.shortID ?? String(deployment.id.prefix(12)))
-                            .font(.system(size: 13, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                        Text(deployment.url ?? deployment.aliases.first ?? deployment.environment?.rawValue ?? "Deployment")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(AppTheme.textTertiary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    Spacer(minLength: 6)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if viewModel.workingDeploymentID == deployment.id {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
-            } else {
-                Menu {
-                    if let rawURL = deployment.url,
-                       let url = URL(string: rawURL.hasPrefix("http") ? rawURL : "https://\(rawURL)") {
-                        Button {
-                            UIApplication.shared.open(url)
-                        } label: {
-                            Label("Open deployment", systemImage: "arrow.up.right")
-                        }
-                    }
-
-                    Button {
-                        pendingAction = .retry(deployment)
-                    } label: {
-                        Label("Retry deployment", systemImage: "arrow.clockwise")
-                    }
-
-                    Button {
-                        pendingAction = .rollback(deployment)
-                    } label: {
-                        Label("Roll back production", systemImage: "arrow.uturn.backward")
-                    }
-
-                    Button(role: .destructive) {
-                        pendingAction = .delete(deployment)
-                    } label: {
-                        Label("Delete deployment", systemImage: "trash")
-                    }
+    private func deploymentRow(_ deployment: CloudflarePagesDeployment, position: RailPosition) -> some View {
+        let style: DeploymentStopStyle = DeploymentStopStyle(state: deployment.displayStatus)
+        let environment = deployment.environment?.rawValue.capitalized ?? "Deployment"
+        return DeploymentRailRow(position: position, isPreview: deployment.environment == .preview, style: style) {
+            HStack(alignment: .top, spacing: 4) {
+                NavigationLink {
+                    CloudflarePagesDeploymentDetailView(
+                        api: api,
+                        accountID: accountID,
+                        projectName: viewModel.project.name,
+                        deployment: deployment
+                    )
                 } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(deployment.commitMessage ?? deployment.shortID ?? String(deployment.id.prefix(12)))
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(deployment.isSkipped == true
+                                ? "Skipped"
+                                : deployment.branch.map { "\(environment) from \($0)" } ?? environment)
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                            if style == .failed {
+                                Text("Failed")
+                                    .fontWeight(.medium)
+                                    .foregroundStyle(AppTheme.danger)
+                            } else if let date = deployment.createdDate {
+                                Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                            }
+                        }
+                        .font(.footnote)
+                    }
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(PressScaleButtonStyle())
+
+                if viewModel.workingDeploymentID == deployment.id {
+                    ProgressView().controlSize(.small).frame(width: 44, height: 44)
+                } else {
+                    Menu {
+                        if let rawURL = deployment.url,
+                           let url = URL(string: rawURL.hasPrefix("http") ? rawURL : "https://\(rawURL)") {
+                            Button {
+                                UIApplication.shared.open(url)
+                            } label: {
+                                Label("Open deployment", systemImage: "arrow.up.right")
+                            }
+                        }
+
+                        Button {
+                            pendingAction = .retry(deployment)
+                        } label: {
+                            Label("Retry deployment", systemImage: "arrow.clockwise")
+                        }
+
+                        Button {
+                            pendingAction = .rollback(deployment)
+                        } label: {
+                            Label("Roll back production", systemImage: "arrow.uturn.backward")
+                        }
+
+                        Button(role: .destructive) {
+                            pendingAction = .delete(deployment)
+                        } label: {
+                            Label("Delete deployment", systemImage: "trash")
+                        }
+                    } label: {
+                        CloudflareMoreLabel()
+                    }
+                    .padding(.top, -10)
+                    .padding(.trailing, -12)
+                    .accessibilityLabel("Deployment actions")
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
     }
 
-    private func headerButton(_ title: String, icon: String, url: URL) -> some View {
-        Button {
-            UIApplication.shared.open(url)
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon).font(.system(size: 9, weight: .semibold))
-                Text(title).font(.system(size: 12, weight: .bold))
-            }
-            .foregroundStyle(AppTheme.textPrimary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(AppTheme.stroke)
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
-        }
-        .buttonStyle(PressScaleButtonStyle())
-    }
 
-    private func deploymentColor(_ deployment: CloudflarePagesDeployment) -> Color {
-        if deployment.isSkipped == true { return AppTheme.textTertiary }
-        return switch deployment.environment {
-        case .production: CloudflareStyle.green
-        case .preview: CloudflareStyle.amber
-        default: CloudflareStyle.orange
-        }
-    }
 
     private func perform(_ action: PendingPagesAction) async {
         switch action {

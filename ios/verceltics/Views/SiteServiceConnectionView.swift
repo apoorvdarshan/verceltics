@@ -32,38 +32,30 @@ struct SiteServiceConnectionView: View {
     private var provider: SiteIntegrationProvider { initialProvider }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                header
-
-                if let error = store.error {
-                    AppFeedbackBanner(
-                        title: "Connection failed",
-                        message: error,
-                        icon: "exclamationmark.circle.fill",
-                        tint: AppTheme.danger
-                    )
-                    .padding(.horizontal, 20)
-                    .padding(.top, 18)
-                }
-
-                VStack(spacing: 14) {
-                    if provider.usesOAuth {
-                        oauthPreparation
-                    } else {
-                        instructions
-                        credentialLink
-                        fields
-                        connectButton
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 26)
-
-                Spacer().frame(height: 42)
+        ConnectionForm(
+            title: "Connect \(provider.displayName)",
+            subtitle: provider.connectionSubtitle,
+            error: store.error,
+            onBack: cancelConnectionAndGoBack
+        ) {
+            SiteProviderMark(provider: provider, size: 30)
+        } content: {
+            if provider.usesOAuth {
+                oauthPreparation
+            } else {
+                ConnectionSteps(
+                    title: "How to connect",
+                    steps: [instructionOne, instructionTwo, "Paste the details below and connect"],
+                    color: AppTheme.lineSites
+                )
+                AppExternalLinkButton(title: "Open \(provider.displayName) credentials", url: credentialPageURL)
+                fields
+                connectButton
+                ConnectionPrivacyNote(
+                    text: "Credentials stay in this device’s Keychain and go only to the service’s official API."
+                )
             }
         }
-        .scrollDismissesKeyboard(.interactively)
         .onAppear {
             isVisible = true
             store.clearTransientError()
@@ -71,118 +63,35 @@ struct SiteServiceConnectionView: View {
         .onDisappear { cancelConnectionTask() }
     }
 
-    private var header: some View {
-        VStack(spacing: 20) {
-            HStack {
-                Button(action: cancelConnectionAndGoBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .background(AppTheme.surfaceRaised)
-                        .clipShape(Circle())
-                }
-                .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-            }
-
-            SiteProviderMark(provider: provider, size: 36)
-                .frame(width: 72, height: 72)
-                .background(provider.accentColor.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-            VStack(spacing: 6) {
-                Text("Connect \(provider.displayName)")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text(provider.connectionSubtitle)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
-    }
-
+    @ViewBuilder
     private var oauthPreparation: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 12) {
-                AppIconTile(icon: "key.horizontal.fill", tint: provider.accentColor, size: 40)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("OAuth access is prepared")
-                        .font(.headline)
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(
-                        googleOAuthIsConfigured
-                            ? "Sign in with Google to grant read-only access. Tokens refresh securely and remain in this device’s Keychain."
-                            : "PKCE sign-in, token refresh, identity matching, property discovery, and reporting are implemented. Connecting stays paused until your Google iOS OAuth client configuration is added to the app."
-                    )
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("READ-ONLY ACCESS")
-                    .font(.caption2.weight(.semibold))
-                    .tracking(1.1)
-                    .foregroundStyle(AppTheme.textSecondary)
-
+        AppSection(title: "What the app can read") {
+            AppRowGroup {
                 ForEach(oauthCapabilities, id: \.self) { capability in
-                    Label(capability, systemImage: "checkmark.circle.fill")
-                        .font(.footnote)
+                    Text(capability)
+                        .font(.body)
                         .foregroundStyle(AppTheme.textPrimary)
-                        .labelStyle(SiteCapabilityLabelStyle(tint: provider.accentColor))
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .padding(.horizontal, 18)
                 }
-            }
-
-            Button {
-                if let url = URL(string: "https://console.cloud.google.com/apis/credentials") {
-                    UIApplication.shared.open(url)
-                }
-            } label: {
-                Label("Open Google Cloud credentials", systemImage: "arrow.up.right")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 46)
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .appSurface(raised: true)
-            }
-            .buttonStyle(PressScaleButtonStyle())
-
-            if googleOAuthIsConfigured {
-                Button(action: beginGoogleConnection) {
-                    HStack(spacing: 10) {
-                        if store.isConnecting {
-                            ProgressView().tint(.white)
-                        } else {
-                            Image(systemName: "person.crop.circle.badge.checkmark")
-                            Text("Continue with Google")
-                                .font(.subheadline.weight(.semibold))
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 52)
-                    .foregroundStyle(.white)
-                    .background(provider.accentColor)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-                }
-                .buttonStyle(PressScaleButtonStyle())
-                .disabled(store.isConnecting)
-            } else {
-                Label("Waiting for Google OAuth configuration", systemImage: "pause.circle.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 52)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .background(AppTheme.surfaceRaised)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
             }
         }
-        .padding(18)
-        .providerSurface(accent: provider.accentColor)
+
+        if googleOAuthIsConfigured {
+            AppWorkingButton(title: "Continue with Google", isWorking: store.isConnecting, action: beginGoogleConnection)
+                .disabled(store.isConnecting)
+            ConnectionPrivacyNote(
+                text: "Access is read-only. Google’s tokens stay in this device’s Keychain and refresh on their own."
+            )
+        } else {
+            AppFeedbackBanner(
+                title: "Google sign-in isn’t set up in this build",
+                message: "Connecting stays off until the app includes a Google iOS OAuth client.",
+                actionTitle: "Open Google Cloud credentials"
+            ) {
+                if let credentialPageURL { UIApplication.shared.open(credentialPageURL) }
+            }
+        }
     }
 
     private var oauthCapabilities: [String] {
@@ -194,43 +103,6 @@ struct SiteServiceConnectionView: View {
         default:
             []
         }
-    }
-
-    private var instructions: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Connect securely")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.textPrimary)
-            StepRow(number: 1, text: instructionOne)
-            StepRow(number: 2, text: instructionTwo)
-            StepRow(number: 3, text: "Paste the requested details below and connect")
-
-            HStack(alignment: .top, spacing: 9) {
-                Image(systemName: "lock.shield.fill")
-                    .foregroundStyle(provider.accentColor)
-                Text("Credentials stay in this device’s Keychain and are sent only to the service’s official API endpoint.")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .providerSurface(accent: provider.accentColor)
-    }
-
-    private var credentialLink: some View {
-        Button {
-            if let credentialPageURL { UIApplication.shared.open(credentialPageURL) }
-        } label: {
-            Label("Open \(provider.displayName) credentials", systemImage: "arrow.up.right")
-                .font(.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 46)
-                .foregroundStyle(AppTheme.textPrimary)
-                .appSurface(raised: true)
-        }
-        .buttonStyle(PressScaleButtonStyle())
     }
 
     @ViewBuilder
@@ -297,56 +169,22 @@ struct SiteServiceConnectionView: View {
         field: Field,
         secure: Bool = false
     ) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textSecondary)
-
-            Group {
-                if secure {
-                    SecureField(placeholder, text: text)
-                } else {
-                    TextField(placeholder, text: text)
-                }
-            }
-            .textFieldStyle(.plain)
-            .font(.body.monospaced())
-            .padding(15)
-            .background(AppTheme.surfaceRaised)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous)
-                    .strokeBorder(
-                        focusedField == field ? provider.accentColor.opacity(0.7) : AppTheme.stroke,
-                        lineWidth: focusedField == field ? 1 : 0.5
-                    )
-            }
-            .foregroundStyle(AppTheme.textPrimary)
-            .focused($focusedField, equals: field)
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-        }
+        AppInputField(
+            title: title,
+            placeholder: placeholder,
+            text: text,
+            isSecure: secure,
+            isFocused: focusedField == field
+        )
+        .focused($focusedField, equals: field)
     }
 
     private var connectButton: some View {
-        Button(action: beginAPIConnection) {
-            HStack(spacing: 10) {
-                if store.isConnecting {
-                    ProgressView().tint(.white)
-                } else {
-                    Text("Connect \(provider.displayName)")
-                        .font(.system(size: 16, weight: .semibold))
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 14, weight: .semibold))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(canConnect ? AppTheme.signal : AppTheme.surfaceRaised)
-            .foregroundStyle(canConnect ? .white : AppTheme.textTertiary)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(PressScaleButtonStyle())
+        AppWorkingButton(
+            title: "Connect \(provider.displayName)",
+            isWorking: store.isConnecting,
+            action: beginAPIConnection
+        )
         .disabled(!canConnect || store.isConnecting)
         .onChange(of: umamiAuthMode) { _, mode in
             if mode == "selfHosted", umamiBaseURL.contains("api.umami.is") {
@@ -432,8 +270,8 @@ struct SiteServiceConnectionView: View {
     private var instructionOne: String {
         switch provider {
         case .pageSpeed: "Create an API key with PageSpeed Insights and Chrome UX Report enabled"
-        case .bingWebmaster: "Generate an API key in Bing Webmaster Tools → API Access"
-        case .clarity: "Generate a project token in Settings → Data Export"
+        case .bingWebmaster: "Generate an API key in Bing Webmaster Tools, under API Access"
+        case .clarity: "Generate a project token in Settings, under Data Export"
         case .plausible: "Create a Stats API key in your Plausible account settings"
         case .umami: "Create a Cloud API key or a token for your self-hosted instance"
         case .uptimeRobot: "Create a read-only key in Integrations & API"
@@ -468,17 +306,5 @@ struct SiteServiceConnectionView: View {
         case .googleSearchConsole, .googleAnalytics: value = "https://console.cloud.google.com/apis/credentials"
         }
         return URL(string: value)
-    }
-}
-
-private struct SiteCapabilityLabelStyle: LabelStyle {
-    let tint: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 9) {
-            configuration.icon
-                .foregroundStyle(tint)
-            configuration.title
-        }
     }
 }

@@ -141,7 +141,7 @@ struct CloudflareAPIExplorerView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     explorerNotice
                     requestPanel
 
@@ -157,7 +157,7 @@ struct CloudflareAPIExplorerView: View {
                             title: "Ready for a request",
                             message: "Responses stay only in this screen and are never saved."
                         )
-                        .cloudflarePanel()
+                        .appSurface()
                     }
                 }
                 .padding()
@@ -165,12 +165,12 @@ struct CloudflareAPIExplorerView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle(preset?.title ?? "API Explorer")
+        .navigationTitle(preset?.title ?? "API explorer")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Clear") { viewModel.clearResponse() }
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
                     .disabled(viewModel.response == nil && viewModel.error == nil)
             }
@@ -203,36 +203,19 @@ struct CloudflareAPIExplorerView: View {
                 }
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var explorerNotice: some View {
-        HStack(alignment: .top, spacing: 11) {
-            Image(systemName: "terminal.fill")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(CloudflareStyle.orange)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(preset?.title ?? "Direct access to Cloudflare’s v4 API")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text(
-                    preset?.summary
-                        ?? "Use a relative path. Authentication headers are added securely. Request bodies can be UTF-8 or Base64, including prebuilt multipart payloads; credentials are never shown in the editor."
-                )
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .cloudflarePanel(accentOpacity: 0.07)
+        Text(preset?.summary ?? "Send any v4 request. Your credential is added for you and never shown here.")
+            .font(.subheadline)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var requestPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Request", icon: "paperplane.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Request") {
 
             methodPicker
                 .padding(14)
@@ -240,16 +223,15 @@ struct CloudflareAPIExplorerView: View {
             Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("RELATIVE PATH")
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(AppTheme.textTertiary)
+                Text("Relative path")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
                 HStack(spacing: 0) {
                     Text("/client/v4")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(.mono(weight: .semibold))
                         .foregroundStyle(AppTheme.textTertiary)
                     TextField("/accounts", text: $viewModel.path)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .font(.mono(weight: .semibold))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .foregroundStyle(AppTheme.textPrimary)
@@ -257,10 +239,6 @@ struct CloudflareAPIExplorerView: View {
                 .padding(12)
                 .background(AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                )
             }
             .padding(16)
 
@@ -270,11 +248,11 @@ struct CloudflareAPIExplorerView: View {
 
             Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
 
-            editor(label: "QUERY PARAMETERS", placeholder: "page=1\nper_page=50", text: $viewModel.queryText, minHeight: 74)
+            editor(label: "Query parameters", placeholder: "page=1\nper_page=50", text: $viewModel.queryText, minHeight: 74)
 
             Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
             editor(
-                label: "OPTIONAL REQUEST HEADERS",
+                label: "Request headers (optional)",
                 placeholder: "If-Match: etag\nAccept: application/json",
                 text: $viewModel.headerText,
                 minHeight: 74
@@ -285,7 +263,7 @@ struct CloudflareAPIExplorerView: View {
                 bodyOptions
                 Divider().overlay(AppTheme.divider).padding(.horizontal, 16)
                 editor(
-                    label: "REQUEST BODY · \(viewModel.bodyEncoding.rawValue)",
+                    label: "Request body, \(viewModel.bodyEncoding.rawValue)",
                     placeholder: viewModel.bodyEncoding == .base64
                         ? "Paste a Base64-encoded raw request body"
                         : "{\n  \"key\": \"value\"\n}",
@@ -301,47 +279,27 @@ struct CloudflareAPIExplorerView: View {
                     Task { await viewModel.execute(confirmed: false) }
                 }
             } label: {
-                HStack(spacing: 8) {
-                    if viewModel.isExecuting {
-                        ProgressView().controlSize(.small).tint(.black)
-                    } else {
-                        Image(systemName: "paperplane.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    Text(viewModel.isExecuting ? "Sending" : "Execute \(viewModel.method.rawValue)")
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(.black.opacity(0.84))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(methodColor)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text(viewModel.isExecuting ? "Sending" : "Send \(viewModel.method.rawValue) request")
             }
-            .buttonStyle(PressScaleButtonStyle())
+            .buttonStyle(AppPrimaryButtonStyle(fill: viewModel.method == .delete ? AppTheme.danger : AppTheme.signal))
             .disabled(viewModel.isExecuting || viewModel.path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .padding(16)
         }
-        .cloudflarePanel(accentOpacity: 0.045)
     }
 
     private var bodyOptions: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("CONTENT TYPE")
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(AppTheme.textTertiary)
+                Text("Content type")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
                 TextField("application/json", text: $viewModel.contentType)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.mono())
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding(11)
                     .background(AppTheme.surfaceRaised)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                    )
             }
 
             Picker("Body encoding", selection: $viewModel.bodyEncoding) {
@@ -355,8 +313,8 @@ struct CloudflareAPIExplorerView: View {
                 showingBodyFileImporter = true
             } label: {
                 Label("Import raw body file as Base64", systemImage: "doc.badge.plus")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(CloudflareStyle.orange)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.lineHosting)
             }
             .buttonStyle(.plain)
 
@@ -365,14 +323,14 @@ struct CloudflareAPIExplorerView: View {
                     showingMultipartComposer = true
                 } label: {
                     Label("Compose fields and files", systemImage: "shippingbox.and.arrow.backward.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(CloudflareStyle.orange)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(AppTheme.lineHosting)
                 }
                 .buttonStyle(.plain)
 
                 Text("The composer adds the matching boundary and converts the complete binary body to Base64. You can still paste a prebuilt multipart body manually.")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(CloudflareStyle.amber.opacity(0.72))
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -380,25 +338,19 @@ struct CloudflareAPIExplorerView: View {
     }
 
     private var methodPicker: some View {
-        HStack(spacing: 6) {
+        Picker("Method", selection: Binding(
+            get: { viewModel.method },
+            set: { method in
+                viewModel.method = method
+                viewModel.clearResponse()
+            }
+        )) {
             ForEach(CloudflareHTTPMethod.allCases) { method in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        viewModel.method = method
-                        viewModel.clearResponse()
-                    }
-                } label: {
-                    Text(method.rawValue)
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(viewModel.method == method ? .black.opacity(0.82) : AppTheme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background(viewModel.method == method ? color(for: method) : AppTheme.strokeSoft)
-                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                }
-                .buttonStyle(.plain)
+                Text(method.rawValue).tag(method)
             }
         }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
     }
 
     private var quickPaths: some View {
@@ -431,13 +383,12 @@ struct CloudflareAPIExplorerView: View {
             viewModel.clearResponse()
         } label: {
             Text(title)
-                .font(.system(size: 10, weight: .bold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(AppTheme.textSecondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
                 .background(AppTheme.divider)
                 .clipShape(Capsule())
-                .overlay(Capsule().strokeBorder(AppTheme.divider, lineWidth: 0.5))
         }
         .buttonStyle(.plain)
     }
@@ -451,28 +402,27 @@ struct CloudflareAPIExplorerView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(label)
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
                 Spacer()
                 if !text.wrappedValue.isEmpty {
                     Button("Clear") { text.wrappedValue = "" }
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
             }
 
             ZStack(alignment: .topLeading) {
                 if text.wrappedValue.isEmpty {
                     Text(placeholder)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.mono())
                         .foregroundStyle(AppTheme.textTertiary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 16)
                         .allowsHitTesting(false)
                 }
                 TextEditor(text: text)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.mono())
                     .foregroundStyle(AppTheme.textPrimary)
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: minHeight)
@@ -480,10 +430,6 @@ struct CloudflareAPIExplorerView: View {
             }
             .background(AppTheme.surfaceRaised)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-            )
         }
         .padding(16)
     }
@@ -494,12 +440,12 @@ struct CloudflareAPIExplorerView: View {
                 Image(systemName: responseIsSuccess(response) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .foregroundStyle(responseColor(response))
                 Text("HTTP \(response.statusCode)")
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .font(.mono(weight: .semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 if let elapsedMilliseconds = viewModel.elapsedMilliseconds {
                     Text("\(elapsedMilliseconds) ms")
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer()
                 Button {
@@ -511,8 +457,8 @@ struct CloudflareAPIExplorerView: View {
                     }
                 } label: {
                     Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(copied ? CloudflareStyle.green : CloudflareStyle.orange)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(copied ? CloudflareStyle.green : AppTheme.lineHosting)
                 }
                 .buttonStyle(.plain)
             }
@@ -522,7 +468,7 @@ struct CloudflareAPIExplorerView: View {
 
             ScrollView([.horizontal, .vertical], showsIndicators: true) {
                 Text(response.prettyPrintedBody.isEmpty ? "<empty response body>" : response.prettyPrintedBody)
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.mono())
                     .foregroundStyle(AppTheme.textSecondary)
                     .textSelection(.enabled)
                     .padding(16)
@@ -536,14 +482,13 @@ struct CloudflareAPIExplorerView: View {
                 withAnimation(.easeInOut(duration: 0.18)) { showingHeaders.toggle() }
             } label: {
                 HStack {
-                    Text("RESPONSE HEADERS · \(response.headers.count)")
-                        .font(.system(size: 9, weight: .semibold))
-                        .tracking(0.7)
-                        .foregroundStyle(AppTheme.textTertiary)
+                    Text("Response headers: \(response.headers.count)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                     Spacer()
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
                         .rotationEffect(.degrees(showingHeaders ? 180 : 0))
                 }
                 .padding(16)
@@ -554,7 +499,7 @@ struct CloudflareAPIExplorerView: View {
                 VStack(alignment: .leading, spacing: 7) {
                     ForEach(response.headers.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
                         Text("\(key): \(value)")
-                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textSecondary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -564,7 +509,7 @@ struct CloudflareAPIExplorerView: View {
                 .padding(.bottom, 16)
             }
         }
-        .cloudflarePanel(accentOpacity: responseIsSuccess(response) ? 0.04 : 0)
+        .appSurface()
     }
 
     private var confirmationTitle: String {
@@ -581,8 +526,8 @@ struct CloudflareAPIExplorerView: View {
     private func color(for method: CloudflareHTTPMethod) -> Color {
         switch method {
         case .get: CloudflareStyle.green
-        case .post: CloudflareStyle.orange
-        case .put, .patch: CloudflareStyle.amber
+        case .post: AppTheme.lineHosting
+        case .put, .patch: AppTheme.lineHosting
         case .delete: CloudflareStyle.red
         }
     }

@@ -131,7 +131,7 @@ struct CloudflarePagesDeploymentDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     header
                     identityPanel
                     sourcePanel
@@ -144,60 +144,37 @@ struct CloudflarePagesDeploymentDetailView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle(viewModel.deployment.shortID ?? "Deployment")
+        .navigationTitle(projectName)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var header: some View {
         let item = viewModel.deployment
-        return VStack(alignment: .leading, spacing: 15) {
-            HStack(spacing: 13) {
-                AppIconTile(
-                    icon: item.isSkipped == true ? "forward.fill" : "square.stack.3d.up.fill",
-                    tint: statusColor,
-                    size: 46
-                )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.shortID ?? String(item.id.prefix(12)))
-                        .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text(item.branch ?? item.url ?? projectName)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+        return VStack(alignment: .leading, spacing: 14) {
+            Text(item.commitMessage ?? item.shortID ?? projectName)
+                .font(.title2)
+                .foregroundStyle(AppTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            CloudflareDetailHeader(
+                subtitle: [item.environment?.rawValue.capitalized, item.branch.map { "from \($0)" }]
+                    .compactMap { $0 }.joined(separator: " "),
+                status: item.displayStatus,
+                statusColor: statusColor
+            ) {
+                if let rawURL = item.url,
+                   let url = URL(string: rawURL.hasPrefix("http") ? rawURL : "https://\(rawURL)") {
+                    Button("Open deployment") { UIApplication.shared.open(url) }
                 }
-                Spacer()
-                CloudflareStatusPill(text: item.displayStatus.uppercased(), color: statusColor)
-            }
-
-            if let rawURL = item.url,
-               let url = URL(string: rawURL.hasPrefix("http") ? rawURL : "https://\(rawURL)") {
-                Button { UIApplication.shared.open(url) } label: {
-                    Label("Open deployment", systemImage: "arrow.up.right")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(AppTheme.stroke)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(PressScaleButtonStyle())
             }
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
     }
 
     private var identityPanel: some View {
         let item = viewModel.deployment
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Deployment", icon: "info.circle.fill")
-            Divider().overlay(AppTheme.divider)
+        return CloudflareGroup(title: "Deployment") {
             CloudflareDetailRow(icon: "number", title: "Deployment ID", value: item.id)
             CloudflareDetailRow(icon: "folder", title: "Project", value: item.projectName ?? projectName)
             CloudflareDetailRow(icon: "shippingbox", title: "Environment", value: item.environment?.rawValue.capitalized ?? "Unknown")
@@ -207,17 +184,14 @@ struct CloudflarePagesDeploymentDetailView: View {
             CloudflareDetailRow(icon: "calendar", title: "Created", value: formatted(item.createdDate))
             CloudflareDetailRow(icon: "clock", title: "Modified", value: formatted(item.modifiedDate))
             if let detailError = viewModel.detailError {
-                CloudflareDetailRow(icon: "exclamationmark.triangle", title: "Refresh warning", value: detailError, valueColor: CloudflareStyle.amber)
+                CloudflareDetailRow(icon: "exclamationmark.triangle", title: "Refresh warning", value: detailError, valueColor: AppTheme.lineHosting)
             }
         }
-        .cloudflarePanel()
     }
 
     private var sourcePanel: some View {
         let item = viewModel.deployment
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Source", icon: "arrow.triangle.branch")
-            Divider().overlay(AppTheme.divider)
+        return CloudflareGroup(title: "Source") {
             CloudflareDetailRow(icon: "bolt", title: "Trigger", value: item.deploymentTrigger?.type ?? "Unknown")
             CloudflareDetailRow(icon: "arrow.triangle.branch", title: "Branch", value: item.branch ?? "Not returned")
             CloudflareDetailRow(icon: "number", title: "Commit", value: item.commitHash ?? "Not returned")
@@ -228,16 +202,13 @@ struct CloudflarePagesDeploymentDetailView: View {
                 value: item.deploymentTrigger?.metadata?.commitDirty == true ? "Yes" : "No"
             )
         }
-        .cloudflarePanel()
     }
 
     private var stagesPanel: some View {
         let stages = viewModel.deployment.stages.isEmpty
             ? [viewModel.deployment.latestStage].compactMap { $0 }
             : viewModel.deployment.stages
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Build stages", icon: "list.bullet.rectangle.fill", count: stages.count)
-            Divider().overlay(AppTheme.divider)
+        return CloudflareGroup(title: "Build stages", count: stages.count) {
             if stages.isEmpty {
                 CloudflareEmptySection(icon: "list.bullet", title: "No stages returned", message: "Cloudflare did not include build-stage history for this deployment.")
             } else {
@@ -248,7 +219,7 @@ struct CloudflarePagesDeploymentDetailView: View {
                         subtitle: stageTime(stage),
                         tint: stageColor(stage.status)
                     ) {
-                        CloudflareStatusPill(text: (stage.status ?? "unknown").uppercased(), color: stageColor(stage.status))
+                        CloudflareStatusPill(text: (stage.status ?? "unknown").sentenceCased, color: stageColor(stage.status))
                     }
                     if index < stages.count - 1 {
                         Divider().overlay(AppTheme.divider).padding(.leading, 64)
@@ -256,16 +227,13 @@ struct CloudflarePagesDeploymentDetailView: View {
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var configurationPanel: some View {
         let item = viewModel.deployment
         let config = item.buildConfig
         let environmentKeys = item.environmentVariables.keys.sorted()
-        return VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Build configuration", icon: "hammer.fill")
-            Divider().overlay(AppTheme.divider)
+        return CloudflareGroup(title: "Build configuration") {
             CloudflareDetailRow(icon: "terminal", title: "Build command", value: config?.buildCommand ?? "Not set")
             CloudflareDetailRow(icon: "folder", title: "Destination", value: config?.destinationDirectory ?? "Not set")
             CloudflareDetailRow(icon: "folder.badge.gearshape", title: "Root directory", value: config?.rootDirectory ?? "Not set")
@@ -277,15 +245,12 @@ struct CloudflarePagesDeploymentDetailView: View {
                 value: environmentKeys.isEmpty ? "None returned" : environmentKeys.joined(separator: ", ")
             )
         }
-        .cloudflarePanel()
     }
 
     private var logsPanel: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Deployment logs", icon: "doc.text.fill", count: viewModel.logs.count)
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Deployment logs", count: viewModel.logs.count) {
             if viewModel.isLoading && viewModel.logs.isEmpty {
-                ProgressView().tint(CloudflareStyle.orange).padding(.vertical, 32)
+                ProgressView().tint(AppTheme.lineHosting).padding(.vertical, 32)
                     .frame(maxWidth: .infinity)
             } else if let logsError = viewModel.logsError, viewModel.logs.isEmpty {
                 CloudflareEmptySection(icon: "exclamationmark.triangle.fill", title: "Logs unavailable", message: logsError)
@@ -297,29 +262,28 @@ struct CloudflarePagesDeploymentDetailView: View {
                         icon: "exclamationmark.triangle",
                         title: "Refresh warning",
                         value: "\(logsError) Showing cached logs.",
-                        valueColor: CloudflareStyle.amber
+                        valueColor: AppTheme.lineHosting
                     )
                 }
                 ForEach(viewModel.logs) { log in
                     VStack(alignment: .leading, spacing: 5) {
                         if let date = log.date {
                             Text(date.formatted(date: .omitted, time: .standard))
-                                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(CloudflareStyle.orange.opacity(0.7))
+                                .font(.mono(weight: .semibold))
+                                .foregroundStyle(AppTheme.textSecondary)
                         }
                         Text(log.line)
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .font(.mono())
                             .foregroundStyle(AppTheme.textSecondary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    Divider().overlay(AppTheme.strokeSoft).padding(.leading, 16)
+                    Divider().overlay(AppTheme.divider).padding(.leading, 16)
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var statusColor: Color { stageColor(viewModel.deployment.displayStatus) }
@@ -327,9 +291,9 @@ struct CloudflarePagesDeploymentDetailView: View {
     private func stageColor(_ status: String?) -> Color {
         switch status?.lowercased() {
         case "success": CloudflareStyle.green
-        case "active", "queued", "idle": CloudflareStyle.amber
+        case "active", "queued", "idle": AppTheme.lineHosting
         case "failure", "canceled": CloudflareStyle.red
-        default: CloudflareStyle.orange
+        default: AppTheme.lineHosting
         }
     }
 

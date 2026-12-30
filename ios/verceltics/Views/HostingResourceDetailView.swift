@@ -99,62 +99,46 @@ struct HostingResourceDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                LazyVStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     header
-                    metadata
 
                     if let message = viewModel.successMessage {
-                        AppFeedbackBanner(
-                            title: "Request accepted",
-                            message: message,
-                            icon: "checkmark.circle.fill",
-                            tint: AppTheme.success
-                        )
+                        AppFeedbackBanner(title: "Request accepted", message: message, tint: AppTheme.success)
                     }
                     if let error = viewModel.error {
-                        AppFeedbackBanner(
-                            title: "Request failed",
-                            message: error,
-                            tint: AppTheme.danger
-                        )
+                        AppFeedbackBanner(title: "Request failed", message: error, tint: AppTheme.danger)
                     }
 
-                    AppSectionHeader(
-                        title: historyTitle,
-                        count: viewModel.deployments.count,
-                        accent: provider.accentColor
-                    )
-                    if viewModel.isLoading {
-                        ProgressView("Loading \(historyTitle.lowercased())")
-                            .font(.footnote)
-                            .tint(AppTheme.signal)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 32)
-                            .appSurface()
-                    } else if viewModel.deployments.isEmpty {
-                        AppEmptyState(
-                            icon: provider.systemImage,
-                            title: "No \(historyTitle.lowercased())",
-                            message: "\(provider.displayName) did not return any \(historyTitle.lowercased()) for this resource."
-                        )
-                        .frame(maxWidth: .infinity)
-                        .appSurface()
-                    } else {
-                        LazyVGrid(columns: deploymentColumns, spacing: 14) {
-                            ForEach(viewModel.deployments) { deployment in
-                                deploymentRow(deployment)
+                    AppSection(title: historyTitle, count: viewModel.isLoading ? nil : viewModel.deployments.count) {
+                        if viewModel.isLoading {
+                            LoadingRail(widths: [180, 140, 200])
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Loading \(historyTitle.lowercased())")
+                        } else if viewModel.deployments.isEmpty {
+                            Text("\(provider.displayName) didn’t return any \(historyTitle.lowercased()) for this resource.")
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        } else {
+                            LazyVStack(spacing: 0) {
+                                ForEach(Array(viewModel.deployments.enumerated()), id: \.element.id) { index, deployment in
+                                    deploymentRow(deployment, position: RailPosition(
+                                        index: index, count: viewModel.deployments.count, startsRail: true
+                                    ))
+                                }
                             }
                         }
                     }
+
+                    metadata
                 }
                 .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
-                .padding(.vertical, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
                 .appContentWidth(AppLayout.detailMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
         .navigationTitle(resource.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load(resource: resource) }
         .refreshable { await viewModel.load(resource: resource, forceRefresh: true) }
         .confirmationDialog(
@@ -172,147 +156,91 @@ struct HostingResourceDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 14) {
-                ProviderMark(provider: provider, size: 26)
-                    .frame(width: 52, height: 52)
-                    .background(provider.accentColor.opacity(0.105))
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.iconRadius, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: AppTheme.iconRadius, style: .continuous)
-                            .strokeBorder(provider.accentColor.opacity(0.12), lineWidth: 0.5)
+        VStack(alignment: .leading, spacing: 22) {
+            HStack(spacing: RailMetrics.textInset) {
+                ProviderMark(provider: provider, size: 22)
+                    .frame(width: RailMetrics.stop, height: RailMetrics.stop)
+                    .background(AppTheme.surfaceRaised, in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    if let status = resource.status {
+                        AppStatusBadge(text: status, tone: .status(status))
                     }
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(resource.name)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(2)
-                    if !resourceSubtitle.isEmpty {
-                        Text(resourceSubtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                }
-                Spacer(minLength: 8)
-                if let status = resource.status {
-                    AppStatusBadge(text: status, tone: .status(status))
+                    Text(resourceSubtitle.isEmpty ? provider.displayName : resourceSubtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
             }
 
-            LazyVGrid(columns: actionColumns, spacing: 10) {
-                if let urlString = resource.url, let url = URL(string: urlString) {
-                    Button { UIApplication.shared.open(url) } label: { actionLabel("Open", icon: "arrow.up.right") }
-                }
-                if let url = viewModel.api.dashboardURL(for: resource) {
-                    Button { UIApplication.shared.open(url) } label: { actionLabel("Dashboard", icon: "safari.fill") }
-                }
-                if let label = provider.primaryActionLabel {
-                    Button { showActionConfirmation = true } label: { actionLabel(label, icon: "arrow.clockwise") }
-                        .disabled(viewModel.isActing)
-                }
+            actions
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: 560)
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        HStack(spacing: 10) {
+            if let urlString = resource.url, let url = URL(string: urlString) {
+                Button("Open site") { UIApplication.shared.open(url) }
             }
-            .buttonStyle(PressScaleButtonStyle())
+            if let url = viewModel.api.dashboardURL(for: resource) {
+                Button("Dashboard") { UIApplication.shared.open(url) }
+            }
+            if let label = provider.primaryActionLabel {
+                Button(label) { showActionConfirmation = true }
+                    .disabled(viewModel.isActing)
+            }
         }
-        .padding(18)
-        .providerSurface(accent: provider.accentColor)
-    }
-
-    private var actionColumns: [GridItem] {
-        if horizontalSizeClass != .regular {
-            return [GridItem(.adaptive(minimum: 120), spacing: 10)]
-        }
-        return Array(
-            repeating: GridItem(.flexible(), spacing: 10),
-            count: max(1, availableActionCount)
-        )
-    }
-
-    private var availableActionCount: Int {
-        var count = 0
-        if resource.url.flatMap(URL.init(string:)) != nil { count += 1 }
-        if viewModel.api.dashboardURL(for: resource) != nil { count += 1 }
-        if provider.primaryActionLabel != nil { count += 1 }
-        return min(count, 3)
-    }
-
-    private var deploymentColumns: [GridItem] {
-        AppLayout.adaptiveColumns(
-            for: horizontalSizeClass,
-            regularMinimum: 340,
-            regularMaximum: 440,
-            spacing: 14
-        )
+        .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
     }
 
     private var metadata: some View {
         NavigationLink {
             ProviderFullAPICatalogView(account: account)
         } label: {
-            HStack(spacing: 12) {
-                AppIconTile(icon: "terminal.fill", tint: provider.accentColor, size: 36)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Complete API")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                    Text("Search official operations or send a manual raw request")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-            .padding(16)
+            AppLinkRow(
+                title: "Full \(provider.displayName) API",
+                subtitle: "Search every official operation or send your own request"
+            )
             .appSurface()
         }
         .buttonStyle(PressScaleButtonStyle())
     }
 
-    private func deploymentRow(_ deployment: HostingDeployment) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(deployment.title)
-                    .font(.subheadline.weight(.semibold))
+    private func deploymentRow(_ deployment: HostingDeployment, position: RailPosition) -> some View {
+        let style = DeploymentStopStyle(state: deployment.status)
+        return DeploymentRailRow(position: position, isPreview: false, style: style) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(deployment.commitMessage.flatMap { $0.isEmpty ? nil : $0 } ?? deployment.title)
+                    .font(.headline)
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(2)
-                Spacer(minLength: 8)
-                AppStatusBadge(text: deployment.status, tone: .status(deployment.status))
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(deployment.branch.flatMap { $0.isEmpty ? nil : "From \($0)" } ?? deployment.status.sentenceCased.capitalizedFirst)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if style == .failed {
+                        Text(deployment.status.sentenceCased.capitalizedFirst)
+                            .fontWeight(.medium)
+                            .foregroundStyle(AppTheme.danger)
+                    } else if let date = deployment.createdAt {
+                        Text(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+                .font(.footnote)
             }
-            if let message = deployment.commitMessage, !message.isEmpty {
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(3)
-            }
-            HStack(spacing: 8) {
-                if let branch = deployment.branch, !branch.isEmpty { Label(branch, systemImage: "arrow.triangle.branch").lineLimit(1) }
-                if let date = deployment.createdAt { Text(date.formatted(date: .abbreviated, time: .shortened)) }
-            }
-            .font(.caption)
-            .foregroundStyle(AppTheme.textTertiary)
         }
-        .padding(15)
-        .appSurface()
-    }
-
-    private func actionLabel(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AppTheme.textPrimary)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
-            .background(AppTheme.surfaceRaised)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private var resourceSubtitle: String {
         [resource.kind, resource.region]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
     }
 
     private var historyTitle: String {

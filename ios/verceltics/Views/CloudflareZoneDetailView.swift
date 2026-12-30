@@ -489,24 +489,12 @@ struct CloudflareZoneDetailView: View {
         }
     }
 
-    private var metricColumns: [GridItem] {
-        if horizontalSizeClass == .regular {
-            return AppLayout.adaptiveColumns(
-                for: horizontalSizeClass,
-                regularMinimum: 200,
-                regularMaximum: 250,
-                spacing: 10
-            )
-        }
-        return [GridItem(.flexible()), GridItem(.flexible())]
-    }
-
     private var breakdownColumns: [GridItem] {
         AppLayout.adaptiveColumns(
             for: horizontalSizeClass,
             regularMinimum: 360,
             regularMaximum: 520,
-            spacing: 12
+            spacing: 40
         )
     }
 
@@ -515,25 +503,20 @@ struct CloudflareZoneDetailView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     zoneHeader
                     if let error = viewModel.zoneError {
-                        unavailableCard(title: "Zone details could not refresh", message: error)
+                        AppFeedbackBanner(title: "Zone didn’t refresh", message: error)
                     }
+                    trafficSection
+
+                    if let breakdowns = viewModel.analyticsBreakdowns, viewModel.analytics != nil {
+                        analyticsBreakdownSection(breakdowns)
+                    } else if let error = viewModel.analyticsBreakdownError {
+                        AppFeedbackBanner(title: "Breakdowns didn’t load", message: error)
+                    }
+
                     controlCenterLinks
-                    analyticsRangeRail
-
-                    if let analytics = viewModel.analytics {
-                        analyticsSection(analytics)
-                        if let breakdowns = viewModel.analyticsBreakdowns {
-                            analyticsBreakdownSection(breakdowns)
-                        } else if let error = viewModel.analyticsBreakdownError {
-                            unavailableCard(title: "Analytics breakdowns unavailable", message: error)
-                        }
-                    } else if let error = viewModel.analyticsError {
-                        unavailableCard(title: "Analytics unavailable", message: error)
-                    }
-
                     zoneDetails
                     CloudflareWriteNotice()
 
@@ -543,12 +526,14 @@ struct CloudflareZoneDetailView: View {
 
                     dnsSection
                 }
-                .padding(AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .appContentWidth(AppLayout.catalogMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
         .navigationTitle(viewModel.zone.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: "Search DNS records")
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
@@ -616,7 +601,7 @@ struct CloudflareZoneDetailView: View {
                 Text("\(record.name) → \(record.content ?? "structured data") will be permanently removed.")
             }
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var controlCenterLinks: some View {
@@ -626,9 +611,8 @@ struct CloudflareZoneDetailView: View {
             } label: {
                 CloudflareResourceRow(
                     icon: "switch.2",
-                    title: "Zone & DNS operations",
-                    subtitle: "DNSSEC, settings, activation, quotas and DNS analytics",
-                    tint: CloudflareStyle.orange
+                    title: "Zone and DNS settings",
+                    subtitle: "DNSSEC, zone settings, quotas and DNS queries"
                 )
             }
             .buttonStyle(.plain)
@@ -640,334 +624,194 @@ struct CloudflareZoneDetailView: View {
             } label: {
                 CloudflareResourceRow(
                     icon: "lock.shield.fill",
-                    title: "Security center",
-                    subtitle: "WAF, firewall, rate limits, certificates, bots and API Shield",
-                    tint: CloudflareStyle.amber
+                    title: "Security",
+                    subtitle: "Firewall, rate limits, certificates and bots"
                 )
             }
             .buttonStyle(.plain)
         }
-        .cloudflarePanel(accentOpacity: 0.07)
+        .appSurface()
     }
 
     private var analyticsRangeRail: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Traffic interval", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                if viewModel.isAnalyticsLoading {
-                    ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
-                }
-            }
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(CloudflareAnalyticsRange.allCases) { range in
-                        Button {
-                            if range == .custom {
-                                showingCustomAnalyticsRange = true
-                            } else {
-                                Task { await viewModel.selectAnalyticsRange(range) }
-                            }
-                        } label: {
-                            Text(range.displayName)
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(
-                                    viewModel.selectedAnalyticsRange == range ? .black : AppTheme.textSecondary
-                                )
-                                .padding(.horizontal, 13)
-                                .frame(height: 34)
-                                .background(
-                                    viewModel.selectedAnalyticsRange == range
-                                        ? CloudflareStyle.orange
-                                        : AppTheme.divider,
-                                    in: Capsule()
-                                )
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(CloudflareAnalyticsRange.allCases) { range in
+                    AppChip(title: range.displayName, isSelected: viewModel.selectedAnalyticsRange == range) {
+                        if range == .custom {
+                            showingCustomAnalyticsRange = true
+                        } else {
+                            Task { await viewModel.selectAnalyticsRange(range) }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
-
-            Text("Cloudflare automatically applies this zone’s retention and query-width limits.")
-                .font(.footnote)
-                .foregroundStyle(AppTheme.textSecondary)
         }
-        .padding(14)
-        .cloudflarePanel(accentOpacity: 0.045)
+        .scrollClipDisabled()
+    }
+
+    private var trafficSection: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                AppSectionHeader(title: "Traffic")
+                if viewModel.isAnalyticsLoading { ProgressView().controlSize(.small) }
+            }
+            analyticsRangeRail
+
+            if let analytics = viewModel.analytics {
+                analyticsSection(analytics)
+            } else if let error = viewModel.analyticsError {
+                AppFeedbackBanner(title: "Traffic didn’t load", message: error)
+            }
+        }
     }
 
     private var zoneHeader: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "globe.americas.fill", tint: CloudflareStyle.orange, size: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.zone.name)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(viewModel.zone.plan?.name ?? viewModel.zone.type?.capitalized ?? "Cloudflare zone")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-
-                Spacer(minLength: 8)
-                CloudflareStatusPill(
-                    text: (viewModel.zone.paused == true ? "PAUSED" : viewModel.zone.status?.uppercased()) ?? "UNKNOWN",
-                    color: viewModel.zone.isActive ? CloudflareStyle.green : CloudflareStyle.amber
-                )
+        CloudflareDetailHeader(
+            subtitle: viewModel.zone.plan?.name ?? viewModel.zone.type?.capitalized ?? "Cloudflare zone",
+            status: viewModel.zone.paused == true ? "Paused" : viewModel.zone.status ?? "Unknown",
+            statusColor: viewModel.zone.isActive ? AppTheme.success : AppTheme.warning
+        ) {
+            if let url = URL(string: "https://\(viewModel.zone.name)") {
+                Button("Open site") { UIApplication.shared.open(url) }
             }
-
-            HStack(spacing: 9) {
-                if let url = URL(string: "https://\(viewModel.zone.name)") {
-                    openButton("Open site", icon: "arrow.up.right", url: url)
-                }
-                if let accountID = viewModel.zone.account?.id,
-                   !accountID.isEmpty,
-                   let url = URL(string: "https://dash.cloudflare.com/\(accountID)/\(viewModel.zone.name)") {
-                    openButton("Dashboard", icon: "safari", url: url)
-                }
-                CloudflareActionButton(
-                    title: "Purge cache",
-                    icon: "arrow.triangle.2.circlepath",
-                    isWorking: viewModel.workingResourceID == "cache-purge"
-                ) {
-                    showingPurgeCache = true
-                }
+            if let accountID = viewModel.zone.account?.id,
+               !accountID.isEmpty,
+               let url = URL(string: "https://dash.cloudflare.com/\(accountID)/\(viewModel.zone.name)") {
+                Button("Dashboard") { UIApplication.shared.open(url) }
             }
+            Button("Purge cache") { showingPurgeCache = true }
+                .disabled(viewModel.workingResourceID == "cache-purge")
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
     }
 
     private func analyticsSection(_ analytics: CloudflareZoneAnalyticsSummary) -> some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Text(analytics.chartTitle)
-                    .font(.caption.weight(.semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                Text(analytics.granularity.displayName)
-                    .font(.caption2.weight(.semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(CloudflareStyle.orange)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(CloudflareStyle.orange.opacity(0.1), in: Capsule())
-            }
-            .padding(.horizontal, 4)
-
+        let totals = analytics.totals
+        return VStack(alignment: .leading, spacing: 24) {
             if analytics.isWindowLimited {
-                Label(
-                    "Cloudflare shortened this range to fit the zone's analytics limit",
-                    systemImage: "clock.badge.checkmark"
-                )
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(CloudflareStyle.amber)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 4)
+                Text("This plan keeps less history, so Cloudflare shortened the period.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            LazyVGrid(
-                columns: metricColumns,
-                spacing: 10
-            ) {
-                CloudflareMetricCard(
-                    title: "Requests",
-                    value: analytics.totals.requests.formatted(.number.notation(.compactName)),
-                    icon: "arrow.left.arrow.right"
-                )
-                CloudflareMetricCard(
-                    title: "Visitors",
-                    value: analytics.totals.uniqueVisitors.formatted(.number.notation(.compactName)),
-                    icon: "person.2.fill",
-                    accent: CloudflareStyle.amber
-                )
-                CloudflareMetricCard(
-                    title: "Bandwidth",
-                    value: ByteCountFormatter.string(fromByteCount: analytics.totals.bytes, countStyle: .file),
-                    icon: "network"
-                )
-                CloudflareMetricCard(
-                    title: "Cache hit",
-                    value: analytics.totals.cacheHitRate.map { "\($0.formatted(.number.precision(.fractionLength(1))))%" } ?? "—",
-                    icon: "bolt.horizontal.fill",
-                    accent: CloudflareStyle.green
-                )
-                CloudflareMetricCard(
-                    title: "Page views",
-                    value: analytics.totals.pageViews.formatted(.number.notation(.compactName)),
-                    icon: "eye.fill",
-                    accent: CloudflareStyle.amber
-                )
-                CloudflareMetricCard(
-                    title: "Cached bytes",
-                    value: ByteCountFormatter.string(fromByteCount: analytics.totals.cachedBytes, countStyle: .file),
-                    icon: "externaldrive.fill",
-                    accent: CloudflareStyle.green
-                )
-                CloudflareMetricCard(
-                    title: "Threats",
-                    value: analytics.totals.threats.formatted(.number.notation(.compactName)),
-                    icon: "shield.lefthalf.filled.badge.checkmark",
-                    accent: analytics.totals.threats > 0 ? CloudflareStyle.red : CloudflareStyle.green
-                )
-                CloudflareMetricCard(
-                    title: "HTTPS",
-                    value: analytics.totals.encryptedRequestRate.map { "\($0.formatted(.number.precision(.fractionLength(1))))%" } ?? "—",
-                    icon: "lock.fill",
-                    accent: CloudflareStyle.green
-                )
-            }
+            MetricTrio(metrics: [
+                LineMetric(title: "Requests", value: compact(totals.requests), color: AppTheme.lineHosting),
+                LineMetric(title: "Visitors", value: compact(totals.uniqueVisitors), color: AppTheme.lineRegistrars),
+                LineMetric(title: "Cache hit", value: percent(totals.cacheHitRate), color: AppTheme.lineSites),
+            ])
 
-            if !analytics.series.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Text("TRAFFIC TREND")
-                            .font(.caption.weight(.semibold))
-                            .tracking(0.8)
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Spacer()
-                        Text(analytics.totals.pageViews.formatted() + " page views")
-                            .font(.caption.weight(.medium).monospacedDigit())
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
+            if !analytics.series.isEmpty { trafficChart(analytics.series) }
 
-                    Chart(analytics.series) { point in
-                        AreaMark(
-                            x: .value("Time", point.timestamp),
-                            y: .value("Requests", point.metrics.requests)
-                        )
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [CloudflareStyle.orange.opacity(0.28), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-
-                        LineMark(
-                            x: .value("Time", point.timestamp),
-                            y: .value("Requests", point.metrics.requests)
-                        )
-                        .foregroundStyle(CloudflareStyle.orange)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                    }
-                    .chartXAxis {
-                        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                            AxisValueLabel(format: .dateTime.weekday(.abbreviated))
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
-                            AxisGridLine().foregroundStyle(AppTheme.textTertiary)
-                        }
-                    }
-                    .chartYAxis {
-                        AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
-                            AxisValueLabel()
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary)
-                            AxisGridLine().foregroundStyle(AppTheme.textTertiary)
-                        }
-                    }
-                    .frame(height: horizontalSizeClass == .regular ? 300 : 210)
-                }
-                .padding(16)
-                .cloudflarePanel(accentOpacity: 0.055)
+            AppRowGroup {
+                AppDetailRow(title: "Bandwidth", value: ByteCountFormatter.string(fromByteCount: totals.bytes, countStyle: .file))
+                AppDetailRow(title: "Served from cache", value: ByteCountFormatter.string(fromByteCount: totals.cachedBytes, countStyle: .file))
+                AppDetailRow(title: "Page views", value: totals.pageViews.formatted())
+                AppDetailRow(title: "HTTPS requests", value: percent(totals.encryptedRequestRate))
+                AppDetailRow(title: "Threats", value: totals.threats.formatted())
             }
         }
+    }
+
+    private func compact(_ value: Int64) -> String {
+        value.formatted(.number.notation(.compactName))
+    }
+
+    private func percent(_ value: Double?) -> String {
+        value.map { "\($0.formatted(.number.precision(.fractionLength(0...1))))%" } ?? "None"
+    }
+
+    private func trafficChart(_ series: [CloudflareZoneAnalyticsPoint]) -> some View {
+        Chart {
+            ForEach(series) { point in
+                LineMark(
+                    x: .value("Time", point.timestamp),
+                    y: .value("Requests", point.metrics.requests)
+                )
+                .foregroundStyle(AppTheme.lineHosting)
+                .interpolationMethod(.monotone)
+                .lineStyle(StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            }
+            if let last = series.last {
+                PointMark(
+                    x: .value("Time", last.timestamp),
+                    y: .value("Requests", last.metrics.requests)
+                )
+                .symbol { AppChartStop(color: AppTheme.lineHosting) }
+            }
+        }
+        .chartXScale(range: .plotDimension(startPadding: 4, endPadding: 12))
+        .chartXAxis {
+            AxisMarks(preset: .aligned, values: .automatic(desiredCount: 4)) {
+                AxisValueLabel(format: viewModel.selectedAnalyticsRange == .hours24
+                    ? .dateTime.hour()
+                    : .dateTime.month(.abbreviated).day())
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textTertiary)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
+                    .foregroundStyle(AppTheme.divider)
+                AxisValueLabel {
+                    if let number = value.as(Double.self), number > 0 {
+                        Text(number.formatted(.number.notation(.compactName)))
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textTertiary)
+                    }
+                }
+            }
+        }
+        .frame(height: horizontalSizeClass == .regular ? 300 : 220)
+        .accessibilityLabel("Requests over time")
     }
 
     @ViewBuilder
     private func analyticsBreakdownSection(_ breakdowns: CloudflareZoneAnalyticsBreakdowns) -> some View {
-        let sections: [(String, String, [CloudflareAnalyticsBreakdownItem])] = [
-            ("Countries", "globe.americas.fill", breakdowns.countries),
-            ("Status codes", "number.square.fill", breakdowns.statusCodes),
-            ("Content types", "doc.fill", breakdowns.contentTypes),
-            ("TLS protocols", "lock.shield.fill", breakdowns.tlsProtocols),
-            ("Browsers", "safari.fill", breakdowns.browsers),
-            ("IP classes", "network", breakdowns.ipClasses),
-            ("Threat paths", "shield.lefthalf.filled", breakdowns.threatTypes)
-        ].filter { !$0.2.isEmpty }
+        let sections: [(String, [CloudflareAnalyticsBreakdownItem])] = [
+            ("Countries", breakdowns.countries),
+            ("Status codes", breakdowns.statusCodes),
+            ("Content types", breakdowns.contentTypes),
+            ("Browsers", breakdowns.browsers),
+            ("TLS versions", breakdowns.tlsProtocols),
+            ("IP classes", breakdowns.ipClasses),
+            ("Threat paths", breakdowns.threatTypes)
+        ].filter { !$0.1.isEmpty }
 
-        if !sections.isEmpty || breakdowns.encryptedBytes > 0 {
-            VStack(spacing: 12) {
-                HStack {
-                    Text("TRAFFIC BREAKDOWNS")
-                        .font(.caption.weight(.semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(AppTheme.textSecondary)
-                    Spacer()
-                    if breakdowns.encryptedBytes > 0 {
-                        Text(ByteCountFormatter.string(fromByteCount: breakdowns.encryptedBytes, countStyle: .file) + " encrypted")
-                            .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(CloudflareStyle.green)
-                    }
-                }
-                .padding(.horizontal, 4)
-
-                LazyVGrid(columns: breakdownColumns, alignment: .leading, spacing: 12) {
-                    ForEach(sections, id: \.0) { section in
-                        analyticsBreakdownPanel(title: section.0, icon: section.1, items: section.2)
-                    }
+        if !sections.isEmpty {
+            LazyVGrid(columns: breakdownColumns, alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                ForEach(sections, id: \.0) { section in
+                    analyticsBreakdownPanel(title: section.0, items: section.1)
                 }
             }
         }
     }
 
-    private func analyticsBreakdownPanel(
-        title: String,
-        icon: String,
-        items: [CloudflareAnalyticsBreakdownItem]
-    ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon, count: items.count)
-            Divider().overlay(AppTheme.divider)
-            ForEach(Array(items.prefix(12))) { item in
-                CloudflareResourceRow(
-                    icon: icon,
-                    title: item.label,
-                    subtitle: analyticsBreakdownSubtitle(item),
-                    tint: item.threats > 0 ? CloudflareStyle.red : CloudflareStyle.orange
-                ) {
-                    Text(analyticsBreakdownValue(item))
-                        .font(.footnote.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textPrimary)
-                }
-                if item.id != items.prefix(12).last?.id {
-                    Divider().overlay(AppTheme.strokeSoft).padding(.leading, 64)
+    private func analyticsBreakdownPanel(title: String, items: [CloudflareAnalyticsBreakdownItem]) -> some View {
+        let shown = Array(items.prefix(6))
+        let largest = Double(shown.map(breakdownCount).max() ?? 1)
+        return AppSection(title: title) {
+            VStack(spacing: 16) {
+                ForEach(shown) { item in
+                    ShareRow(
+                        label: item.label,
+                        value: compact(breakdownCount(item)),
+                        fraction: Double(breakdownCount(item)) / max(largest, 1)
+                    )
                 }
             }
         }
-        .cloudflarePanel()
     }
 
-    private func analyticsBreakdownValue(_ item: CloudflareAnalyticsBreakdownItem) -> String {
-        let value = item.requests > 0 ? item.requests : item.pageViews
-        return value.formatted(.number.notation(.compactName))
+    private func breakdownCount(_ item: CloudflareAnalyticsBreakdownItem) -> Int64 {
+        item.requests > 0 ? item.requests : item.pageViews
     }
 
-    private func analyticsBreakdownSubtitle(_ item: CloudflareAnalyticsBreakdownItem) -> String? {
-        var values: [String] = []
-        if item.bytes > 0 {
-            values.append(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file))
-        }
-        if item.threats > 0 {
-            values.append("\(item.threats.formatted()) threats")
-        }
-        if item.pageViews > 0 {
-            values.append("\(item.pageViews.formatted()) page views")
-        }
-        return values.isEmpty ? nil : values.joined(separator: " · ")
-    }
+
 
     private var zoneDetails: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Zone", icon: "info.circle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Zone") {
             CloudflareDetailRow(icon: "number", title: "Zone ID", value: viewModel.zone.id)
             CloudflareDetailRow(icon: "building.2", title: "Account", value: viewModel.zone.account?.name ?? "Unknown")
             CloudflareDetailRow(icon: "building.columns", title: "Registrar", value: viewModel.zone.originalRegistrar ?? "Unknown")
@@ -982,24 +826,14 @@ struct CloudflareZoneDetailView: View {
                 value: (viewModel.zone.developmentMode ?? 0) > 0 ? "Active" : "Off"
             )
         }
-        .cloudflarePanel()
     }
 
     private var dnsSection: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(
-                title: "DNS records",
-                icon: "server.rack",
-                count: filteredDNSRecords.count,
-                actionTitle: "Add record"
-            ) {
-                editingRecord = DNSRecordSheetItem(record: nil)
-            }
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "DNS records", count: filteredDNSRecords.count, actionTitle: "Add record", action: { editingRecord = DNSRecordSheetItem(record: nil) }) {
 
             if viewModel.isDNSLoading {
                 ProgressView()
-                    .tint(CloudflareStyle.orange)
+                    .tint(AppTheme.lineHosting)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 34)
             } else if let error = viewModel.dnsError, viewModel.dnsRecords.isEmpty {
@@ -1020,47 +854,52 @@ struct CloudflareZoneDetailView: View {
                 ForEach(filteredDNSRecords, id: \.id) { record in
                     dnsRecordRow(record)
                     if record.id != filteredDNSRecords.last?.id {
-                        Divider().overlay(AppTheme.divider).padding(.leading, 64)
+                        AppInsetDivider(leading: 18)
                     }
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private func dnsRecordRow(_ record: CloudflareDNSRecord) -> some View {
-        HStack(spacing: 12) {
-            Text(record.type)
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                .foregroundStyle(record.proxied == true ? CloudflareStyle.orange : AppTheme.textSecondary)
-                .frame(width: 42, height: 34)
-                .background(record.proxied == true ? CloudflareStyle.orange.opacity(0.09) : AppTheme.stroke)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        HStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(record.type)
+                    .font(.mono(weight: .semibold))
+                    .foregroundStyle(record.proxied == true ? AppTheme.lineHosting : AppTheme.textSecondary)
+                    .frame(width: 54, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(record.name)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(AppTheme.textPrimary)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(record.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if record.locked == true {
+                            Image(systemName: "lock.fill")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .accessibilityLabel("Locked")
+                        }
+                    }
+                    Text(record.content ?? "Structured record data")
+                        .font(.mono())
+                        .foregroundStyle(AppTheme.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    if record.locked == true {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 8, weight: .semibold))
-                            .foregroundStyle(AppTheme.textTertiary)
+                    if record.proxied == true {
+                        Text("Proxied")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
                     }
                 }
-                Text(record.content ?? "Structured record data")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                Spacer(minLength: 0)
             }
-
-            Spacer(minLength: 6)
+            .accessibilityElement(children: .combine)
 
             if viewModel.workingResourceID == record.id {
-                ProgressView().controlSize(.small).tint(CloudflareStyle.orange)
+                ProgressView().controlSize(.small).frame(width: 44, height: 44)
             } else {
                 Menu {
                     Button {
@@ -1083,39 +922,17 @@ struct CloudflareZoneDetailView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 44, height: 44)
+                    CloudflareMoreLabel()
                 }
+                .accessibilityLabel("Actions for \(record.type) \(record.name)")
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 18)
+        .padding(.trailing, 6)
         .padding(.vertical, 12)
     }
 
-    private func unavailableCard(title: String, message: String) -> some View {
-        CloudflareEmptySection(icon: "chart.xyaxis.line", title: title, message: message)
-            .cloudflarePanel()
-    }
 
-    private func openButton(_ title: String, icon: String, url: URL) -> some View {
-        Button {
-            UIApplication.shared.open(url)
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon).font(.caption.weight(.semibold))
-                Text(title).font(.subheadline.weight(.semibold))
-            }
-            .foregroundStyle(AppTheme.textPrimary)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(AppTheme.stroke)
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
-        }
-        .buttonStyle(PressScaleButtonStyle())
-    }
 }
 
 private struct DNSRecordSheetItem: Identifiable {
@@ -1142,19 +959,18 @@ private struct CloudflareCustomAnalyticsRangeView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("CUSTOM TRAFFIC WINDOW")
-                            .font(.system(size: 10, weight: .semibold))
-                            .tracking(1)
-                            .foregroundStyle(CloudflareStyle.orange)
+                        Text("Custom traffic window")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(AppTheme.lineHosting)
                         Text("Choose any range. Cloudflare will shorten it only when your zone’s plan or dataset retention requires it.")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .cloudflarePanel(accentOpacity: 0.07)
+                    .appSurface()
 
                     VStack(spacing: 0) {
                         DatePicker("From", selection: $from, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
@@ -1163,9 +979,9 @@ private struct CloudflareCustomAnalyticsRangeView: View {
                         DatePicker("To", selection: $to, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                             .padding(16)
                     }
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
-                    .cloudflarePanel()
+                    .appSurface()
 
                     if let errorMessage {
                         CloudflareActionResultBanner(message: errorMessage, isError: true)
@@ -1174,17 +990,9 @@ private struct CloudflareCustomAnalyticsRangeView: View {
                     Button {
                         apply()
                     } label: {
-                        HStack(spacing: 8) {
-                            if isApplying { ProgressView().controlSize(.small).tint(.black) }
-                            Text(isApplying ? "Loading range…" : "Apply range")
-                                .font(.system(size: 14, weight: .semibold))
-                        }
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(CloudflareStyle.orange, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        Text(isApplying ? "Loading" : "Apply range")
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(AppPrimaryButtonStyle())
                     .disabled(isApplying)
                 }
                 .padding()

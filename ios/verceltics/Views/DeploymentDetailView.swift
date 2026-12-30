@@ -121,16 +121,17 @@ struct DeploymentDetailView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
-                    headerCard
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    header
                     detailWorkspace
                 }
-                .padding()
-                .frame(maxWidth: hSize == .regular ? AppLayout.detailMaxWidth : .infinity)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, AppLayout.pagePadding(for: hSize))
+                .padding(.top, 12)
+                .padding(.bottom, 40)
+                .appContentWidth(AppLayout.detailMaxWidth, horizontalSizeClass: hSize)
             }
         }
-        .navigationTitle("Deployment")
+        .navigationTitle(project.name)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await loadEvents()
@@ -144,10 +145,10 @@ struct DeploymentDetailView: View {
     private var detailWorkspace: some View {
         if hSize == .regular {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 16) {
-                    metadataCard
-                        .frame(width: 300)
-                    eventsCard
+                HStack(alignment: .top, spacing: 40) {
+                    metadataSection
+                        .frame(width: 320)
+                    eventsSection
                         .frame(minWidth: 420, maxWidth: .infinity)
                 }
 
@@ -159,141 +160,128 @@ struct DeploymentDetailView: View {
     }
 
     private var compactDetailWorkspace: some View {
-        VStack(spacing: 16) {
-            metadataCard
-            eventsCard
+        VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+            metadataSection
+            eventsSection
         }
     }
 
-    private var headerCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 12) {
-                ProjectIcon(domain: project.primaryDomain, name: project.name)
+    private var tone: AppStatusTone { .status(deployment.displayState) }
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(project.name)
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
+    /// What happened, in the order people ask: did it work, what was it, when.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                Circle()
+                    .fill(tone.color)
+                    .frame(width: RailMetrics.smallStop, height: RailMetrics.smallStop)
+                Text(deployment.displayState.sentenceCased)
+                    .font(.headline)
+                    .foregroundStyle(tone == .danger || tone == .warning ? tone.color : AppTheme.textPrimary)
+            }
+            .accessibilityElement(children: .combine)
 
-                    Text(deployment.url ?? project.primaryDomain ?? "Deployment")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+            Text(deployment.meta?.githubCommitMessage ?? deployment.url ?? "Deployment")
+                .font(.title)
+                .foregroundStyle(AppTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
 
-                Spacer(minLength: 8)
-
-                statusPill(deployment.displayState)
+            if let date = deployment.date {
+                Text("\(deployment.displayTarget), \(date.formatted(.relative(presentation: .named)))")
+                    .font(.body)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.top, 8)
             }
 
-            HStack(spacing: 10) {
-                if let url = deployment.url.flatMap({ URL(string: "https://\($0)") }) {
-                    openButton("Open", icon: "arrow.up.right", url: url)
+            let openURL = deployment.url.flatMap { URL(string: "https://\($0)") }
+            let inspectorURL = deployment.inspectorUrl.flatMap(URL.init(string:))
+            if openURL != nil || inspectorURL != nil {
+                HStack(spacing: 10) {
+                    if let openURL {
+                        Button("Open website") { UIApplication.shared.open(openURL) }
+                            .buttonStyle(AppPrimaryButtonStyle())
+                    }
+                    if let inspectorURL {
+                        Button("Inspect") { UIApplication.shared.open(inspectorURL) }
+                            .buttonStyle(AppPrimaryButtonStyle(fill: AppTheme.surfaceRaised, label: AppTheme.textPrimary))
+                    }
                 }
-
-                if let inspectorURL = deployment.inspectorUrl.flatMap(URL.init(string:)) {
-                    openButton("Inspect", icon: "magnifyingglass", url: inspectorURL)
-                }
+                .frame(maxWidth: 460)
+                .padding(.top, 24)
             }
         }
-        .padding(18)
-        .deploymentPanel()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var metadataCard: some View {
-        infoPanel(title: "Details", icon: "shippingbox.fill") {
-            VStack(spacing: 0) {
-                detailRow(icon: "scope", title: "Target", value: deployment.displayTarget)
-
-                detailRow(
-                    icon: "clock.fill",
-                    title: "Created",
-                    value: deployment.date?.formatted(.relative(presentation: .named)) ?? "Unknown"
-                )
-
-                if let creator = deployment.creator?.username ?? deployment.creator?.email {
-                    detailRow(icon: "person.fill", title: "Creator", value: creator)
-                }
-
-                if let repo = repositoryName {
-                    detailRow(icon: "chevron.left.forwardslash.chevron.right", title: "Repository", value: repo)
-                }
-
+    private var metadataSection: some View {
+        AppSection(title: "Details") {
+            AppRowGroup {
+                AppDetailRow(title: "Target", value: deployment.displayTarget)
                 if let branch = deployment.meta?.githubCommitRef {
-                    detailRow(icon: "arrow.triangle.branch", title: "Branch", value: branch)
+                    AppDetailRow(title: "Branch", value: branch)
                 }
-
                 if let sha = deployment.meta?.githubCommitSha {
-                    detailRow(icon: "number", title: "Commit", value: String(sha.prefix(12)))
+                    AppDetailRow(title: "Commit", value: String(sha.prefix(12)), isCode: true)
                 }
-
-                if let message = deployment.meta?.githubCommitMessage {
-                    detailRow(icon: "text.bubble.fill", title: "Message", value: message)
+                if let repo = repositoryName {
+                    AppDetailRow(title: "Repository", value: repo)
+                }
+                if let creator = deployment.creator?.username ?? deployment.creator?.email {
+                    AppDetailRow(title: "Creator", value: creator)
+                }
+                if let url = deployment.url {
+                    AppDetailRow(title: "Address", value: url)
                 }
             }
         }
     }
 
-    private var eventsCard: some View {
-        infoPanel(title: "Build Events", icon: "terminal.fill") {
+    private var eventsSection: some View {
+        AppSection(title: "Build events") {
             if vm.isLoadingEvents && !vm.hasLoadedEvents {
-                VStack(spacing: 12) {
-                    ProgressView()
-                        .tint(AppTheme.textSecondary)
-                    Text("Loading events")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 32)
+                LoadingRail(widths: [190, 150, 210])
+                    .accessibilityLabel("Loading events")
             } else if let error = vm.error, !vm.hasLoadedEvents {
-                VStack(spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(AppTheme.warning)
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .multilineTextAlignment(.center)
+                AppFeedbackBanner(
+                    title: "Couldn’t load build events",
+                    message: error,
+                    actionTitle: "Try again"
+                ) {
+                    Task { await loadEvents(forceRefresh: true) }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 22)
-                .padding(.vertical, 28)
             } else if vm.events.isEmpty {
                 if let error = vm.error {
                     AppFeedbackBanner(
                         title: "Event refresh failed",
-                        message: "\(error) Showing the last successful result.",
+                        message: "\(error) These are the events that loaded last.",
                         tint: AppTheme.warning,
                         actionTitle: "Retry"
                     ) {
                         Task { await loadEvents(forceRefresh: true) }
                     }
-                    .padding(12)
+                    .padding(.bottom, 20)
                 }
                 Text("No build events returned")
                     .font(.footnote)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 30)
             } else {
                 VStack(spacing: 0) {
                     if let error = vm.error {
                         AppFeedbackBanner(
                             title: "Event refresh failed",
-                            message: "\(error) Showing the last successful result.",
+                            message: "\(error) These are the events that loaded last.",
                             tint: AppTheme.warning,
                             actionTitle: "Retry"
                         ) {
                             Task { await loadEvents(forceRefresh: true) }
                         }
-                        .padding(12)
+                        .padding(.bottom, 20)
                     }
+                    let events = Array(vm.events.prefix(80))
                     LazyVStack(spacing: 0) {
-                        ForEach(vm.events.prefix(80)) { event in
-                            eventRow(event)
+                        ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
+                            eventRow(event, position: RailPosition(index: index, count: events.count, startsRail: true))
                         }
                     }
                 }
@@ -321,113 +309,50 @@ struct DeploymentDetailView: View {
         )
     }
 
-    private func infoPanel<Content: View>(
-        title: String,
-        icon: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                AppIconTile(icon: icon, tint: AppTheme.signal, size: 28)
-
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            Divider().overlay(AppTheme.divider)
-
-            content()
-        }
-        .deploymentPanel()
-    }
-
-    private func detailRow(icon: String, title: String, value: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textTertiary)
-                .frame(width: 18)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .textCase(.uppercase)
-                    .tracking(0.7)
-
-                Text(value)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-            }
-
-            Spacer(minLength: 8)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
-    }
-
-    private func eventRow(_ event: DeploymentEvent) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+    private func eventRow(_ event: DeploymentEvent, position: RailPosition) -> some View {
+        let color = eventColor(event)
+        return HStack(alignment: .top, spacing: 14) {
             Circle()
-                .fill(eventColor(event))
-                .frame(width: 7, height: 7)
-                .padding(.top, 7)
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 7) {
-                    Text(event.type)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(eventColor(event))
-                        .textCase(.uppercase)
-                        .lineLimit(1)
-
+                .fill(color)
+                .frame(width: 9, height: 9)
+                .padding(3)
+                .background(AppTheme.canvas, in: Circle())
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(Self.eventTitle(event.type))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(color == AppTheme.danger ? color : AppTheme.textPrimary)
+                    Spacer(minLength: 0)
                     Text(event.date.formatted(.dateTime.hour().minute().second()))
-                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
-
                 Text(event.message)
-                    .font(.footnote.monospaced())
-                    .foregroundStyle(AppTheme.textPrimary)
+                    .font(.mono(size: 13))
+                    .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(4)
                     .textSelection(.enabled)
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
-    }
-
-    private func openButton(_ title: String, icon: String, url: URL) -> some View {
-        Button {
-            UIApplication.shared.open(url)
-        } label: {
-            HStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 13, weight: .bold))
+        .padding(.bottom, position.isLast ? 0 : 18)
+        .background(alignment: .topLeading) {
+            GeometryReader { geometry in
+                let start: CGFloat = position.isFirst ? 9 : 0
+                Rectangle()
+                    .fill(AppTheme.surfaceRaised)
+                    .frame(width: 3, height: position.isLast ? 9 : geometry.size.height - start)
+                    .offset(x: 6, y: start)
             }
-            .foregroundStyle(AppTheme.textPrimary)
-            .padding(.horizontal, 13)
-            .padding(.vertical, 9)
-            .background(AppTheme.surfaceRaised)
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(AppTheme.stroke, lineWidth: 0.5))
         }
-        .buttonStyle(PressScaleButtonStyle())
     }
 
-    private func statusPill(_ state: String) -> some View {
-        AppStatusBadge(text: state.capitalized, tone: .status(state))
+    private static func eventTitle(_ type: String) -> String {
+        switch type.lowercased() {
+        case "stdout": "Output"
+        case "stderr": "Error output"
+        default: type.sentenceCased.capitalizedFirst
+        }
     }
 
     private func eventColor(_ event: DeploymentEvent) -> Color {
@@ -443,17 +368,8 @@ struct DeploymentDetailView: View {
         case "BUILDING", "INITIALIZING", "COMMAND":
             return AppTheme.signal
         default:
-            return AppTheme.textSecondary
+            return AppTheme.textTertiary
         }
     }
 
-    private func statusColor(_ state: String) -> Color {
-        AppStatusTone.status(state).color
-    }
-}
-
-private extension View {
-    func deploymentPanel() -> some View {
-        appSurface()
-    }
 }

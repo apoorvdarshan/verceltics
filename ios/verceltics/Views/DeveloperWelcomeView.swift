@@ -31,74 +31,50 @@ struct DeveloperWelcomeView: View {
     private var card: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 20) {
                     introduction
+                        .padding(.horizontal, 24)
 
-                    VStack(spacing: 8) {
+                    VStack(spacing: 0) {
                         ForEach(DeveloperWelcomeLink.allCases) { link in
                             linkButton(link)
+                            if link != DeveloperWelcomeLink.allCases.last { AppInsetDivider(leading: 62) }
                         }
                     }
                 }
-                .padding(22)
+                .padding(.top, 28)
+                .padding(.bottom, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
 
-            Rectangle()
-                .fill(AppTheme.divider)
-                .frame(height: 0.5)
-
-            Button {
+            Button("Close") {
                 welcome.close()
-            } label: {
-                Text("Close")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .padding(.vertical, 4)
-                    .foregroundStyle(AppTheme.canvas)
-                    .background(AppTheme.textPrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            .buttonStyle(PressScaleButtonStyle())
+            .buttonStyle(AppPrimaryButtonStyle(fill: AppTheme.textPrimary, label: AppTheme.canvas))
             .accessibilityHint("Dismiss this welcome permanently on this device.")
             .accessibilityIdentifier("developerWelcome.close")
-            .padding(.horizontal, 22)
-            .padding(.vertical, 16)
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 22)
         }
-        .background(AppTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(AppTheme.strokeStrong, lineWidth: 0.5)
-        }
-        .shadow(color: Color.black.opacity(0.2), radius: 30, y: 12)
+        .background(AppTheme.canvas)
+        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
     }
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image("AppLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 46, height: 46)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
-
-                Text("WELCOME TO 2.1")
-                    .font(.caption2.weight(.bold))
-                    .tracking(1)
-                    .foregroundStyle(AppTheme.signal)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            LogoLinesMark(width: 72)
+                .padding(.bottom, 10)
 
             Text("Meet the developer")
-                .font(.title2.weight(.bold))
+                .font(.title)
                 .foregroundStyle(AppTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($headingIsFocused)
 
             Text("Hi, I’m Apoorv. I build Verceltics independently. Say hello, share feedback, or help more people discover the app.")
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(AppTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -111,15 +87,19 @@ struct DeveloperWelcomeView: View {
             // when the user returns, including after the app is terminated.
             openURL(url)
         } label: {
-            HStack(spacing: 12) {
-                AppIconTile(icon: link.icon, tint: link.tint, size: 38)
+            HStack(spacing: 14) {
+                Image(systemName: link.icon)
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(link.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(AppTheme.textPrimary)
                     Text(link.subtitle)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -127,14 +107,14 @@ struct DeveloperWelcomeView: View {
                 Spacer(minLength: 4)
 
                 Image(systemName: "arrow.up.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textTertiary)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
-            .background(AppTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 24)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressScaleButtonStyle())
         .accessibilityHint("Opens an external link. This welcome stays open.")
@@ -175,19 +155,9 @@ private enum DeveloperWelcomeLink: String, CaseIterable, Identifiable {
         switch self {
         case .x: "at"
         case .instagram: "camera"
-        case .productHunt: "arrow.up.circle.fill"
-        case .github: "star.fill"
-        case .discord: "bubble.left.and.bubble.right.fill"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .x: AppTheme.textPrimary
-        case .instagram: .pink
-        case .productHunt: .orange
-        case .github: AppTheme.warning
-        case .discord: .indigo
+        case .productHunt: "arrow.up.circle"
+        case .github: "star"
+        case .discord: "bubble.left.and.bubble.right"
         }
     }
 

@@ -379,7 +379,7 @@ struct HostingProviderAPI {
                 return HostingResource(
                     id: app.id,
                     name: app.name,
-                    subtitle: "\(machines?.count ?? app.fallbackMachineCount) Machines · \(app.volumeCount) volumes",
+                    subtitle: "\(machines?.count ?? app.fallbackMachineCount) machines, \(app.volumeCount) volumes",
                     url: "https://\(app.name).fly.dev",
                     status: Self.flyAppStatus(machineStates: machines?.states),
                     region: nil,
@@ -753,7 +753,7 @@ struct HostingProviderAPI {
                     HostingDeployment(
                         id: string(node, "id")
                             ?? fallbackIdentifier(namespace: "railway-deploy", value: node),
-                        title: "\(string(service, "name") ?? "Service") · \(string(environment, "name") ?? "Environment")",
+                        title: "\(string(service, "name") ?? "Service"), \(string(environment, "name") ?? "Environment")",
                         status: string(node, "status") ?? "UNKNOWN",
                         createdAt: date(node["createdAt"]),
                         url: string(node, "url", "staticUrl"),

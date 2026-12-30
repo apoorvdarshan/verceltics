@@ -44,7 +44,7 @@ nonisolated enum CloudflareAPIError: LocalizedError, Equatable, Sendable {
                 var context: [String] = []
                 if let code = issue.code { context.append("code \(code)") }
                 if let pointer = issue.source?.pointer, !pointer.isEmpty { context.append(pointer) }
-                let suffix = context.isEmpty ? "" : " [\(context.joined(separator: " · "))]"
+                let suffix = context.isEmpty ? "" : " [\(context.joined(separator: ", "))]"
                 return issue.message + suffix
             }
             .filter { !$0.isEmpty }
@@ -672,6 +672,9 @@ actor CloudflareAPI {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
+        #if DEBUG
+        AppScreenFixtureNetwork.install(in: configuration)
+        #endif
         return URLSession(
             configuration: configuration,
             delegate: CloudflareRedirectGuard(),

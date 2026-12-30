@@ -37,7 +37,7 @@ final class VercelticsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Meet the developer"].exists)
         app.buttons["firstConnection.continue"].tap()
 
-        XCTAssertTrue(app.staticTexts["CONNECT A HOSTING PLATFORM"].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.staticTexts["Connect a hosting platform"].waitForExistence(timeout: stepTimeout))
         XCTAssertTrue(app.buttons["connect.hosting.vercel"].exists)
         XCTAssertFalse(app.tabBars.firstMatch.exists, "the workspace tabs need a connection first")
     }
@@ -53,7 +53,7 @@ final class VercelticsUITests: XCTestCase {
         app.buttons["Refresh analytics"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Production deployment"].tap()
-        XCTAssertTrue(app.staticTexts["Build Events"].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.staticTexts["Build events"].waitForExistence(timeout: stepTimeout))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["DNS records"].tap()
         app.buttons["Edit sample A record"].tap()
@@ -62,7 +62,10 @@ final class VercelticsUITests: XCTestCase {
         let record = app.descendants(matching: .any)["sample.address"].firstMatch
         XCTAssertEqual(record.value as? String, "192.0.2.24")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        // The exit button floats over the bottom of the page.
+        app.swipeUp()
         app.buttons["Site performance report"].tap()
+        app.swipeUp()
         app.buttons["Refresh report"].tap()
         app.buttons["sample.exit"].tap()
         XCTAssertTrue(app.buttons["firstConnection.continue"].waitForExistence(timeout: stepTimeout))
@@ -104,13 +107,13 @@ final class VercelticsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["connect.hosting.cloudflare"].exists)
 
         categories.buttons["Registrars"].tap()
-        XCTAssertTrue(app.staticTexts["CONNECT A REGISTRAR"].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.staticTexts["Connect a registrar"].waitForExistence(timeout: stepTimeout))
         XCTAssertTrue(app.buttons["connect.registrar.nameDotCom"].exists)
         XCTAssertTrue(app.buttons["connect.registrar.namecheap"].exists)
         XCTAssertFalse(app.buttons["connect.hosting.vercel"].exists)
 
         categories.buttons["Sites"].tap()
-        XCTAssertTrue(app.staticTexts["CONNECT A SITE SERVICE"].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.staticTexts["Connect a site service"].waitForExistence(timeout: stepTimeout))
         XCTAssertTrue(app.buttons["connect.site.googleSearchConsole"].exists)
         XCTAssertTrue(app.buttons["connect.site.pageSpeed"].exists)
 
@@ -194,7 +197,7 @@ final class VercelticsUITests: XCTestCase {
 
         app.buttons["Connect hosting"].tap()
 
-        XCTAssertTrue(app.staticTexts["CONNECT A HOSTING PLATFORM"].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.staticTexts["Connect a hosting platform"].waitForExistence(timeout: stepTimeout))
         XCTAssertTrue(app.buttons["connect.hosting.vercel"].exists)
         XCTAssertTrue(app.segmentedControls.firstMatch.buttons["Hosting"].isSelected)
     }

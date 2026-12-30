@@ -12,22 +12,22 @@ struct RegistrarDomainDetailView: View {
         ZStack {
             AppTheme.canvas.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     hero
-                    LazyVGrid(columns: detailColumns, alignment: .leading, spacing: 16) {
-                        properties
+                    LazyVGrid(columns: detailColumns, alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                        settings
                         nameservers
                     }
                     if !isSample { liveCatalogLink }
                 }
                 .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
-                .padding(.vertical, 16)
-                .padding(.bottom, 24)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
                 .appContentWidth(AppLayout.detailMaxWidth, horizontalSizeClass: horizontalSizeClass)
             }
         }
         .navigationTitle(domain.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
     }
 
     private var liveCatalogLink: some View {
@@ -35,21 +35,19 @@ struct RegistrarDomainDetailView: View {
             ProviderFullAPICatalogView(account: account)
         } label: {
             HStack(spacing: 12) {
-                AppIconTile(icon: "terminal.fill", tint: provider.accentColor, size: 38)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Complete registrar API")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Search every indexed read and write operation, then inspect the full raw response")
-                        .font(.caption)
+                    Text("Full \(provider.displayName) API")
+                        .font(.headline)
+                    Text("Search every read and write operation and see the raw response.")
+                        .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(AppTheme.textTertiary)
+                Spacer(minLength: 8)
+                CloudflareChevron()
             }
             .foregroundStyle(AppTheme.textPrimary)
-            .padding(16)
+            .padding(18)
             .appSurface()
         }
         .buttonStyle(PressScaleButtonStyle())
@@ -60,118 +58,77 @@ struct RegistrarDomainDetailView: View {
             for: horizontalSizeClass,
             regularMinimum: 340,
             regularMaximum: 450,
-            spacing: 16
+            spacing: 40
         )
     }
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            HStack(spacing: 13) {
-                RegistrarMark(provider: provider, size: 54)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(domain.name)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(2)
-                    AppStatusBadge(
-                        text: domain.status?.uppercased() ?? provider.displayName.uppercased(),
-                        tone: AppStatusTone.status(domain.status ?? "")
-                    )
-                }
-                Spacer()
-            }
-
-            HStack(alignment: .lastTextBaseline) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(expiryValue)
-                    .font(.largeTitle.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(expiryTone.color)
+                    .font(.heroNumber)
+                    .foregroundStyle(needsAttention ? RunwayLine.color(daysLeft: domain.daysUntilExpiry) : AppTheme.textPrimary)
                 Text(expiryLabel)
-                    .font(.caption.weight(.semibold))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.textSecondary)
-                Spacer()
-                if let date = domain.expiresAt {
-                    Text(date.formatted(date: .abbreviated, time: .omitted))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
             }
+            .accessibilityElement(children: .combine)
 
-            HStack(spacing: 10) {
-                if !isSample, let url = URL(string: "https://\(domain.name)") {
-                    Button { UIApplication.shared.open(url) } label: { action("Open domain", icon: "arrow.up.right") }
-                }
-                if !isSample, let url = provider.dashboardURL {
-                    Button { UIApplication.shared.open(url) } label: { action("Registrar", icon: "safari.fill") }
-                }
-            }
-            .buttonStyle(PressScaleButtonStyle())
-        }
-        .padding(18)
-        .providerSurface(accent: provider.accentColor)
-    }
+            DomainLifeline(domain: domain)
+                .padding(.top, 14)
 
-    private var properties: some View {
-        VStack(spacing: 0) {
-            property("Auto renewal", value: booleanText(domain.autoRenew), icon: "arrow.triangle.2.circlepath")
-            Divider().overlay(AppTheme.divider).padding(.leading, 48)
-            property("Transfer lock", value: booleanText(domain.locked), icon: "lock.fill")
-            Divider().overlay(AppTheme.divider).padding(.leading, 48)
-            property("WHOIS privacy", value: booleanText(domain.privacyEnabled), icon: "eye.slash.fill")
-            if let date = domain.createdAt {
-                Divider().overlay(AppTheme.divider).padding(.leading, 48)
-                property("Registered", value: date.formatted(date: .abbreviated, time: .omitted), icon: "calendar.badge.checkmark")
-            }
-        }
-        .appSurface()
-    }
-
-    private var nameservers: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Nameservers", systemImage: "server.rack")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(provider.accentColor)
-            if domain.nameservers.isEmpty {
-                Text("The list endpoint did not include nameservers. Open the API explorer for the domain detail or DNS route.")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-            } else {
-                ForEach(domain.nameservers, id: \.self) { value in
-                    Text(value)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(AppTheme.textSecondary)
+            if !isSample {
+                HStack(spacing: 10) {
+                    if let url = URL(string: "https://\(domain.name)") {
+                        Button("Open website") { UIApplication.shared.open(url) }
+                    }
+                    if let url = provider.dashboardURL {
+                        Button("Open \(provider.displayName)") { UIApplication.shared.open(url) }
+                    }
                 }
+                .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: 470)
+                .padding(.top, 26)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .appSurface()
     }
 
-    private func property(_ title: String, value: String, icon: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(provider.accentColor)
-                .frame(width: 22)
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-            Spacer()
-            Text(value)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.textPrimary)
+    private var needsAttention: Bool { (domain.daysUntilExpiry ?? 365) <= 30 }
+
+    private var settings: some View {
+        AppSection(title: "Settings") {
+            AppRowGroup {
+                AppDetailRow(title: "Status", value: (domain.status ?? "Unknown").sentenceCased.capitalizedFirst)
+                AppDetailRow(title: "Auto-renew", value: booleanText(domain.autoRenew))
+                AppDetailRow(title: "Transfer lock", value: booleanText(domain.locked))
+                AppDetailRow(title: "WHOIS privacy", value: booleanText(domain.privacyEnabled))
+                AppDetailRow(title: "Registrar", value: provider.displayName)
+            }
         }
-        .padding(.horizontal, 15).padding(.vertical, 13)
     }
 
-    private func action(_ title: String, icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(AppTheme.textPrimary)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
-            .background(AppTheme.surfaceRaised)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
+    private var nameservers: some View {
+        AppSection(title: "Nameservers") {
+            if domain.nameservers.isEmpty {
+                Text("\(provider.displayName) didn’t include nameservers in its list. The full API has them.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
+            } else {
+                AppRowGroup {
+                    ForEach(domain.nameservers, id: \.self) { value in
+                        Text(value)
+                            .font(.mono(size: 14))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                            .padding(.horizontal, 18)
+                    }
+                }
+            }
+        }
     }
 
     private var expiryValue: String {
@@ -180,18 +137,72 @@ struct RegistrarDomainDetailView: View {
     }
 
     private var expiryLabel: String {
-        guard let days = domain.daysUntilExpiry else { return "expiry unavailable" }
-        return days < 0 ? "days expired" : "days left"
-    }
-
-    private var expiryTone: AppStatusTone {
-        guard let days = domain.daysUntilExpiry else { return .neutral }
-        if days < 0 { return .danger }
-        if days <= 30 { return .warning }
-        return .success
+        guard let days = domain.daysUntilExpiry else { return "No expiry date" }
+        return days < 0 ? "days since it expired" : (days == 1 ? "day left" : "days left")
     }
 
     private func booleanText(_ value: Bool?) -> String {
-        switch value { case true: "On"; case false: "Off"; case nil: "Not returned" }
+        switch value { case true: "On"; case false: "Off"; case nil: "Unknown" }
+    }
+}
+
+/// The domain's whole life on one line: registered, today, expiry.
+private struct DomainLifeline: View {
+    let domain: RegistrarDomain
+
+    private var elapsed: Double? {
+        guard let created = domain.createdAt, let expires = domain.expiresAt, expires > created else { return nil }
+        return min(max(Date.now.timeIntervalSince(created) / expires.timeIntervalSince(created), 0), 1)
+    }
+
+    var body: some View {
+        let color = RunwayLine.color(daysLeft: domain.daysUntilExpiry)
+        VStack(alignment: .leading, spacing: 12) {
+            if let elapsed {
+                GeometryReader { geometry in
+                    let stop: CGFloat = 13
+                    let travel = geometry.size.width - stop
+                    let today = travel * elapsed
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(AppTheme.track).frame(height: AppTheme.lineWidth)
+                        Capsule()
+                            .fill(color)
+                            .frame(width: geometry.size.width - today, height: AppTheme.lineWidth)
+                            .offset(x: today)
+                        Circle().fill(AppTheme.textTertiary).frame(width: stop, height: stop)
+                        Circle()
+                            .strokeBorder(color, lineWidth: 4)
+                            .frame(width: 19, height: 19)
+                            .background(AppTheme.canvas, in: Circle())
+                            .padding(RailMetrics.gap - 1)
+                            .background(AppTheme.canvas, in: Circle())
+                            .offset(x: min(max(today - 6, 10), travel - 22))
+                        Circle().fill(color).frame(width: stop, height: stop).offset(x: travel)
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+                .frame(height: 26)
+                .accessibilityHidden(true)
+            } else {
+                RunwayLine(daysLeft: domain.daysUntilExpiry)
+            }
+            HStack(alignment: .top) {
+                if let created = domain.createdAt { date("Registered", created, .leading) }
+                Spacer(minLength: 16)
+                if let expires = domain.expiresAt { date("Expires", expires, .trailing) }
+            }
+        }
+    }
+
+    private func date(_ label: String, _ date: Date, _ alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 1) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+            Text(date.formatted(date: .abbreviated, time: .omitted))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(AppTheme.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

@@ -1,38 +1,17 @@
 import SwiftUI
 
+/// A slow fade for loading shapes. Still when Reduce Motion is on.
 private struct ShimmerModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: CGFloat = -1
+    @State private var isDimmed = false
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if reduceMotion {
-            content
-        } else {
-            content
-                .overlay(
-                    GeometryReader { geo in
-                        LinearGradient(
-                            gradient: Gradient(stops: [
-                                .init(color: .clear, location: 0),
-                                .init(color: AppTheme.textPrimary.opacity(0.08), location: 0.5),
-                                .init(color: .clear, location: 1)
-                            ]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .frame(width: geo.size.width * 1.5)
-                        .offset(x: phase * geo.size.width)
-                    }
-                    .mask(content)
-                    .allowsHitTesting(false)
-                )
-                .task {
-                    withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) {
-                        phase = 1.5
-                    }
-                }
-        }
+        content
+            .opacity(isDimmed ? 0.45 : 1)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { isDimmed = true }
+            }
     }
 }
 

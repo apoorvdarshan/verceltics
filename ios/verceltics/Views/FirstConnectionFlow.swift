@@ -38,427 +38,176 @@ struct FirstConnectionFlow: View {
 struct FirstConnectionWelcomeView: View {
     let onContinue: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var integrationCount: Int {
+        AccountProvider.allCases.count
+            + RegistrarProvider.allCases.count
+            + SiteIntegrationProvider.allCases.count
+    }
 
     var body: some View {
-        ZStack {
-            AppTheme.canvas.ignoresSafeArea()
-
-            ScrollView {
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        compactLayout
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            regularLayout
-                                .frame(minWidth: 860)
-                            compactLayout
-                        }
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 22)
-                .padding(.bottom, 28)
-                .frame(maxWidth: 1080)
-                .frame(maxWidth: .infinity)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                WelcomeRouteMap()
+                    .frame(maxWidth: 560)
+                    .padding(.top, 12)
+                introduction
+                    .padding(.top, 30)
             }
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass) + 4)
+            .padding(.bottom, 24)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
-        .safeAreaInset(edge: .bottom) {
-            welcomeActionBar
-        }
-    }
-
-    private var regularLayout: some View {
-        HStack(alignment: .center, spacing: 56) {
-            introduction
-                .frame(width: 350, alignment: .leading)
-
-            ProviderCatalogMarquee()
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var compactLayout: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            introduction
-            ProviderCatalogMarquee()
-        }
-        .frame(maxWidth: 680)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        .background(AppTheme.canvas)
+        .safeAreaInset(edge: .bottom) { actionBar }
     }
 
     private var introduction: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            masthead
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Check your whole stack. Close the laptop.")
-                    .font(.largeTitle.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("Hosting, domains, search, analytics, speed, and uptime—from one native iPhone and iPad workspace.")
-                    .font(.body)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            privacyNote
-
-            if dynamicTypeSize.isAccessibilitySize {
-                Text("No Verceltics account required.")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-        }
-    }
-
-    private var masthead: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 12) {
-                    brandLockup
-                    openSourceLabel
-                }
-            } else {
-                HStack(spacing: 11) {
-                    brandLockup
-                    Spacer(minLength: 10)
-                    openSourceLabel
-                }
-            }
-        }
-    }
-
-    private var brandLockup: some View {
-        HStack(spacing: 11) {
-            Image("AppLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 40, height: 40)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
-                }
-                .accessibilityHidden(true)
-
-            Text("Verceltics")
-                .font(.title3.weight(.semibold))
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Check your whole stack. Close the laptop.")
+                .font(.largeTitle)
                 .foregroundStyle(AppTheme.textPrimary)
-        }
-    }
-
-    private var openSourceLabel: some View {
-        Text("OPEN SOURCE")
-            .font(.caption2.weight(.bold))
-            .tracking(1.1)
-            .foregroundStyle(AppTheme.textTertiary)
-    }
-
-    private var privacyNote: some View {
-        Label {
-            Text("Credentials stay in Keychain. Requests go directly to provider APIs.")
                 .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "lock.shield.fill")
-                .foregroundStyle(AppTheme.signal)
+                .accessibilityAddTraits(.isHeader)
+
+            Text("Hosting, domains and site analytics from \(integrationCount) services, in one app.")
+                .font(.body)
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("Your credentials stay in Keychain on this device and go only to the services you connect. No Verceltics account needed.")
+                .font(.footnote)
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.footnote)
-        .foregroundStyle(AppTheme.textSecondary)
     }
 
-    private var welcomeActionBar: some View {
-        VStack(spacing: 7) {
-            continueButton
-            SampleWorkspaceButton()
-            if !dynamicTypeSize.isAccessibilitySize {
-                Text("No Verceltics account required.")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textTertiary)
+    private var actionBar: some View {
+        VStack(spacing: 10) {
+            Button(dynamicTypeSize.isAccessibilitySize ? "Connect services" : "Choose what to connect", action: onContinue)
+                .buttonStyle(AppPrimaryButtonStyle())
+                .accessibilityHint("Shows the providers you can connect")
+                .accessibilityIdentifier("firstConnection.continue")
+            SampleWorkspaceButton {
+                Text("Explore sample data")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
-        .frame(maxWidth: 520)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        .background(
-            AppTheme.canvas
-                .shadow(color: AppTheme.shadowSoft, radius: 12, y: -4)
-                .ignoresSafeArea(edges: .bottom)
-        )
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(AppTheme.divider)
-                .frame(height: 0.5)
-        }
-    }
-
-    private var continueButton: some View {
-        Button(action: onContinue) {
-            HStack(spacing: 12) {
-                Text(dynamicTypeSize.isAccessibilitySize ? "Connect services" : "Choose what to connect")
-                    .font(.headline)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .font(.callout.weight(.bold))
-                    .frame(width: 30, height: 30)
-                    .background(AppTheme.canvas.opacity(0.12), in: Circle())
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 10 : 0)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 58)
-            .foregroundStyle(AppTheme.canvas)
-            .background(AppTheme.textPrimary)
-            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .strokeBorder(AppTheme.strokeStrong, lineWidth: 0.5)
-            }
-        }
-        .buttonStyle(PressScaleButtonStyle())
-        .accessibilityHint("Shows the providers you can connect")
-        .accessibilityIdentifier("firstConnection.continue")
+        .background(AppTheme.canvas)
     }
 }
 
-private struct ProviderCatalogMarquee: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private let totalCount = AccountProvider.allCases.count
-        + RegistrarProvider.allCases.count
-        + SiteIntegrationProvider.allCases.count
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Group {
-                if dynamicTypeSize >= .xxLarge {
-                    VStack(alignment: .leading, spacing: 5) {
-                        catalogTitle
-                        integrationCount
-                    }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        catalogTitle
-                        Spacer(minLength: 8)
-                        integrationCount
-                    }
-                }
-            }
-
-            ProviderMarqueeLane(
-                title: "HOSTING",
-                items: AccountProvider.allCases,
-                duration: 54,
-                direction: .left,
-                standardChipWidth: 150,
-                name: \AccountProvider.displayName
-            ) { provider in
-                ProviderMark(provider: provider, size: 21)
-            }
-
-            ProviderMarqueeLane(
-                title: "DOMAINS",
-                items: RegistrarProvider.allCases,
-                duration: 48,
-                direction: .right,
-                standardChipWidth: 156,
-                name: \RegistrarProvider.displayName
-            ) { provider in
-                RegistrarMark(provider: provider, size: 32)
-            }
-
-            ProviderMarqueeLane(
-                title: "SITE SERVICES",
-                items: SiteIntegrationProvider.allCases,
-                duration: 52,
-                direction: .left,
-                standardChipWidth: 208,
-                name: \SiteIntegrationProvider.displayName
-            ) { provider in
-                SiteProviderMark(provider: provider, size: 21)
-            }
-        }
-    }
-
-    private var catalogTitle: some View {
-        Text("WORKS WITH YOUR STACK")
-            .font(.caption2.weight(.bold))
-            .tracking(1.05)
-            .foregroundStyle(AppTheme.textSecondary)
-    }
-
-    private var integrationCount: some View {
-        Text("\(totalCount) INTEGRATIONS")
-            .font(.caption2.weight(.bold).monospacedDigit())
-            .tracking(0.6)
-            .foregroundStyle(AppTheme.signal)
-    }
-}
-
-private enum MarqueeDirection {
-    case left
-    case right
-}
-
-private struct ProviderMarqueeLane<Item: Identifiable, Mark: View>: View {
-    let title: String
-    let items: [Item]
-    let duration: TimeInterval
-    let direction: MarqueeDirection
-    let standardChipWidth: CGFloat
-    let name: KeyPath<Item, String>
-    let mark: (Item) -> Mark
-
+/// The logo drawn as a route map: each line picks up its own providers on the
+/// way, and the Hosting line carries on to the right edge.
+private struct WelcomeRouteMap: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var progress: CGFloat = 0
 
-    private let chipSpacing: CGFloat = 10
+    private static let mapSize = CGSize(width: 350, height: 250)
+    private static let lineWidth: CGFloat = 9
+
+    private enum Mark {
+        case hosting(AccountProvider)
+        case registrar(RegistrarProvider)
+        case site(SiteIntegrationProvider)
+    }
+
+    private struct Stop: Identifiable {
+        let mark: Mark
+        let point: CGPoint
+        /// How far along its line the stop sits, so it appears as the line arrives.
+        let arrival: CGFloat
+        var id: String { "\(point.x)-\(point.y)" }
+    }
+
+    private static let stops: [Stop] = [
+        Stop(mark: .hosting(.vercel), point: CGPoint(x: 24, y: 46), arrival: 0),
+        Stop(mark: .hosting(.cloudflare), point: CGPoint(x: 92, y: 46), arrival: 0.2),
+        Stop(mark: .hosting(.netlify), point: CGPoint(x: 260, y: 125), arrival: 0.74),
+        Stop(mark: .hosting(.railway), point: CGPoint(x: 326, y: 125), arrival: 0.96),
+        Stop(mark: .registrar(.namecheap), point: CGPoint(x: 24, y: 125), arrival: 0),
+        Stop(mark: .registrar(.goDaddy), point: CGPoint(x: 92, y: 125), arrival: 0.7),
+        Stop(mark: .site(.googleSearchConsole), point: CGPoint(x: 24, y: 206), arrival: 0),
+        Stop(mark: .site(.googleAnalytics), point: CGPoint(x: 92, y: 206), arrival: 0.42),
+        Stop(mark: .site(.pageSpeed), point: CGPoint(x: 178, y: 172), arrival: 0.96),
+    ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(title)
-                    .font(.caption2.weight(.bold))
-                    .tracking(0.9)
-                Text("\(items.count)")
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(AppTheme.textTertiary)
-            }
-            .foregroundStyle(AppTheme.textSecondary)
-
-            Group {
-                if shouldAutoMove {
-                    automaticLane
-                        .mask(edgeFadeMask)
-                } else {
-                    manualLane
+        GeometryReader { geometry in
+            let scale = geometry.size.width / Self.mapSize.width
+            ZStack(alignment: .topLeading) {
+                ForEach([LogoLine.registrars, .sites, .hosting], id: \.self) { line in
+                    Self.path(for: line)
+                        .trim(from: 0, to: progress)
+                        .stroke(line.color, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round, lineJoin: .round))
+                }
+                ForEach(Self.stops) { stop in
+                    stopView(stop)
+                        .scaleEffect(progress >= stop.arrival ? 1 : 0.4)
+                        .opacity(progress >= stop.arrival ? 1 : 0)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.3).delay(Double(stop.arrival) * 1.3), value: progress)
+                        .position(stop.point)
                 }
             }
-            .frame(height: laneHeight)
+            .frame(width: Self.mapSize.width, height: Self.mapSize.height)
+            .scaleEffect(scale, anchor: .topLeading)
+        }
+        .aspectRatio(Self.mapSize.width / Self.mapSize.height, contentMode: .fit)
+        .onAppear {
+            if reduceMotion {
+                progress = 1
+            } else {
+                withAnimation(.easeInOut(duration: 1.5)) { progress = 1 }
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title.capitalized), \(items.count) integrations: \(providerNames)")
+        .accessibilityLabel("Hosting, domain and site services joining into one app")
     }
 
-    private var automaticLane: some View {
-        GeometryReader { proxy in
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-                let progress = context.date.timeIntervalSinceReferenceDate
-                    .truncatingRemainder(dividingBy: duration) / duration
-                let travel = progress * cycleWidth
-                let offset: CGFloat = switch direction {
-                case .left: -travel
-                case .right: -cycleWidth + travel
-                }
-
-                HStack(spacing: 0) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        laneCycle
-                    }
-                }
-                .offset(x: offset)
-                .frame(width: proxy.size.width, alignment: .leading)
+    private static func path(for line: LogoLine) -> Path {
+        Path { path in
+            switch line {
+            case .hosting:
+                path.move(to: CGPoint(x: 24, y: 46))
+                path.addLine(to: CGPoint(x: 104, y: 46))
+                path.addCurve(to: CGPoint(x: 236, y: 125), control1: CGPoint(x: 172, y: 46), control2: CGPoint(x: 172, y: 125))
+                path.addLine(to: CGPoint(x: 326, y: 125))
+            case .registrars:
+                path.move(to: CGPoint(x: 24, y: 125))
+                path.addLine(to: CGPoint(x: 134, y: 125))
+            case .sites:
+                path.move(to: CGPoint(x: 24, y: 206))
+                path.addLine(to: CGPoint(x: 104, y: 206))
+                path.addCurve(to: CGPoint(x: 178, y: 172), control1: CGPoint(x: 140, y: 206), control2: CGPoint(x: 158, y: 192))
             }
         }
-        .clipped()
     }
 
-    private var manualLane: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: chipSpacing) {
-                ForEach(items) { item in
-                    providerChip(item)
-                }
-            }
-            .padding(.horizontal, 1)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private var laneCycle: some View {
-        HStack(spacing: chipSpacing) {
-            ForEach(items) { item in
-                providerChip(item)
+    private func stopView(_ stop: Stop) -> some View {
+        Group {
+            switch stop.mark {
+            case .hosting(let provider): ProviderMark(provider: provider, size: 21)
+            case .registrar(let provider): RegistrarMark(provider: provider, size: 36)
+            case .site(let provider): SiteProviderMark(provider: provider, size: 21)
             }
         }
-        .padding(.trailing, chipSpacing)
-    }
-
-    private func providerChip(_ item: Item) -> some View {
-        HStack(spacing: 9) {
-            mark(item)
-                .frame(width: 32, height: 32)
-
-            Text(item[keyPath: name])
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(AppTheme.textPrimary)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                .minimumScaleFactor(0.84)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 10)
-        .frame(width: chipWidth, height: laneHeight, alignment: .leading)
-        .background(AppTheme.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(AppTheme.strokeSoft, lineWidth: 0.5)
-        }
-    }
-
-    private var edgeFadeMask: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: .black, location: 0.035),
-                .init(color: .black, location: 0.965),
-                .init(color: .clear, location: 1)
-            ],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
-    }
-
-    private var shouldAutoMove: Bool {
-        !reduceMotion
-            && !voiceOverEnabled
-            && dynamicTypeSize < .xxLarge
-            && scenePhase == .active
-    }
-
-    private var chipWidth: CGFloat {
-        if dynamicTypeSize.isAccessibilitySize {
-            max(210, standardChipWidth + 24)
-        } else if dynamicTypeSize >= .xxLarge {
-            standardChipWidth + 12
-        } else {
-            standardChipWidth
-        }
-    }
-
-    private var laneHeight: CGFloat {
-        if dynamicTypeSize.isAccessibilitySize {
-            90
-        } else if dynamicTypeSize >= .xxLarge {
-            58
-        } else {
-            48
-        }
-    }
-
-    private var cycleWidth: CGFloat {
-        CGFloat(items.count) * (chipWidth + chipSpacing)
-    }
-
-    private var providerNames: String {
-        items.map { $0[keyPath: name] }.joined(separator: ", ")
+        .frame(width: 42, height: 42)
+        .background(AppTheme.surfaceRaised, in: Circle())
+        .padding(5)
+        .background(AppTheme.canvas, in: Circle())
     }
 }

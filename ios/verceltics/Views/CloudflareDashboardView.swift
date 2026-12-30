@@ -479,13 +479,11 @@ struct CloudflareDashboardView: View {
     var backgroundRefreshRequestID = 0
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AuthManager.self) private var authManager
     @Environment(PaywallManager.self) private var paywallManager
     @State private var viewModel: CloudflareDashboardViewModel
     @State private var searchText = ""
     @State private var isSearching = false
-    @State private var refreshSpin = 0.0
     @State private var proGate = ProAccessGate<CloudflareProRoute>()
     @State private var navigationRoute: CloudflareProRoute?
     @AppStorage("cloudflare.selectedNestedAccountID") private var persistedAccountID = ""
@@ -568,28 +566,17 @@ struct CloudflareDashboardView: View {
                     dashboardContent
                 }
             }
-            .navigationTitle("Cloudflare")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Hosting")
+            .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, isPresented: $isSearching, prompt: "Search Cloudflare")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ProviderAccountMenu()
+                ToolbarItem(placement: .topBarTrailing) {
+                    AppRefreshButton(isRefreshing: viewModel.isRefreshing, label: "Cloudflare") {
+                        Task { await viewModel.refresh() }
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        if !reduceMotion {
-                            withAnimation(.easeInOut(duration: 0.45)) { refreshSpin += 360 }
-                        }
-                        Task { await viewModel.refresh() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .rotationEffect(.degrees(refreshSpin))
-                    }
-                    .disabled(viewModel.isRefreshing)
-                    .accessibilityLabel(viewModel.isRefreshing ? "Refreshing Cloudflare" : "Refresh Cloudflare")
-                    .sensoryFeedback(.impact(weight: .light), trigger: refreshSpin)
+                    ProviderAccountMenu()
                 }
             }
             .task {
@@ -634,7 +621,7 @@ struct CloudflareDashboardView: View {
                 onDismiss: handlePaywallDismiss
             )
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private func mutationAffectsDashboardSummary(_ path: String) -> Bool {
@@ -663,7 +650,7 @@ struct CloudflareDashboardView: View {
 
     private var dashboardContent: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 if let account = viewModel.selectedAccount {
                     accountHeader(account)
                 }
@@ -672,26 +659,28 @@ struct CloudflareDashboardView: View {
                     AppFeedbackBanner(
                         title: "Saved account change failed",
                         message: error,
-                        icon: "lock.trianglebadge.exclamationmark.fill",
                         tint: AppTheme.danger
                     )
                 }
 
                 if let error = viewModel.error {
                     AppFeedbackBanner(
-                        title: "Cloudflare refresh failed",
+                        title: "Couldn’t refresh Cloudflare",
                         message: error,
-                        tint: AppTheme.warning,
-                        actionTitle: "Retry"
+                        actionTitle: "Try again"
                     ) {
                         Task { await viewModel.refresh() }
                     }
                 }
 
-                CloudflareWriteNotice()
-
                 if !viewModel.sectionWarnings.isEmpty {
-                    sectionWarningCard
+                    AppFeedbackBanner(
+                        title: "Some of this account didn’t load",
+                        message: viewModel.sectionWarnings.joined(separator: "\n"),
+                        actionTitle: "Try again"
+                    ) {
+                        Task { await viewModel.refresh() }
+                    }
                 }
 
                 if !searchText.isEmpty && !hasSearchResults {
@@ -702,32 +691,33 @@ struct CloudflareDashboardView: View {
 
                 advancedTools
             }
-            .padding(AppLayout.pagePadding(for: horizontalSizeClass))
+            .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+            .padding(.top, 10)
+            .padding(.bottom, 32)
             .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: horizontalSizeClass)
         }
         .refreshable { await viewModel.refresh() }
-        .overlay(alignment: .top) {
-            if viewModel.isRefreshing {
-                ProgressView()
-                    .tint(CloudflareStyle.orange)
-                    .padding(.top, 6)
-            }
-        }
     }
 
+    @ViewBuilder
     private var resourceSections: some View {
-        AppAdaptiveTwoPane(primaryMinimumWidth: 360, secondaryMinimumWidth: 360) {
-            zoneSection
-        } secondary: {
-            LazyVStack(spacing: 16) {
-                pagesSection
-                workersSection
+        if horizontalSizeClass == .regular {
+            HStack(alignment: .top, spacing: 48) {
+                zoneSection
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    pagesSection
+                    workersSection
+                }
             }
+        } else {
+            zoneSection
+            pagesSection
+            workersSection
         }
     }
 
     private func accountHeader(_ account: CloudflareAccountSummary) -> some View {
-        VStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 22) {
             if viewModel.api != nil {
                 Button {
                     request(.account(account.id))
@@ -739,8 +729,10 @@ struct CloudflareDashboardView: View {
                         pages: viewModel.pagesProjects.count,
                         workers: viewModel.workers.count
                     )
+                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressScaleButtonStyle())
+                .accessibilityHint("Open account details")
             }
 
             if viewModel.accounts.count > 1 {
@@ -749,261 +741,158 @@ struct CloudflareDashboardView: View {
                         Button {
                             Task { await viewModel.selectAccount(item.id) }
                         } label: {
-                            Label(
-                                item.name,
-                                systemImage: item.id == viewModel.selectedAccountID
-                                    ? "checkmark.circle.fill"
-                                    : "building.2"
-                            )
+                            if item.id == viewModel.selectedAccountID {
+                                Label(item.name, systemImage: "checkmark")
+                            } else {
+                                Text(item.name)
+                            }
                         }
                     }
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "building.2.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(CloudflareStyle.orange)
-                        Text("Cloudflare account")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                        Spacer()
-                        Text(account.name)
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 8, weight: .semibold))
-                            .foregroundStyle(AppTheme.textTertiary)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(AppTheme.surfaceRaised)
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
-                            .strokeBorder(AppTheme.stroke, lineWidth: 0.5)
-                    )
+                    AppMenuLabel(title: "Switch Cloudflare account")
                 }
             }
         }
     }
 
     private var zoneSection: some View {
-        resourcePanel(
-            title: "Zones & DNS",
-            icon: "globe.americas.fill",
-            count: filteredZones.count,
-            emptyTitle: "No zones",
-            emptyMessage: searchText.isEmpty
-                ? "No zones are available to this Cloudflare user."
-                : "No zones match your search."
-        ) {
-            ForEach(filteredZones, id: \.id) { zone in
-                Button {
-                    request(.zone(zone.id))
-                } label: {
-                    CloudflareResourceRow(
-                        icon: "globe",
-                        title: zone.name,
-                        subtitle: zoneSubtitle(zone),
-                        tint: statusColor(zone.status)
-                    ) {
-                        HStack(spacing: 8) {
-                            if let status = zone.status {
-                                CloudflareStatusPill(text: status.uppercased(), color: statusColor(status))
-                            }
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(AppTheme.textTertiary)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                rowDivider(unlessLast: zone.id != filteredZones.last?.id)
+        resourceRail(
+            title: "Zones",
+            items: filteredZones,
+            empty: searchText.isEmpty ? "This Cloudflare user has no zones." : "No zones match."
+        ) { zone, position in
+            Button {
+                request(.zone(zone.id))
+            } label: {
+                railRow(
+                    title: zone.name,
+                    subtitle: zoneSubtitle(zone),
+                    domain: zone.name,
+                    status: zone.status,
+                    position: position
+                )
             }
         }
     }
 
     private var pagesSection: some View {
-        resourcePanel(
+        resourceRail(
             title: "Pages",
-            icon: "doc.badge.gearshape.fill",
-            count: filteredPagesProjects.count,
-            emptyTitle: "No Pages projects",
-            emptyMessage: searchText.isEmpty
-                ? "Pages projects will appear here when this account has them."
-                : "No Pages projects match your search."
-        ) {
-            ForEach(filteredPagesProjects, id: \.id) { project in
-                Button {
-                    if let accountID = viewModel.selectedAccountID {
-                        request(.pagesProject(accountID: accountID, projectID: project.id))
-                    }
-                } label: {
-                    CloudflareResourceRow(
-                        icon: "doc.badge.gearshape",
-                        title: project.name,
-                        subtitle: projectSubtitle(project)
-                    )
+            items: filteredPagesProjects,
+            empty: searchText.isEmpty ? "This account has no Pages projects." : "No Pages projects match."
+        ) { project, position in
+            Button {
+                if let accountID = viewModel.selectedAccountID {
+                    request(.pagesProject(accountID: accountID, projectID: project.id))
                 }
-                .buttonStyle(.plain)
-                rowDivider(unlessLast: project.id != filteredPagesProjects.last?.id)
+            } label: {
+                railRow(
+                    title: project.name,
+                    subtitle: projectSubtitle(project),
+                    domain: project.domains.first ?? project.subdomain,
+                    position: position
+                )
             }
         }
     }
 
     private var workersSection: some View {
-        resourcePanel(
+        resourceRail(
             title: "Workers",
-            icon: "shippingbox.fill",
-            count: filteredWorkers.count,
-            emptyTitle: "No Workers",
-            emptyMessage: searchText.isEmpty
-                ? "Worker scripts will appear here when this account has them."
-                : "No Workers match your search."
-        ) {
-            ForEach(filteredWorkers, id: \.id) { worker in
-                Button {
-                    if let accountID = viewModel.selectedAccountID {
-                        request(.worker(accountID: accountID, workerID: worker.id))
-                    }
-                } label: {
-                    CloudflareResourceRow(
-                        icon: "shippingbox",
-                        title: worker.id,
-                        subtitle: workerSubtitle(worker),
-                        tint: CloudflareStyle.amber
-                    )
+            items: filteredWorkers,
+            empty: searchText.isEmpty ? "This account has no Worker scripts." : "No Workers match."
+        ) { worker, position in
+            Button {
+                if let accountID = viewModel.selectedAccountID {
+                    request(.worker(accountID: accountID, workerID: worker.id))
                 }
-                .buttonStyle(.plain)
-                rowDivider(unlessLast: worker.id != filteredWorkers.last?.id)
+            } label: {
+                railRow(title: worker.id, subtitle: workerSubtitle(worker), domain: nil, position: position)
             }
         }
     }
 
-    private func resourcePanel<Content: View>(
+    private func resourceRail<Item: Identifiable, Row: View>(
         title: String,
-        icon: String,
-        count: Int,
-        emptyTitle: String,
-        emptyMessage: String,
-        @ViewBuilder content: () -> Content
+        items: [Item],
+        empty: String,
+        @ViewBuilder row: @escaping (Item, RailPosition) -> Row
     ) -> some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: title, icon: icon, count: count)
-            Divider().overlay(AppTheme.divider)
-            if count == 0 {
-                CloudflareEmptySection(icon: icon, title: emptyTitle, message: emptyMessage)
+        AppSection(title: title, count: items.count) {
+            if items.isEmpty {
+                Text(empty)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
             } else {
-                content()
+                RailColumns(items: items, columns: 1, startsRail: true) { item, position in
+                    row(item, position)
+                        .buttonStyle(PressScaleButtonStyle())
+                }
             }
         }
-        .cloudflarePanel()
     }
 
-    private var sectionWarningCard: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(viewModel.sectionWarnings, id: \.self) { warning in
-                    Text(warning)
-                        .font(.footnote)
+    private func railRow(
+        title: String,
+        subtitle: String?,
+        domain: String?,
+        status: String? = nil,
+        position: RailPosition
+    ) -> some View {
+        RailRow(position: position) {
+            RailStop { ProjectIcon(domain: domain, name: title) }
+        } content: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    if let status {
+                        AppStatusBadge(text: status, tone: .status(status))
+                    }
+                }
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
             }
-            .padding(.top, 10)
-        } label: {
-            Label(
-                "\(viewModel.sectionWarnings.count) product \(viewModel.sectionWarnings.count == 1 ? "issue" : "issues")",
-                systemImage: "exclamationmark.triangle.fill"
-            )
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(CloudflareStyle.amber)
         }
-        .padding(16)
-        .cloudflarePanel()
+        .accessibilityElement(children: .combine)
     }
 
+    @ViewBuilder
     private var advancedTools: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Advanced", icon: "terminal.fill")
-            Divider().overlay(AppTheme.divider)
-
-            if viewModel.api != nil {
-                if let accountID = viewModel.selectedAccountID,
-                   viewModel.selectedAccount != nil {
-                    Button {
-                        request(.completeAPI(accountID: accountID))
-                    } label: {
-                        CloudflareResourceRow(
-                            icon: "point.3.filled.connected.trianglepath.dotted",
-                            title: "Complete Cloudflare API",
-                            subtitle: "Every official REST operation · generated parameters and upload forms",
-                            tint: CloudflareStyle.green
-                        )
+        if viewModel.api != nil {
+            AppSection(title: "Tools") {
+                AppRowGroup {
+                    if let accountID = viewModel.selectedAccountID, viewModel.selectedAccount != nil {
+                        toolRow("Storage and databases", authenticationMode == .apiToken
+                            ? "D1, Workers KV and R2"
+                            : "D1 and Workers KV. R2 needs a scoped token.", route: .storage(accountID: accountID))
+                        toolRow("Product operations", "Shortcuts for common Cloudflare tasks", route: .productCenter(accountID: accountID))
+                        toolRow("Full Cloudflare API", "Every official operation, with its parameters", route: .completeAPI(accountID: accountID))
+                        toolRow("GraphQL datasets", "Fields, retention and query limits on your plan", route: .graphQL(accountID: accountID))
                     }
-                    .buttonStyle(.plain)
-
-                    Divider().overlay(AppTheme.divider).padding(.leading, 64)
-
-                    Button {
-                        request(.graphQL(accountID: accountID))
-                    } label: {
-                        CloudflareResourceRow(
-                            icon: "chart.xyaxis.line",
-                            title: "GraphQL dataset directory",
-                            subtitle: "Live plan availability, fields, retention and query limits",
-                            tint: CloudflareStyle.orange
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider().overlay(AppTheme.divider).padding(.leading, 64)
-
-                    Button {
-                        request(.productCenter(accountID: accountID))
-                    } label: {
-                        CloudflareResourceRow(
-                            icon: "cloud.bolt.rain.fill",
-                            title: "Guided product operations",
-                            subtitle: "Curated shortcuts for common Cloudflare tasks",
-                            tint: CloudflareStyle.orange
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider().overlay(AppTheme.divider).padding(.leading, 64)
-
-                    Button {
-                        request(.storage(accountID: accountID))
-                    } label: {
-                        CloudflareResourceRow(
-                            icon: "externaldrive.fill",
-                            title: "Storage & databases",
-                            subtitle: authenticationMode == .apiToken
-                                ? "D1 SQL, Workers KV and R2 object storage"
-                                : "D1 SQL and Workers KV · R2 requires a scoped token",
-                            tint: CloudflareStyle.amber
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider().overlay(AppTheme.divider).padding(.leading, 64)
+                    toolRow("API explorer", "Send any v4 request yourself", route: .apiExplorer(accountID: viewModel.selectedAccountID))
                 }
 
-                Button {
-                    request(.apiExplorer(accountID: viewModel.selectedAccountID))
-                } label: {
-                    CloudflareResourceRow(
-                        icon: "terminal",
-                        title: "Cloudflare API Explorer",
-                        subtitle: "Any v4 REST request · JSON, text, Base64 or multipart",
-                        tint: CloudflareStyle.orange
-                    )
-                }
-                .buttonStyle(.plain)
+                Text("Changes you make here are live. Anything destructive asks you to confirm first.")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .cloudflarePanel(accentOpacity: 0.045)
+    }
+
+    private func toolRow(_ title: String, _ subtitle: String, route: CloudflareProRoute) -> some View {
+        Button { request(route) } label: { AppLinkRow(title: title, subtitle: subtitle) }
+            .buttonStyle(PressScaleButtonStyle())
     }
 
     @ViewBuilder
@@ -1140,26 +1029,17 @@ struct CloudflareDashboardView: View {
         }
     }
 
-    @ViewBuilder
-    private func rowDivider(unlessLast: Bool) -> some View {
-        if unlessLast {
-            Divider()
-                .overlay(AppTheme.divider)
-                .padding(.leading, 64)
-        }
-    }
-
     private func zoneSubtitle(_ zone: CloudflareZone) -> String? {
         let values = [zone.type, zone.plan?.name]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             .map { $0.capitalized }
-        return values.isEmpty ? zone.nameServers.first : values.joined(separator: " · ")
+        return values.isEmpty ? zone.nameServers.first : values.joined(separator: ", ")
     }
 
     private func projectSubtitle(_ project: CloudflarePagesProject) -> String? {
         if let branch = project.productionBranch, !branch.isEmpty {
-            return "Production · \(branch)"
+            return "Production from \(branch)"
         }
         return project.domains.first ?? project.subdomain
     }
@@ -1169,15 +1049,7 @@ struct CloudflareDashboardView: View {
         if worker.hasModules == true { values.append("Modules") }
         if worker.hasAssets == true { values.append("Assets") }
         if !worker.routes.isEmpty { values.append("\(worker.routes.count) routes") }
-        return values.isEmpty ? worker.usageModel?.capitalized : values.joined(separator: " · ")
+        return values.isEmpty ? worker.usageModel?.capitalized : values.joined(separator: ", ")
     }
 
-    private func statusColor(_ status: String?) -> Color {
-        switch status?.lowercased() {
-        case "active", "ready": CloudflareStyle.green
-        case "pending", "initializing", "building": CloudflareStyle.amber
-        case "moved", "deactivated", "error", "failed": CloudflareStyle.red
-        default: AppTheme.textSecondary
-        }
-    }
 }

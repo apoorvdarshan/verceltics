@@ -92,10 +92,8 @@ struct HostingDashboardView: View {
     @State private var viewModel: HostingDashboardViewModel
     @State private var searchText = ""
     @State private var isSearching = false
-    @State private var refreshSpin = 0.0
     @State private var proGate = ProAccessGate<HostingProRoute>()
     @State private var navigationRoute: HostingProRoute?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AuthManager.self) private var authManager
     @Environment(PaywallManager.self) private var paywallManager
@@ -137,26 +135,16 @@ struct HostingDashboardView: View {
                     content
                 }
             }
-            .navigationTitle(provider.displayName)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Hosting")
+            .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchText, isPresented: $isSearching, prompt: "Search \(provider.displayName)")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { ProviderAccountMenu() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        if !reduceMotion {
-                            withAnimation(.easeInOut(duration: 0.45)) { refreshSpin += 360 }
-                        }
+                    AppRefreshButton(isRefreshing: viewModel.isRefreshing, label: provider.displayName) {
                         Task { await viewModel.load(refresh: true) }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .rotationEffect(.degrees(refreshSpin))
                     }
-                    .disabled(viewModel.isRefreshing)
-                    .accessibilityLabel(viewModel.isRefreshing ? "Refreshing \(provider.displayName)" : "Refresh \(provider.displayName)")
                 }
+                ToolbarItem(placement: .topBarTrailing) { ProviderAccountMenu() }
             }
             .task { await viewModel.load() }
             .onChange(of: backgroundRefreshRequestID) { _, _ in
@@ -182,14 +170,11 @@ struct HostingDashboardView: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
-                accountCard
-
+            VStack(alignment: .leading, spacing: 20) {
                 if let error = authManager.error {
                     AppFeedbackBanner(
                         title: "Saved account change failed",
                         message: error,
-                        icon: "lock.trianglebadge.exclamationmark.fill",
                         tint: AppTheme.danger
                     )
                 }
@@ -204,111 +189,60 @@ struct HostingDashboardView: View {
                     }
                 }
 
-                actionGrid
-
-                AppSectionHeader(title: resourceTitle, count: filteredResources.count, accent: provider.accentColor)
-
-                if filteredResources.isEmpty {
-                    AppEmptyState(
-                        icon: searchText.isEmpty ? provider.systemImage : "magnifyingglass",
-                        title: searchText.isEmpty ? "No resources returned" : "No matching resources",
-                        message: searchText.isEmpty
-                            ? "This provider did not return any \(resourceTitle.lowercased()) for the connected account."
-                            : "Nothing matches “\(searchText)”."
-                    )
-                    .frame(maxWidth: .infinity)
-                    .appSurface()
-                } else {
-                    LazyVGrid(columns: resourceColumns, spacing: 14) {
-                        ForEach(filteredResources) { resource in
-                            Button {
-                                request(.resource(resource.id))
-                            } label: {
-                                resourceRow(resource)
-                            }
-                            .buttonStyle(PressScaleButtonStyle())
+                VStack(alignment: .leading, spacing: 0) {
+                    AccountStop(
+                        name: account.name,
+                        summary: accountSummary,
+                        continues: !filteredResources.isEmpty
+                    ) {
+                        ProviderMark(provider: provider, size: 22)
+                    }
+                    RailColumns(items: filteredResources, columns: horizontalSizeClass == .regular ? 2 : 1) { resource, position in
+                        Button {
+                            request(.resource(resource.id))
+                        } label: {
+                            resourceRow(resource, position: position)
                         }
+                        .buttonStyle(PressScaleButtonStyle())
                     }
                 }
 
+                if filteredResources.isEmpty {
+                    AppEmptyState(
+                        icon: "magnifyingglass",
+                        title: searchText.isEmpty ? "No \(resourceTitle.lowercased()) yet" : "No matches",
+                        message: searchText.isEmpty
+                            ? "\(provider.displayName) didn’t return any \(resourceTitle.lowercased()) for this account."
+                            : "Nothing matches “\(searchText)”."
+                    )
+                }
+
+                actions
+                    .padding(.top, 12)
             }
             .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
-            .padding(.top, 18)
-            .padding(.bottom, 24)
+            .padding(.top, 10)
+            .padding(.bottom, 32)
             .appContentWidth(AppLayout.dashboardMaxWidth, horizontalSizeClass: horizontalSizeClass)
         }
         .refreshable { await viewModel.load(refresh: true) }
     }
 
-    private var resourceColumns: [GridItem] {
-        AppLayout.adaptiveColumns(
-            for: horizontalSizeClass,
-            regularMinimum: 340,
-            regularMaximum: 540,
-            spacing: 14
-        )
+    private var accountSummary: String {
+        let count = viewModel.resources.count
+        let noun = resourceTitle.lowercased()
+        return "\(provider.displayName), \(count.formatted()) \(count == 1 ? String(noun.dropLast()) : noun)"
     }
 
-    private var accountCard: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(provider.accentColor.opacity(0.15))
-                if let avatar = account.avatarURL, let url = URL(string: avatar) {
-                    AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: {
-                        ProviderMark(provider: provider, size: 28)
-                    }
-                } else {
-                    ProviderMark(provider: provider, size: 28)
-                }
-            }
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(account.name)
-                    .font(.headline)
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(1)
-                Text(account.email ?? provider.connectionSubtitle)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .lineLimit(1)
-            }
-            Spacer()
-            AppStatusBadge(text: "Connected", tone: .success)
-        }
-        .padding(18)
-        .providerSurface(accent: provider.accentColor)
-    }
-
-    private var actionGrid: some View {
+    private var actions: some View {
         HStack(spacing: 10) {
-            Button {
-                request(.providerDashboard)
-            } label: {
-                dashboardAction(icon: "safari.fill", title: "Dashboard")
-            }
-            Button {
-                request(.completeAPI)
-            } label: {
-                dashboardAction(icon: "list.bullet.rectangle.fill", title: "Complete API")
-            }
+            Button("Open \(provider.displayName)") { request(.providerDashboard) }
+            Button("Full API") { request(.completeAPI) }
         }
-        .buttonStyle(PressScaleButtonStyle())
-        .frame(maxWidth: horizontalSizeClass == .regular ? 470 : .infinity, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func dashboardAction(icon: String, title: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .foregroundStyle(provider.accentColor)
-            Text(title).font(.subheadline.weight(.semibold))
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 48)
-        .appSurface(raised: true)
+        .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: 470)
     }
 
     @ViewBuilder
@@ -356,35 +290,32 @@ struct HostingDashboardView: View {
         }
     }
 
-    private func resourceRow(_ resource: HostingResource) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: resourceIcon(resource))
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(provider.accentColor)
-                .frame(width: 40, height: 40)
-                .background(provider.accentColor.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(resource.name)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(2)
-                Text([resource.kind, resource.region, resource.subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.footnote)
+    private func resourceRow(_ resource: HostingResource, position: RailPosition) -> some View {
+        let tone = AppStatusTone.status(resource.status ?? "")
+        return RailRow(position: position) {
+            RailStop(alert: tone == .danger ? AppTheme.danger : nil) {
+                ProjectIcon(domain: nil, name: resource.name)
+            }
+        } content: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(resource.name)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    if let status = resource.status {
+                        AppStatusBadge(text: status, tone: tone)
+                    }
+                }
+                Text([resource.subtitle, resource.region].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
-            .layoutPriority(1)
-            Spacer()
-            if let status = resource.status {
-                AppStatusBadge(text: status.capitalized, tone: .status(status))
-            }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(AppTheme.textTertiary)
         }
-        .padding(15)
-        .appSurface()
         .accessibilityElement(children: .combine)
         .accessibilityHint("Open \(resource.name) details")
     }
@@ -394,7 +325,7 @@ struct HostingDashboardView: View {
             icon: "exclamationmark.triangle.fill",
             title: "Could not load \(provider.displayName)",
             message: message,
-            actionTitle: "Try again"
+            actionTitle: "Try again", insetsFromEdge: true
         ) {
             Task { await viewModel.load(refresh: true) }
         }
@@ -410,27 +341,6 @@ struct HostingDashboardView: View {
         }
     }
 
-    private func resourceIcon(_ resource: HostingResource) -> String {
-        switch provider {
-        case .netlify, .firebase: "globe"
-        case .railway: "shippingbox.fill"
-        case .render: "server.rack"
-        case .digitalOcean, .heroku, .fly, .awsAmplify: "app.fill"
-        default: provider.systemImage
-        }
-    }
-}
-
-struct ProviderPanelModifier: ViewModifier {
-    let accent: Color
-
-    func body(content: Content) -> some View {
-        content.appSurface()
-    }
-}
-
-extension View {
-    func providerPanel(accent: Color) -> some View { modifier(ProviderPanelModifier(accent: accent)) }
 }
 
 func statusColor(_ status: String) -> Color {

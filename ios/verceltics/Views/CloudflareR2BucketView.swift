@@ -138,7 +138,7 @@ struct CloudflareR2BucketView: View {
             AppTheme.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 28) {
                     header
                     metadata
                     CloudflareWriteNotice()
@@ -150,13 +150,15 @@ struct CloudflareR2BucketView: View {
                     objectOperations
                     dangerZone
                 }
-                .padding()
+                .padding(.horizontal, AppLayout.pagePadding(for: horizontalSizeClass))
+                .padding(.top, 2)
+                .padding(.bottom, 32)
                 .frame(maxWidth: horizontalSizeClass == .regular ? 850 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle(viewModel.bucket.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load(forceRefresh: true) }
         .onChange(of: scenePhase) { _, phase in
@@ -176,62 +178,31 @@ struct CloudflareR2BucketView: View {
         } message: {
             Text("Cloudflare only deletes an empty bucket. The bucket and all of its configuration will be permanently removed.")
         }
-        .tint(CloudflareStyle.orange)
+        .tint(AppTheme.lineHosting)
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 13) {
-                AppIconTile(icon: "shippingbox.fill", tint: CloudflareStyle.orange, size: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.bucket.name)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-                    Text("Cloudflare R2 bucket")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-                Spacer(minLength: 8)
-                CloudflareStatusPill(text: "AVAILABLE", color: CloudflareStyle.green)
-            }
-
+        CloudflareDetailHeader(subtitle: "R2 bucket", status: "Available") {
             if let dashboardURL = URL(
                 string: "https://dash.cloudflare.com/\(accountID)/r2/\(viewModel.bucket.jurisdiction ?? "default")/buckets/\(viewModel.bucket.name)"
             ) {
-                Button {
-                    UIApplication.shared.open(dashboardURL)
-                } label: {
-                    Label("Open Cloudflare Dashboard", systemImage: "arrow.up.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(CloudflareStyle.orange)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(CloudflareStyle.orange.opacity(0.10))
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
+                Button("Open in Cloudflare") { UIApplication.shared.open(dashboardURL) }
             }
         }
-        .padding(18)
-        .cloudflarePanel(accentOpacity: 0.08)
     }
 
     private var metadata: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Bucket Metadata", icon: "info.circle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Details") {
             CloudflareDetailRow(icon: "shippingbox", title: "Name", value: viewModel.bucket.name)
             CloudflareDetailRow(
                 icon: "globe",
                 title: "Jurisdiction",
-                value: viewModel.bucket.jurisdiction?.uppercased() ?? "DEFAULT"
+                value: viewModel.bucket.jurisdiction?.sentenceCased ?? "Default"
             )
             CloudflareDetailRow(
                 icon: "mappin.and.ellipse",
                 title: "Location",
-                value: viewModel.bucket.location?.uppercased() ?? "Automatic"
+                value: viewModel.bucket.location?.sentenceCased ?? "Automatic"
             )
             CloudflareDetailRow(
                 icon: "archivebox.fill",
@@ -246,47 +217,42 @@ struct CloudflareR2BucketView: View {
                 )
             }
         }
-        .cloudflarePanel()
     }
 
     private var objectOperations: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Objects & Configuration", icon: "doc.on.doc.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Objects and settings") {
             ForEach(Array(r2Operations.enumerated()), id: \.element.id) { index, operation in
                 NavigationLink {
                     CloudflareAPIExplorerView(api: api, accountID: accountID, preset: operation)
                 } label: {
                     HStack(spacing: 12) {
                         Text(operation.method.rawValue)
-                            .font(.system(size: 8, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(CloudflareStyle.orange)
-                            .frame(width: 38, height: 27)
-                            .background(CloudflareStyle.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+                            .font(.mono(size: 12, weight: .semibold))
+                            .foregroundStyle(AppTheme.lineHosting)
+                            .frame(width: 58, alignment: .leading)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(operation.title)
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                             Text(operation.summary)
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundStyle(AppTheme.textTertiary)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
                                 .lineLimit(2)
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
                     }
                     .padding(14)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 if index < r2Operations.count - 1 {
-                    Divider().overlay(AppTheme.strokeSoft).padding(.leading, 64)
+                    Divider().overlay(AppTheme.divider).padding(.leading, 64)
                 }
             }
         }
-        .cloudflarePanel()
     }
 
     private var r2Operations: [CloudflareAPIOperationPreset] {
@@ -303,17 +269,15 @@ struct CloudflareR2BucketView: View {
     }
 
     private var dangerZone: some View {
-        VStack(spacing: 0) {
-            CloudflareSectionHeader(title: "Danger Zone", icon: "exclamationmark.triangle.fill")
-            Divider().overlay(AppTheme.divider)
+        CloudflareGroup(title: "Danger zone") {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Delete bucket")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.textPrimary)
                     Text("The bucket must be empty before Cloudflare will delete it.")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
                 Spacer(minLength: 8)
                 CloudflareActionButton(
@@ -326,7 +290,6 @@ struct CloudflareR2BucketView: View {
             }
             .padding(16)
         }
-        .cloudflarePanel(accentOpacity: 0.06)
     }
 
     private func storageClassLabel(_ value: String?) -> String {

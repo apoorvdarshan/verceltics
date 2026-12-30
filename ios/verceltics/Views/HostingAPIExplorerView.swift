@@ -141,7 +141,7 @@ struct HostingAPIExplorerView: View {
             VStack(alignment: .leading, spacing: 10) {
                 editorLabel("Content type")
                 TextField("application/json", text: $contentType)
-                    .font(.callout.monospaced())
+                    .font(.mono())
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
@@ -149,9 +149,9 @@ struct HostingAPIExplorerView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel("Content type")
-                editorLabel("Custom headers · JSON object")
+                editorLabel("Custom headers (JSON object)")
                 TextEditor(text: $customHeaders)
-                    .font(.footnote.monospaced())
+                    .font(.mono())
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: 88)
                     .padding(10)
@@ -165,14 +165,14 @@ struct HostingAPIExplorerView: View {
                 if isWrite { showWriteConfirmation = true } else { send() }
             } label: {
                 HStack {
-                    if isSending { ProgressView().tint(.white) }
+                    if isSending { ProgressView().tint(AppTheme.onSignal) }
                     else { Image(systemName: isWrite ? "exclamationmark.shield.fill" : "paperplane.fill") }
                     Text(isWrite ? "Review write request" : "Send request")
                         .font(.headline)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 50)
-                .foregroundStyle(canSend ? Color.white : AppTheme.textTertiary)
+                .foregroundStyle(canSend ? AppTheme.onSignal : AppTheme.textTertiary)
                 .background(canSend ? AppTheme.signal : AppTheme.surfaceRaised)
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.controlRadius, style: .continuous))
             }
@@ -227,7 +227,7 @@ struct HostingAPIExplorerView: View {
             editorLabel("Request path")
             TextField("/provider-relative/path", text: $path)
                 .textFieldStyle(.plain)
-                .font(.callout.monospaced())
+                .font(.mono())
                 .padding(.horizontal, 12)
                 .frame(minHeight: 48)
                 .foregroundStyle(AppTheme.textPrimary)
@@ -257,7 +257,7 @@ struct HostingAPIExplorerView: View {
                 }
             }
             TextEditor(text: $requestBody)
-                .font(.footnote.monospaced())
+                .font(.mono())
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 120)
                 .padding(10)

@@ -1,39 +1,11 @@
 import SwiftUI
 
 enum CloudflareStyle {
-    static let orange = Color(red: 0.96, green: 0.42, blue: 0.12)
-    static let amber = Color(red: 1.00, green: 0.65, blue: 0.20)
     static let green = AppTheme.success
     static let red = AppTheme.danger
 }
 
-struct CloudflarePanelModifier: ViewModifier {
-    var accentOpacity: Double = 0
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if accentOpacity > 0 {
-            content
-                .background {
-                    LinearGradient(
-                        colors: [CloudflareStyle.orange.opacity(accentOpacity), .clear],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                }
-                .appSurface()
-        } else {
-            content.appSurface()
-        }
-    }
-}
-
-extension View {
-    func cloudflarePanel(accentOpacity: Double = 0) -> some View {
-        modifier(CloudflarePanelModifier(accentOpacity: accentOpacity))
-    }
-}
-
+/// The heading inside a filled group.
 struct CloudflareSectionHeader: View {
     let title: String
     let icon: String
@@ -42,36 +14,152 @@ struct CloudflareSectionHeader: View {
     var action: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 8) {
-            AppIconTile(icon: icon, tint: CloudflareStyle.orange, size: 28)
-
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.headline)
                 .foregroundStyle(AppTheme.textPrimary)
                 .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
 
             if let count {
                 Text(count.formatted())
-                    .font(.caption2.weight(.semibold).monospacedDigit())
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.textSecondary)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(AppTheme.surfaceRaised)
-                    .clipShape(Capsule())
             }
 
             Spacer(minLength: 8)
 
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CloudflareStyle.orange)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.signal)
                     .buttonStyle(.plain)
                     .frame(minHeight: 44)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 18)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+    }
+}
+
+/// A heading on the page with its rows on one filled surface below it.
+struct CloudflareGroup<Content: View>: View {
+    private let title: String
+    private let count: Int?
+    private let actionTitle: String?
+    private let action: (() -> Void)?
+    private let content: Content
+
+    init(
+        title: String,
+        count: Int? = nil,
+        actionTitle: String? = nil,
+        action: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.count = count
+        self.actionTitle = actionTitle
+        self.action = action
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(title)
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if let count {
+                    Text(count.formatted())
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer(minLength: 8)
+                if let actionTitle, let action {
+                    Button(actionTitle, action: action)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.signal)
+                        .buttonStyle(.plain)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -12)
+                }
+            }
+            VStack(spacing: 0) { content }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .appSurface()
+        }
+    }
+}
+
+/// Under a page's large title: its state, what it is, a few totals, its actions.
+struct CloudflareDetailHeader<Actions: View>: View {
+    var subtitle: String?
+    var status: String?
+    var statusColor: Color = AppTheme.success
+    var isLoading = false
+    var metrics: [LineMetric] = []
+    @ViewBuilder var actions: () -> Actions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            HStack(spacing: 14) {
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 0)
+                if isLoading {
+                    ProgressView().controlSize(.small)
+                } else if let status {
+                    CloudflareStatusPill(text: status, color: statusColor)
+                        .fixedSize()
+                }
+            }
+            .frame(minHeight: 20)
+
+            if !metrics.isEmpty { MetricTrio(metrics: metrics) }
+
+            if Actions.self != EmptyView.self {
+                HStack(spacing: 10) { actions() }
+                    .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: 560)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension CloudflareDetailHeader where Actions == EmptyView {
+    init(
+        subtitle: String? = nil, status: String? = nil, statusColor: Color = AppTheme.success,
+        isLoading: Bool = false, metrics: [LineMetric] = []
+    ) {
+        self.init(
+            subtitle: subtitle, status: status, statusColor: statusColor,
+            isLoading: isLoading, metrics: metrics
+        ) { EmptyView() }
+    }
+}
+
+/// The three dots at the end of a row.
+struct CloudflareMoreLabel: View {
+    var body: some View {
+        Image(systemName: "ellipsis")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(AppTheme.textSecondary)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 }
 
@@ -79,7 +167,7 @@ struct CloudflareResourceRow<Trailing: View>: View {
     let icon: String
     let title: String
     let subtitle: String?
-    var tint: Color = CloudflareStyle.orange
+    var tint: Color = AppTheme.textSecondary
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
@@ -88,7 +176,7 @@ struct CloudflareResourceRow<Trailing: View>: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(2)
 
@@ -104,9 +192,9 @@ struct CloudflareResourceRow<Trailing: View>: View {
             Spacer(minLength: 8)
             trailing()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(minHeight: 58)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 13)
+        .frame(minHeight: 60)
         .contentShape(Rectangle())
     }
 }
@@ -120,7 +208,7 @@ struct CloudflareChevron: View {
 }
 
 extension CloudflareResourceRow where Trailing == CloudflareChevron {
-    init(icon: String, title: String, subtitle: String?, tint: Color = CloudflareStyle.orange) {
+    init(icon: String, title: String, subtitle: String?, tint: Color = AppTheme.textSecondary) {
         self.init(icon: icon, title: title, subtitle: subtitle, tint: tint) {
             CloudflareChevron()
         }
@@ -132,20 +220,15 @@ struct CloudflareStatusPill: View {
     var color: Color
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 7) {
             Circle()
                 .fill(color)
-                .frame(width: 5, height: 5)
-            Text(text)
-                .font(.caption2.weight(.semibold))
+                .frame(width: 8, height: 8)
+            Text(text.sentenceCased.capitalizedFirst)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary)
                 .lineLimit(1)
         }
-        .foregroundStyle(color)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(color.opacity(0.09))
-        .clipShape(Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.18), lineWidth: 0.5))
     }
 }
 
@@ -153,33 +236,29 @@ struct CloudflareMetricCard: View {
     let title: String
     let value: String
     let icon: String
-    var accent: Color = CloudflareStyle.orange
+    var accent: Color = AppTheme.lineHosting
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.caption2.weight(.semibold))
-                Text(title.uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .tracking(0.8)
-            }
-            .foregroundStyle(AppTheme.textSecondary)
-
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule()
+                .fill(accent)
+                .frame(width: 24, height: AppTheme.lineWidth)
+                .padding(.bottom, 12)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary)
+                .lineLimit(1)
             Text(value)
-                .font(.title3.weight(.semibold).monospacedDigit())
+                .font(.title2)
                 .foregroundStyle(AppTheme.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .contentTransition(.numericText())
-
-            Capsule()
-                .fill(accent.opacity(0.7))
-                .frame(width: 24, height: 2)
+                .padding(.top, 3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .cloudflarePanel(accentOpacity: 0.045)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -189,26 +268,23 @@ struct CloudflareEmptySection: View {
     let message: String
 
     var body: some View {
-        VStack(spacing: 9) {
-            AppIconTile(icon: icon, tint: AppTheme.textTertiary, size: 40)
+        VStack(alignment: .leading, spacing: 5) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.textPrimary)
             Text(message)
                 .font(.footnote)
                 .foregroundStyle(AppTheme.textSecondary)
-                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
     }
 }
 
 struct CloudflareLoadingView: View {
     var body: some View {
-        AppDashboardLoadingView(accent: CloudflareStyle.orange)
+        AppDashboardLoadingView(accent: AppTheme.lineHosting)
     }
 }
 
@@ -221,7 +297,7 @@ struct CloudflareErrorView: View {
             icon: "exclamationmark.triangle.fill",
             title: "Cloudflare couldn’t load",
             message: message,
-            actionTitle: "Try again",
+            actionTitle: "Try again", insetsFromEdge: true,
             action: retry
         )
     }
@@ -235,17 +311,12 @@ struct CloudflareEdgeHeader: View {
     let workers: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top, spacing: 13) {
-                ProviderMark(provider: .cloudflare, size: 25)
-                    .frame(width: 46, height: 46)
-                    .background(CloudflareStyle.orange.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.iconRadius, style: .continuous))
-                .frame(width: 46, height: 46)
-
-                VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 26) {
+            HStack(spacing: RailMetrics.textInset) {
+                RailStop(isRound: true) { ProviderMark(provider: .cloudflare, size: 24) }
+                VStack(alignment: .leading, spacing: 2) {
                     Text(accountName)
-                        .font(.title3.weight(.semibold))
+                        .font(.headline)
                         .foregroundStyle(AppTheme.textPrimary)
                         .lineLimit(2)
                     Text(email)
@@ -254,67 +325,24 @@ struct CloudflareEdgeHeader: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-
-                Spacer(minLength: 8)
-
-                AppStatusBadge(text: "Connected", tone: .success)
             }
 
-            HStack(spacing: 0) {
-                edgeNode(value: zones, title: "ZONES", icon: "globe")
-                Divider().overlay(AppTheme.stroke).padding(.vertical, 4)
-                edgeNode(value: pages, title: "PAGES", icon: "doc.badge.gearshape")
-                Divider().overlay(AppTheme.stroke).padding(.vertical, 4)
-                edgeNode(value: workers, title: "WORKERS", icon: "shippingbox.fill")
-            }
+            MetricTrio(metrics: [
+                LineMetric(title: "Zones", value: zones.formatted(), color: AppTheme.lineHosting),
+                LineMetric(title: "Pages", value: pages.formatted(), color: AppTheme.lineRegistrars),
+                LineMetric(title: "Workers", value: workers.formatted(), color: AppTheme.lineSites),
+            ])
         }
-        .padding(18)
-        .providerSurface(accent: CloudflareStyle.orange)
     }
-
-    private func edgeNode(value: Int, title: String, icon: String) -> some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.caption2.weight(.semibold))
-                Text(value.formatted())
-                    .font(.headline.monospacedDigit())
-            }
-            .foregroundStyle(AppTheme.textPrimary)
-            Text(title)
-                .font(.caption2.weight(.semibold))
-                .tracking(0.7)
-                .foregroundStyle(AppTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
 }
 
 struct CloudflareWriteNotice: View {
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(CloudflareStyle.orange)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Write access is guarded")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                Text("Changes use the connected Cloudflare credential. Destructive actions always ask for confirmation.")
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(CloudflareStyle.orange.opacity(0.055))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(CloudflareStyle.orange.opacity(0.12), lineWidth: 0.5)
-        )
+        Text("Changes here are live. Anything destructive asks you to confirm first.")
+            .font(.footnote)
+            .foregroundStyle(AppTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -326,29 +354,27 @@ struct CloudflareActionButton: View {
     let action: () -> Void
 
     private var tint: Color {
-        role == .destructive ? CloudflareStyle.red : CloudflareStyle.orange
+        role == .destructive ? AppTheme.danger : AppTheme.textPrimary
     }
 
     var body: some View {
         Button(role: role, action: action) {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 if isWorking {
                     ProgressView()
                         .controlSize(.small)
                         .tint(tint)
                 } else {
                     Image(systemName: icon)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                 }
                 Text(title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(tint)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(tint.opacity(0.10))
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(tint.opacity(0.16), lineWidth: 0.5))
+            .background(AppTheme.surfaceRaised, in: Capsule())
         }
         .buttonStyle(PressScaleButtonStyle())
         .disabled(isWorking)
@@ -359,26 +385,11 @@ struct CloudflareActionResultBanner: View {
     let message: String
     var isError = false
 
-    private var tint: Color { isError ? CloudflareStyle.red : CloudflareStyle.green }
-
     var body: some View {
-        HStack(spacing: 9) {
-            Image(systemName: isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(tint)
-            Text(message)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(AppTheme.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(tint.opacity(0.075))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(tint.opacity(0.13), lineWidth: 0.5)
+        AppFeedbackBanner(
+            title: isError ? "That didn’t work" : "Done",
+            message: message,
+            tint: isError ? AppTheme.danger : AppTheme.success
         )
     }
 }
@@ -390,29 +401,7 @@ struct CloudflareDetailRow: View {
     var valueColor: Color = AppTheme.textPrimary
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.textTertiary)
-                .frame(width: 18)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .tracking(0.7)
-                    .foregroundStyle(AppTheme.textSecondary)
-                Text(value)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(valueColor)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-            }
-
-            Spacer(minLength: 8)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 11)
+        AppDetailRow(title: title, value: value, valueColor: valueColor)
     }
 }
 
@@ -425,6 +414,6 @@ struct CloudflareSearchEmptyView: View {
             title: "No matches",
             message: "Nothing in this Cloudflare account matches “\(searchText)”."
         )
-        .cloudflarePanel()
+        .appSurface()
     }
 }

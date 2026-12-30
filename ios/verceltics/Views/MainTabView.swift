@@ -45,6 +45,15 @@ enum MainTabDestination: Hashable {
         case .search, .about: nil
         }
     }
+
+    var lineColor: Color {
+        switch self {
+        case .hosting, .search: AppTheme.lineHosting
+        case .registrars: AppTheme.lineRegistrars
+        case .sites: AppTheme.lineSites
+        case .about: AppTheme.textPrimary
+        }
+    }
 }
 
 struct MainTabView: View {
@@ -112,7 +121,7 @@ struct MainTabView: View {
             .badge(appUpdateChecker.isUpdateAvailable ? Text("") : nil)
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tint(AppTheme.textPrimary)
+        .tint(selectedTab.lineColor)
         .onChange(of: selectedTab) { _, newValue in
             if newValue == .search {
                 let workspace = PrimaryWorkspace.restored(from: lastPrimaryWorkspace)
@@ -236,9 +245,9 @@ private struct HostingEmptyStateView: View {
                 .frame(maxWidth: 560)
             }
             .navigationTitle("Hosting")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     ProviderAccountMenu()
                 }
             }
