@@ -12,8 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.apoorvdarshan.verceltics.billing.ProMembership
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutAppVersion
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutAppearance
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutDestination
@@ -228,6 +231,46 @@ class AboutScreenTest {
 
         assertNotEquals(lightBackground, observedBackground)
         compose.onNodeWithTag("about.appearance.dark").assertIsSelected()
+    }
+
+    @Test
+    fun theProRowFollowsTheMembership() {
+        val actions = mutableListOf<AboutScreenAction>()
+        var plansShown = 0
+        var membership by mutableStateOf(ProMembership.NONE)
+        var comebackPrice by mutableStateOf<String?>(null)
+        compose.setContent {
+            VercelticsTheme {
+                AboutScreen(
+                    state = defaultState(),
+                    onAction = actions::add,
+                    proMembership = membership,
+                    comebackPrice = comebackPrice,
+                    onShowPlans = { plansShown += 1 },
+                )
+            }
+        }
+        val row = compose.onNodeWithTag("about.pro").performScrollTo()
+        row.assertTextContains("Verceltics Pro").assertTextContains("Make changes and add more accounts").performClick()
+        compose.runOnIdle { assertEquals(1, plansShown) }
+
+        membership = ProMembership.LAPSED
+        row.assertTextContains("Make changes and add more accounts")
+        comebackPrice = "$8.00"
+        row.assertTextContains("Come back for $8.00 for the first year").performClick()
+        compose.runOnIdle { assertEquals(2, plansShown) }
+
+        membership = ProMembership.ACTIVE
+        comebackPrice = null
+        row.assertTextContains("Active").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf<AboutScreenAction>(AboutScreenAction.OpenDestination(AboutDestination.MANAGE_SUBSCRIPTION)), actions)
+        }
+
+        membership = ProMembership.LIFETIME
+        compose.onNodeWithText("Lifetime access").assertIsDisplayed()
+        row.assertHasNoClickAction()
+        assertEquals(2, plansShown)
     }
 
     private fun defaultState(

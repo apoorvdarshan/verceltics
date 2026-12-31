@@ -423,7 +423,7 @@ class VercelticsNavigationTest {
                 ),
             )
         compose.onNodeWithTag("provider.googleSearchConsole")
-            .assert(hasContentDescription("Google Search Console. Connected. Open integration"))
+            .assert(hasContentDescription("Google Search Console. Connected. Add an account or update this one"))
         // The provider row is clickable and therefore merges its child semantics. Inspect the
         // badge in the unmerged tree so this verifies the rendered badge rather than the row's
         // combined accessibility node.
@@ -444,8 +444,10 @@ class VercelticsNavigationTest {
             )
         compose.onAllNodesWithTag("provider.googleAnalytics.connected", useUnmergedTree = true).assertCountEquals(0)
 
+        // A connected provider opens its form, which also updates the account's credentials.
         compose.onNodeWithTag("provider.googleSearchConsole").performClick()
-        waitForTag("searchConsole.propertySearch")
+        waitForTag("searchConsole.connect")
+        compose.onNodeWithTag("paywall").assertDoesNotExist()
     }
 
     @Test

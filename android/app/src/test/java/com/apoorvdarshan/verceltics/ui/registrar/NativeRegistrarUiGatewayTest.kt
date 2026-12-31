@@ -1,7 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.registrar
 
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
 import com.apoorvdarshan.verceltics.data.account.AtomicBytesStore
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.registrar.FakeRegistrarResponse
 import com.apoorvdarshan.verceltics.data.registrar.FakeRegistrarTransport
 import com.apoorvdarshan.verceltics.data.registrar.MemoryAtomicBytesStore
@@ -12,6 +14,7 @@ import com.apoorvdarshan.verceltics.data.registrar.RegistrarConnectionRepository
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarConnectionStore
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarProvider
 import com.apoorvdarshan.verceltics.data.registrar.TestAccountCipher
+import com.apoorvdarshan.verceltics.ui.connectedRegistrarAccounts
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -201,6 +204,33 @@ class NativeRegistrarUiGatewayTest {
     }
 
     @Test
+    fun freeKeepsOneAccountAndStillUpdatesEverySavedOne() = runBlocking {
+        val fixture = Fixture()
+        try {
+            val limit = freeLimit { connectedRegistrarAccounts(fixture.gateway) }
+            val gateway = fixture.gateway(limit)
+            gateway.connect(gandiRequest("token-1", organization = "One")).getOrThrow()
+            gateway.connect(gandiRequest("token-1", organization = "One")).getOrThrow()
+            assertEquals(1, connectedRegistrarAccounts(gateway))
+
+            val refused = gateway.connect(gandiRequest("token-2", organization = "Two")).exceptionOrNull()
+            assertEquals("Free includes one registrar account. Get Pro to add another, or remove the one you have.", refused?.message)
+            assertEquals(1, connectedRegistrarAccounts(gateway))
+
+            limit.askForPro = { true }
+            gateway.connect(gandiRequest("token-2", organization = "Two")).getOrThrow()
+
+            // Without Pro again, both accounts stay and can be updated.
+            limit.askForPro = { false }
+            gateway.connect(gandiRequest("token-2", organization = "Two")).getOrThrow()
+            assertTrue(gateway.connect(gandiRequest("token-3", organization = "Three")).isFailure)
+            assertEquals(2, connectedRegistrarAccounts(gateway))
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
     fun unreadableRecordsRestoreAsAttentionWithoutDeletion() = runBlocking {
         val fixture = Fixture()
         try {
@@ -314,7 +344,7 @@ class NativeRegistrarUiGatewayTest {
             FakeRegistrarResponse(200, """[{"fqdn":"zeta.example"},{"fqdn":"alpha.example"},{"fqdn":"Beta.example"}]""")
         },
         gandiStore: AtomicBytesStore? = null,
-        beforeAccept: suspend () -> Unit = {},
+        private val beforeAccept: suspend () -> Unit = {},
     ) {
         var now = 5_000_000L
         val transport = FakeRegistrarTransport(handler)
@@ -327,13 +357,16 @@ class NativeRegistrarUiGatewayTest {
         )
         private val networkExecutor = Executors.newFixedThreadPool(2)
         private val storageExecutor = Executors.newSingleThreadExecutor()
-        val gateway = NativeRegistrarUiGateway(
+        val gateway = gateway(AccountLimit.Unlimited)
+
+        fun gateway(accountLimit: AccountLimit) = NativeRegistrarUiGateway(
             connectionStore = RegistrarConnectionStore(repository) { now },
             api = RegistrarApi(transport),
             publicIpv4Lookup = PublicIpv4Lookup(transport),
             networkExecutor = networkExecutor,
             storageExecutor = storageExecutor,
             beforeAcceptValidatedConnection = beforeAccept,
+            accountLimit = accountLimit,
         )
 
         fun close() {

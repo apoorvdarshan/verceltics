@@ -1,7 +1,10 @@
 package com.apoorvdarshan.verceltics.ui.netlify
 
 import com.apoorvdarshan.verceltics.data.account.AccountEnvelopeCodec
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.FREE_HOSTING_LIMIT
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.hosting.AccountVaultLayout
 import com.apoorvdarshan.verceltics.data.hosting.SimpleMemoryStore
 import com.apoorvdarshan.verceltics.data.hosting.TestAccountCipher
@@ -139,6 +142,31 @@ class NetlifyMultiAccountTest {
         }
     }
 
+    @Test
+    fun freeKeepsOneAccountAndStillUpdatesEverySavedOne() = runBlocking {
+        Fixture().use { fixture ->
+            val limit = freeLimit { fixture.gateway.accounts().getOrThrow().size }
+            val gateway = fixture.gateway(limit)
+            gateway.connect(SecretValue.of("token-one")).getOrThrow()
+            gateway.connect(SecretValue.of("token-one-rotated")).getOrThrow()
+            assertEquals(SecretValue.of("token-one-rotated"), fixture.repository.load()?.account?.personalToken)
+
+            val refused = gateway.connect(SecretValue.of("token-two")).exceptionOrNull()
+            assertEquals(FREE_HOSTING_LIMIT, refused?.message)
+            assertEquals(listOf("User one"), gateway.accounts().getOrThrow().map { it.displayName })
+
+            limit.askForPro = { true }
+            gateway.connect(SecretValue.of("token-two")).getOrThrow()
+            assertEquals(2, gateway.accounts().getOrThrow().size)
+
+            // Without Pro again, both accounts stay and can be updated.
+            limit.askForPro = { false }
+            gateway.connect(SecretValue.of("token-two-rotated")).getOrThrow()
+            assertTrue(gateway.connect(SecretValue.of("token-three")).isFailure)
+            assertEquals(listOf("User one", "User two"), gateway.accounts().getOrThrow().map { it.displayName })
+        }
+    }
+
     private fun profile(name: String) = NetlifyProfile("user-$name", "User $name", "$name@example.com", null)
 
     private fun complete(profile: NetlifyProfile, siteIds: List<String> = listOf("site-1")) = NetlifyFetchResult.Complete(
@@ -158,12 +186,15 @@ class NetlifyMultiAccountTest {
         val api = TokenAwareApi()
         private val networkExecutor = Executors.newFixedThreadPool(4)
         private val storageExecutor = Executors.newSingleThreadExecutor()
-        val gateway = NativeNetlifyUiGateway(
+        val gateway = gateway(AccountLimit.Unlimited)
+
+        fun gateway(accountLimit: AccountLimit) = NativeNetlifyUiGateway(
             connectionStore = connectionStore,
             dataSource = NetlifyDataSource(api) { 42L },
             networkExecutor = networkExecutor,
             storageExecutor = storageExecutor,
             profileApi = api,
+            accountLimit = accountLimit,
         )
 
         /** The exact envelope the single-account repository wrote before multi-account support. */

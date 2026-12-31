@@ -1,5 +1,6 @@
 package com.apoorvdarshan.verceltics.ui.apiexplorer
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -28,6 +29,9 @@ import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawRequest
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawResponse
 import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarProvider
+import com.apoorvdarshan.verceltics.ui.billing.FreeAccess
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
+import com.apoorvdarshan.verceltics.ui.billing.ProAccess
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
 import java.util.Collections
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +71,7 @@ class ProviderApiWorkspaceScreenTest {
         profile: ProviderApiProfile = ProviderApiProfile.hosting(HostingProvider.RENDER),
         backend: Backend = Backend(),
         defaultPath: String = "/services?limit=100",
+        access: ProAccess = ProAccess.Unlocked,
     ): ProviderApiWorkspaceController {
         val controller = ProviderApiWorkspaceController(
             profile = profile,
@@ -77,7 +82,9 @@ class ProviderApiWorkspaceScreenTest {
         controller.open(defaultPath)
         composeRule.setContent {
             VercelticsTheme {
-                ProviderApiWorkspace(controller = controller, onOpenLink = {}, catalogSource = source)
+                CompositionLocalProvider(LocalProAccess provides access) {
+                    ProviderApiWorkspace(controller = controller, onOpenLink = {}, catalogSource = source)
+                }
             }
         }
         return controller
@@ -193,6 +200,41 @@ class ProviderApiWorkspaceScreenTest {
         composeRule.runOnIdle {
             assertEquals("POST", backend.sent.single().method)
             assertEquals("{\"name\":\"x\"}", backend.sent.single().body)
+        }
+    }
+
+    @Test
+    fun readsAreFreeAndWritesAskForProBeforeTheirConfirmation() {
+        val free = FreeAccess()
+        val backend = Backend()
+        show(backend = backend, access = free.access)
+        composeRule.onNodeWithTag("providerApi.manualExplorer").performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().performClick()
+        composeRule.waitUntil(5_000) { backend.sent.size == 1 }
+        assertEquals(0, free.paywalls)
+
+        composeRule.onNodeWithTag("providerApi.method.DELETE").performScrollTo().performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().performClick()
+        composeRule.onNodeWithTag("providerApi.confirmDialog").assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertEquals(1, free.paywalls)
+            free.buyPro()
+        }
+        composeRule.onNodeWithTag("providerApi.confirmDialog").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals("Only the read was sent.", 1, backend.sent.size) }
+    }
+
+    @Test
+    fun aReadOnlyPostIsFree() {
+        val free = FreeAccess()
+        val backend = Backend()
+        show(ProviderApiProfile.hosting(HostingProvider.RAILWAY), backend, "/graphql/v2", free.access)
+        composeRule.onNodeWithTag("providerApi.manualExplorer").performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().performClick()
+        composeRule.waitUntil(5_000) { backend.sent.size == 1 }
+        composeRule.runOnIdle {
+            assertEquals("POST", backend.sent.single().method)
+            assertEquals(0, free.paywalls)
         }
     }
 

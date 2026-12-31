@@ -1,6 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.sites
 
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.FREE_SITE_LIMIT
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthAuthorizer
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthClientConfiguration
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthCredential
@@ -303,6 +306,30 @@ class NativeSiteServicesUiGatewayTest {
     }
 
     @Test
+    fun freeKeepsOneAccountAndStillUpdatesEverySavedOne() = runTest {
+        val limit = freeLimit { SiteProvider.entries.sumOf { connectionStore.accounts(it).accounts.size } }
+        val gateway = gateway(FakeProviderTransport { if (it.path == "/v1beta/accountSummaries") analyticsSummaries(it) else plausible(it) }, limit)
+        suspend fun connect(site: String, key: String) =
+            gateway.connect("plausible", SiteServiceConnectionInputUi(SecretValue.of(key), mapOf("siteID" to site)))
+
+        connect("one.example", "key-1").getOrThrow()
+        connect("one.example", "key-1b").getOrThrow()
+
+        assertEquals(FREE_SITE_LIMIT, connect("two.example", "key-2").exceptionOrNull()?.message)
+        assertEquals(FREE_SITE_LIMIT, gateway.connectGoogle("googleAnalytics").exceptionOrNull()?.message)
+        assertTrue(credentialStores.values.all { it.credential == null })
+        assertEquals(1, gateway.accounts("plausible").getOrThrow().accounts.size)
+
+        limit.askForPro = { true }
+        connect("two.example", "key-2").getOrThrow()
+
+        // Without Pro again, both accounts stay and can be updated.
+        limit.askForPro = { false }
+        connect("two.example", "key-2b").getOrThrow()
+        assertEquals(2, gateway.accounts("plausible").getOrThrow().accounts.size)
+    }
+
+    @Test
     fun eachGoogleAccountUsesItsOwnOAuthSlotAndRemovalClearsOnlyItsSlot() = runTest {
         val transport = FakeProviderTransport { request ->
             assertTrue(request.bearer == "token-1" || request.bearer == "token-2")
@@ -369,7 +396,10 @@ class NativeSiteServicesUiGatewayTest {
         assertTrue(authorizer.authorizedScopes.isEmpty())
     }
 
-    private fun gateway(transport: FakeProviderTransport) = NativeSiteServicesUiGateway(
+    private fun gateway(
+        transport: FakeProviderTransport,
+        accountLimit: AccountLimit = AccountLimit.Unlimited,
+    ) = NativeSiteServicesUiGateway(
         store = connectionStore,
         api = testApi(transport),
         googleSessions = SiteGoogleSessions(
@@ -391,6 +421,7 @@ class NativeSiteServicesUiGatewayTest {
         workContext = EmptyCoroutineContext,
         nowMillis = { TEST_NOW_MILLIS },
         zone = { TEST_ZONE },
+        accountLimit = accountLimit,
     )
 
     private fun plausible(request: RecordedRequest): FakeResponse = ok(

@@ -4,6 +4,7 @@ import android.app.Activity
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -35,7 +36,7 @@ class ProAccessViewModelTest {
 
     @Test
     fun proIsLockedUntilFirstEntitlementCheck() = runTest(dispatcher) {
-        val viewModel = ProAccessViewModel(FakeBillingGateway(hasPro = true))
+        val viewModel = ProAccessViewModel(FakeBillingGateway(ProMembership.ACTIVE))
 
         assertFalse(viewModel.uiState.value.hasPro)
         assertFalse(viewModel.uiState.value.hasCheckedEntitlements)
@@ -48,7 +49,7 @@ class ProAccessViewModelTest {
 
     @Test
     fun failedFirstCheckMeansFreeButLaterFailureKeepsPro() = runTest(dispatcher) {
-        val gateway = FakeBillingGateway(hasPro = true).apply { statusError = IOException("offline") }
+        val gateway = FakeBillingGateway(ProMembership.ACTIVE).apply { statusError = IOException("offline") }
         val viewModel = ProAccessViewModel(gateway)
         advanceUntilIdle()
 
@@ -68,11 +69,11 @@ class ProAccessViewModelTest {
 
     @Test
     fun storeUpdatesRevokeAccessImmediately() = runTest(dispatcher) {
-        val gateway = FakeBillingGateway(hasPro = true)
+        val gateway = FakeBillingGateway(ProMembership.ACTIVE)
         val viewModel = ProAccessViewModel(gateway)
         advanceUntilIdle()
 
-        gateway.updates.emit(false)
+        gateway.updates.emit(ProMembership.LAPSED)
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hasPro)
@@ -147,7 +148,7 @@ class ProAccessViewModelTest {
         val viewModel = ProAccessViewModel(FakeBillingGateway())
         advanceUntilIdle()
 
-        viewModel.runPurchase { PurchaseOutcome.Completed(hasPro = true) }
+        viewModel.runPurchase { PurchaseOutcome.Completed(ProMembership.ACTIVE) }
 
         assertTrue(viewModel.uiState.value.hasPro)
         assertFalse(viewModel.uiState.value.isPurchasing)
@@ -181,7 +182,7 @@ class ProAccessViewModelTest {
 
     @Test
     fun restoreWithoutPurchaseExplainsNothingWasFound() = runTest(dispatcher) {
-        val viewModel = ProAccessViewModel(FakeBillingGateway(restoreResult = false))
+        val viewModel = ProAccessViewModel(FakeBillingGateway(restoreResult = ProMembership.NONE))
         advanceUntilIdle()
 
         viewModel.restorePurchases()
@@ -193,7 +194,7 @@ class ProAccessViewModelTest {
 
     @Test
     fun successfulRestoreUnlocksPro() = runTest(dispatcher) {
-        val viewModel = ProAccessViewModel(FakeBillingGateway(restoreResult = true))
+        val viewModel = ProAccessViewModel(FakeBillingGateway(restoreResult = ProMembership.LIFETIME))
         advanceUntilIdle()
 
         viewModel.restorePurchases()
@@ -203,32 +204,83 @@ class ProAccessViewModelTest {
         assertNull(viewModel.uiState.value.alert)
     }
 
+    @Test
+    fun waitingForProAnswersOnlyAfterTheFirstCheck() = runTest(dispatcher) {
+        val viewModel = ProAccessViewModel(FakeBillingGateway(ProMembership.ACTIVE))
+
+        val answer = async { viewModel.awaitHasPro() }
+        assertFalse(answer.isCompleted)
+        advanceUntilIdle()
+
+        assertTrue(answer.await())
+    }
+
+    @Test
+    fun someoneWhoseProEndedGetsTheComebackOfferPreselected() = runTest(dispatcher) {
+        val viewModel = ProAccessViewModel(FakeBillingGateway(ProMembership.LAPSED, plans = PLANS_WITH_COMEBACK))
+        viewModel.loadPlans()
+        advanceUntilIdle()
+
+        assertEquals("yearly", viewModel.uiState.value.selectedPlanId)
+        assertEquals("$7.99", viewModel.uiState.value.comebackPlan?.comebackPrice)
+        assertTrue(viewModel.uiState.value.isComebackSelected)
+
+        viewModel.selectPlan("monthly")
+        assertFalse(viewModel.uiState.value.isComebackSelected)
+    }
+
+    @Test
+    fun nobodyElseGetsTheComebackOffer() = runTest(dispatcher) {
+        for (membership in ProMembership.entries - ProMembership.LAPSED) {
+            val viewModel = ProAccessViewModel(FakeBillingGateway(membership, plans = PLANS_WITH_COMEBACK))
+            viewModel.loadPlans()
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.comebackPlan)
+            assertFalse(viewModel.uiState.value.isComebackSelected)
+        }
+    }
+
+    @Test
+    fun withoutTheOfferSomeoneWhoseProEndedSeesTheNormalPlans() = runTest(dispatcher) {
+        val viewModel = ProAccessViewModel(FakeBillingGateway(ProMembership.LAPSED, plans = PLANS))
+        viewModel.loadPlans()
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.comebackPlan)
+        assertEquals("yearly", viewModel.uiState.value.selectedPlanId)
+        assertFalse(viewModel.uiState.value.isComebackSelected)
+    }
+
     private companion object {
         val PLANS = listOf(
             ProPlan("yearly", ProPlanKind.YEARLY, "$29.99"),
             ProPlan("monthly", ProPlanKind.MONTHLY, "$4.99"),
             ProPlan("lifetime", ProPlanKind.LIFETIME, "$49.99"),
         )
+        val PLANS_WITH_COMEBACK = PLANS.map {
+            if (it.kind == ProPlanKind.YEARLY) it.copy(comebackPrice = "$7.99") else it
+        }
     }
 }
 
 internal class FakeBillingGateway(
-    var hasPro: Boolean = false,
+    var membership: ProMembership = ProMembership.NONE,
     var plans: List<ProPlan> = emptyList(),
-    var restoreResult: Boolean = false,
+    var restoreResult: ProMembership = ProMembership.NONE,
     var tips: List<TipProduct> = emptyList(),
 ) : BillingGateway {
     var statusError: Exception? = null
     var plansError: Exception? = null
     var tipsError: Exception? = null
-    val updates = MutableSharedFlow<Boolean>()
+    val updates = MutableSharedFlow<ProMembership>()
 
     override val isAvailable: Boolean = true
-    override val proStatusUpdates: Flow<Boolean> = updates
+    override val membershipUpdates: Flow<ProMembership> = updates
 
-    override suspend fun fetchProStatus(): Boolean {
+    override suspend fun fetchMembership(): ProMembership {
         statusError?.let { throw it }
-        return hasPro
+        return membership
     }
 
     override suspend fun fetchPlans(): List<ProPlan> {
@@ -236,10 +288,10 @@ internal class FakeBillingGateway(
         return plans
     }
 
-    override suspend fun purchasePlan(activity: Activity, packageId: String): PurchaseOutcome =
+    override suspend fun purchasePlan(activity: Activity, packageId: String, isComeback: Boolean): PurchaseOutcome =
         error("Tests drive purchases through runPurchase")
 
-    override suspend fun restorePurchases(): Boolean = restoreResult
+    override suspend fun restorePurchases(): ProMembership = restoreResult
 
     override suspend fun fetchTips(productIds: List<String>): List<TipProduct> {
         tipsError?.let { throw it }

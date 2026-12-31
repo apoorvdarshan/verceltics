@@ -62,7 +62,7 @@ class TipJarViewModelTest {
         val viewModel = TipJarViewModel(FakeBillingGateway())
         advanceUntilIdle()
 
-        viewModel.runPurchase(BillingProducts.TIP_BIG_ID) { PurchaseOutcome.Completed(hasPro = false) }
+        viewModel.runPurchase(BillingProducts.TIP_BIG_ID) { PurchaseOutcome.Completed(ProMembership.NONE) }
         assertTrue(viewModel.uiState.value.didTip)
         assertNull(viewModel.uiState.value.purchasingId)
 

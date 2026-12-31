@@ -1,6 +1,5 @@
 package com.apoorvdarshan.verceltics.ui.hosting
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -22,8 +21,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import com.apoorvdarshan.verceltics.data.hosting.HostingCredentials
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
-import com.apoorvdarshan.verceltics.ui.billing.ProAccess
+import com.apoorvdarshan.verceltics.ui.billing.FreeAccess
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -258,34 +256,41 @@ class HostingProviderScreenTest {
     }
 
     @Test
-    fun routeClosesARestoredDetailOnceProIsConfirmedLockedAndGatesNewOnes() {
+    fun routeKeepsDetailsAndLinksFreeAndAsksForProBeforeRedeploying() {
+        val free = FreeAccess()
         val gateway = InstrumentedHostingGateway(mapOf("render" to HostingRestoreUi.Available(dashboardUi("render"))))
         val viewModel = HostingProvidersViewModel(
             gateway,
             SavedStateHandle(mapOf(HostingProvidersViewModel.selectedResourceKey("render") to "render-1")),
         )
-        var paywallRequests = 0
-        val locked = ProAccess(isUnlocked = false, isConfirmedLocked = true) { paywallRequests += 1 }
         composeRule.setContent {
-            VercelticsTheme {
-                CompositionLocalProvider(LocalProAccess provides locked) {
-                    HostingProviderRoute(viewModel = viewModel, providerId = "render", onBack = {})
-                }
-            }
+            VercelticsTheme { free.Provide { HostingProviderRoute(viewModel = viewModel, providerId = "render", onBack = {}) } }
         }
 
-        composeRule.waitUntil(5_000) {
-            viewModel.uiState.value.provider("render").status == HostingConnectionStatus.CONNECTED &&
-                viewModel.uiState.value.provider("render").selectedResourceId == null
+        composeRule.waitUntil(5_000) { viewModel.uiState.value.provider("render").status == HostingConnectionStatus.CONNECTED }
+        val detail = composeRule.onNodeWithTag("hosting.render.resourceDetail").assertIsDisplayed()
+        detail.performScrollToNode(hasTestTag("hosting.render.primaryAction"))
+        composeRule.onNodeWithTag("hosting.render.primaryAction").performClick()
+        composeRule.onNodeWithTag("hosting.render.actionDialog").assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertEquals(1, free.paywalls)
+            free.buyPro()
+        }
+        composeRule.onNodeWithTag("hosting.render.actionDialog").assertIsDisplayed()
+
+        composeRule.runOnIdle {
+            viewModel.dismissPrimaryAction("render")
+            viewModel.closeResource("render")
         }
         val dashboard = composeRule.onNodeWithTag("hosting.render.dashboard").assertIsDisplayed()
-        dashboard.performScrollToNode(hasTestTag("hosting.render.resource.render-1"))
-        composeRule.onNodeWithTag("hosting.render.resource.render-1").performClick()
         dashboard.performScrollToNode(hasTestTag("hosting.render.openDashboard"))
         composeRule.onNodeWithTag("hosting.render.openDashboard").performClick()
+        dashboard.performScrollToNode(hasTestTag("hosting.render.resource.render-1"))
+        composeRule.onNodeWithTag("hosting.render.resource.render-1").performClick()
+        composeRule.onNodeWithTag("hosting.render.resourceDetail").assertIsDisplayed()
         composeRule.runOnIdle {
-            assertEquals(2, paywallRequests)
-            assertEquals(null, viewModel.uiState.value.provider("render").selectedResourceId)
+            assertEquals(1, free.openedLinks.size)
+            assertEquals("Viewing is free.", 1, free.paywalls)
         }
     }
 
