@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -22,11 +23,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -35,16 +38,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.billing.ProAccessGate
 import com.apoorvdarshan.verceltics.billing.ProAccessViewModel
+import com.apoorvdarshan.verceltics.billing.ProMembership
 import com.apoorvdarshan.verceltics.billing.TipJarViewModel
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.VercelAccount
 import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarProvider
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
+import com.apoorvdarshan.verceltics.domain.IntegrationProvider
 import com.apoorvdarshan.verceltics.domain.Workspace
 import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.billing.PaywallScreen
@@ -115,7 +124,11 @@ import com.apoorvdarshan.verceltics.ui.sites.SiteServicesUiState
 import com.apoorvdarshan.verceltics.ui.sites.SiteServicesViewModel
 import com.apoorvdarshan.verceltics.ui.sites.connectedProviderIds as connectedSiteServiceIdsOf
 import com.apoorvdarshan.verceltics.ui.theme.Lines
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val UI_PREFERENCES = "verceltics.ui"
 private const val LAST_PRIMARY_WORKSPACE = "lastPrimaryWorkspace"
@@ -181,6 +194,7 @@ fun VercelticsApp(
     isSampleData: Boolean = false,
     onToggleSampleData: (() -> Unit)? = null,
     proAccessViewModel: ProAccessViewModel? = null,
+    accountLimit: AccountLimit? = null,
     tipJarViewModel: TipJarViewModel? = null,
     onOpenExternalUri: (String) -> Unit = {},
     hostingViewModel: HostingProvidersViewModel? = null,
@@ -228,6 +242,8 @@ fun VercelticsApp(
     val searchConsoleState by searchConsoleViewModel.uiState.collectAsStateWithLifecycle()
     val hostingState = hostingViewModel?.uiState?.collectAsStateWithLifecycle()?.value
     val connectedHostingProviderIds = hostingState?.connectedHostingIds.orEmpty()
+    val isVercelSaved = connectionState.status == VercelConnectionStatus.CONNECTED ||
+        connectionState.status == VercelConnectionStatus.SAVED_UNAVAILABLE
     val registrarState = registrarViewModel?.uiState?.collectAsStateWithLifecycle()?.value
     val connectedRegistrarIds = registrarState?.connectedRegistrarIdsOf.orEmpty()
     val siteServicesState = siteServicesViewModel?.uiState?.collectAsStateWithLifecycle()?.value
@@ -242,6 +258,14 @@ fun VercelticsApp(
             if (searchConsoleState.isConnected) add(SEARCH_CONSOLE_PROVIDER_ID)
             addAll(connectedSiteServiceIds)
         }
+    }
+    val connectedProviderIds = buildSet {
+        if (isVercelSaved) add(VercelAccount.PROVIDER_ID)
+        if (cloudflareState.isConnected) add(CLOUDFLARE_PROVIDER_ID)
+        if (netlifyState.isConnected) add(NETLIFY_PROVIDER_ID)
+        addAll(connectedHostingProviderIds)
+        addAll(connectedRegistrarIds)
+        addAll(connectedSiteProviderIds)
     }
     val registrarRestoreError = registrarRestoreFailureMessage(registrarState)
     val siteServicesRestoreError = siteServicesRestoreFailureMessage(siteServicesState)
@@ -263,16 +287,7 @@ fun VercelticsApp(
     }
 
     // First-launch gating, from the view models the shell already owns.
-    val hasAnyConnection = connectionState.status.let {
-        it == VercelConnectionStatus.CONNECTED || it == VercelConnectionStatus.SAVED_UNAVAILABLE
-    } ||
-        netlifyState.isConnected ||
-        cloudflareState.isConnected ||
-        pageSpeedState.isConnected ||
-        searchConsoleState.isConnected ||
-        connectedHostingProviderIds.isNotEmpty() ||
-        connectedRegistrarIds.isNotEmpty() ||
-        connectedSiteServiceIds.isNotEmpty() ||
+    val hasAnyConnection = connectedProviderIds.isNotEmpty() ||
         // A failed restore implies saved accounts exist; keep the shell so its banner is visible.
         registrarRestoreError != null ||
         siteServicesRestoreError != null
@@ -301,17 +316,24 @@ fun VercelticsApp(
     val haptic = LocalHapticFeedback.current
     val activity = LocalActivity.current
     val tipJarState = tipJarViewModel?.uiState?.collectAsStateWithLifecycle()?.value
+    val scope = rememberCoroutineScope()
     // The pending tap lives only in composition, like iOS @State: it is never restored later.
     val proGate = remember { ProAccessGate<() -> Unit>() }
     var isPaywallVisible by rememberSaveable { mutableStateOf(false) }
+    // A checked connection the account limit is holding back, saved after all if Pro is bought.
+    var heldAccount by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     // Sample data is a read-only preview with fictional accounts, so nothing in it asks for Pro.
     val isProUnlocked = proState == null || proState.hasPro || isSampleData
-    val proAccess = remember(proState == null, isProUnlocked) {
-        if (proState == null) {
+    val proAccess = remember(proAccessViewModel, isProUnlocked) {
+        if (proAccessViewModel == null) {
             ProAccess.Unlocked
         } else {
             ProAccess(isUnlocked = isProUnlocked) { onUnlocked ->
-                if (proGate.request(onUnlocked, hasProAccess = false) == null) isPaywallVisible = true
+                scope.launch {
+                    // Just after launch the first check may still be running; Pro users never see the plans for that.
+                    val action = proGate.request(onUnlocked, hasProAccess = proAccessViewModel.awaitHasPro())
+                    if (action == null) isPaywallVisible = true else action()
+                }
             }
         }
     }
@@ -320,10 +342,29 @@ fun VercelticsApp(
         isPaywallVisible = false
         val hasProNow = proAccessViewModel?.uiState?.value?.hasPro == true
         proGate.resumeAfterDismiss(hasProAccess = hasProNow)?.invoke()
+        heldAccount?.complete(hasProNow)
+        heldAccount = null
     }
 
-    LaunchedEffect(isPaywallVisible) {
-        if (isPaywallVisible) proAccessViewModel?.loadPlans()
+    DisposableEffect(accountLimit) {
+        accountLimit?.askForPro = {
+            withContext(Dispatchers.Main) {
+                val answer = CompletableDeferred<Boolean>()
+                heldAccount = answer
+                isPaywallVisible = true
+                answer.await()
+            }
+        }
+        onDispose {
+            accountLimit?.askForPro = null
+            heldAccount?.complete(false)
+        }
+    }
+
+    // About names the comeback price, so someone whose Pro has ended needs the plans there too.
+    val showsComebackPrice = destination == MainDestination.ABOUT && proState?.membership == ProMembership.LAPSED
+    LaunchedEffect(isPaywallVisible, showsComebackPrice) {
+        if (isPaywallVisible || showsComebackPrice) proAccessViewModel?.loadPlans()
     }
 
     LaunchedEffect(isPaywallVisible, proState?.hasPro) {
@@ -342,6 +383,29 @@ fun VercelticsApp(
             hasActiveSubscription = hasActiveSubscription,
             isSampleData = isSampleData,
         )
+    }
+
+    /**
+     * Opens the form of a provider picked to connect. One that adds a second account to its workspace is
+     * Pro. A connected provider opens its form too, because that is also how its credentials are updated.
+     */
+    fun connectProvider(selected: IntegrationProvider) {
+        if (needsProToConnect(selected, connectedProviderIds)) {
+            proAccess.requestPro { providerId = selected.id }
+            return
+        }
+        // Each of these does nothing while its provider isn't connected yet.
+        when (selected.id) {
+            VercelAccount.PROVIDER_ID -> vercelConnectionViewModel.startAddingAccount()
+            CLOUDFLARE_PROVIDER_ID -> cloudflareViewModel.startAddingAccount()
+            NETLIFY_PROVIDER_ID -> netlifyViewModel.startAddingAccount()
+            PAGE_SPEED_PROVIDER_ID -> pageSpeedViewModel.startAddingAccount()
+            SEARCH_CONSOLE_PROVIDER_ID -> searchConsoleViewModel.startAddingAccount()
+            in HostingProvider.ids -> hostingViewModel?.startAddingAccount(selected.id)
+            in RegistrarProvider.ids -> registrarViewModel?.startAddingAccount(selected.id)
+            else -> siteServicesViewModel?.startAddingAccount(selected.id)
+        }
+        providerId = selected.id
     }
 
     fun closeProvider() {
@@ -587,12 +651,9 @@ fun VercelticsApp(
                                     onProjectsFirstLoaded = onProjectsFirstLoaded,
                                     searchRequestId = hostingSearchRequestId,
                                     refreshRequestId = hostingRefreshRequestId,
-                                    onConnectProvider = { providerId = it.id },
-                                    connectedProviderIds = buildSet {
-                                        if (cloudflareState.isConnected) add(CLOUDFLARE_PROVIDER_ID)
-                                        if (netlifyState.isConnected) add(NETLIFY_PROVIDER_ID)
-                                        addAll(connectedHostingProviderIds)
-                                    },
+                                    onConnectProvider = ::connectProvider,
+                                    onOpenProvider = { providerId = it.id },
+                                    connectedProviderIds = connectedProviderIds - VercelAccount.PROVIDER_ID,
                                     connectedProviderContent = if (
                                         netlifyState.isConnected || cloudflareState.isConnected ||
                                         connectedHostingProviderIds.isNotEmpty()
@@ -633,7 +694,7 @@ fun VercelticsApp(
                                                             workspace = Workspace.HOSTING,
                                                             title = "Connect Cloudflare",
                                                             message = "Zones, workers, pages and storage",
-                                                            onClick = { providerId = CLOUDFLARE_PROVIDER_ID },
+                                                            onClick = { connectProvider(checkNotNull(IntegrationCatalog.provider(CLOUDFLARE_PROVIDER_ID))) },
                                                             testTag = "workspace.hosting.connectCloudflare",
                                                             hasLineBelow = position.hasLineBelow,
                                                         )
@@ -645,7 +706,7 @@ fun VercelticsApp(
                                                             workspace = Workspace.HOSTING,
                                                             title = "Connect Netlify",
                                                             message = "Sites, deploys, forms and functions",
-                                                            onClick = { providerId = NETLIFY_PROVIDER_ID },
+                                                            onClick = { connectProvider(checkNotNull(IntegrationCatalog.provider(NETLIFY_PROVIDER_ID))) },
                                                             testTag = "workspace.hosting.connectNetlify",
                                                             hasLineBelow = position.hasLineBelow,
                                                         )
@@ -666,7 +727,8 @@ fun VercelticsApp(
 
                                 MainDestination.REGISTRARS -> WorkspaceScreen(
                                     workspace = Workspace.REGISTRARS,
-                                    onConnectProvider = { providerId = it.id },
+                                    onConnectProvider = ::connectProvider,
+                                    onOpenProvider = { providerId = it.id },
                                     onAccountAction = {},
                                     persistenceError = registrarRestoreError,
                                     searchRequestId = registrarSearchRequestId,
@@ -698,7 +760,8 @@ fun VercelticsApp(
 
                                 MainDestination.SITES -> WorkspaceScreen(
                                     workspace = Workspace.SITES,
-                                    onConnectProvider = { providerId = it.id },
+                                    onConnectProvider = ::connectProvider,
+                                    onOpenProvider = { providerId = it.id },
                                     onAccountAction = {},
                                     persistenceError = siteServicesRestoreError,
                                     searchRequestId = sitesSearchRequestId,
@@ -770,9 +833,9 @@ fun VercelticsApp(
                                     onAction = onAboutAction,
                                     isSampleData = isSampleData,
                                     onToggleSampleData = onToggleSampleData,
-                                    hasPro = proState?.let { it.hasCheckedEntitlements && it.hasPro },
-                                    // An explicit tap always shows the plans, even while sample data keeps details open.
-                                    onUnlockPro = { if (proState?.hasPro == false) isPaywallVisible = true },
+                                    proMembership = proState?.membership,
+                                    comebackPrice = proState?.comebackPlan?.comebackPrice,
+                                    onShowPlans = { isPaywallVisible = true },
                                     tipJarContent = if (tipJarViewModel != null && tipJarState != null) {
                                         {
                                             TipJarContent(
@@ -795,27 +858,45 @@ fun VercelticsApp(
                 }
             }
 
-            if (proAccessViewModel != null && proState != null) {
-                AnimatedVisibility(
-                    visible = isPaywallVisible,
-                    enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(),
-                    exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
+            val paywallTransition = remember { MutableTransitionState(false) }
+            paywallTransition.targetState = isPaywallVisible
+            if (proAccessViewModel != null && proState != null && (paywallTransition.currentState || isPaywallVisible)) {
+                // Its own window, because a sheet or dialog can ask for Pro and would cover anything below it.
+                Dialog(
+                    onDismissRequest = {},
+                    properties = DialogProperties(
+                        dismissOnBackPress = false,
+                        dismissOnClickOutside = false,
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                    ),
                 ) {
-                    PaywallScreen(
-                        state = proState,
-                        onClose = ::dismissPaywall,
-                        onSelectPlan = proAccessViewModel::selectPlan,
-                        onPurchase = { activity?.let(proAccessViewModel::purchaseSelectedPlan) },
-                        onRestore = proAccessViewModel::restorePurchases,
-                        onRetryPlans = proAccessViewModel::loadPlans,
-                        onOpenUri = onOpenExternalUri,
-                        onDismissAlert = proAccessViewModel::dismissAlert,
-                    )
+                    AnimatedVisibility(
+                        visibleState = paywallTransition,
+                        enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(),
+                        exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(),
+                    ) {
+                        PaywallScreen(
+                            state = proState,
+                            onClose = ::dismissPaywall,
+                            onSelectPlan = proAccessViewModel::selectPlan,
+                            onPurchase = { activity?.let(proAccessViewModel::purchaseSelectedPlan) },
+                            onRestore = proAccessViewModel::restorePurchases,
+                            onRetryPlans = proAccessViewModel::loadPlans,
+                            onOpenUri = onOpenExternalUri,
+                            onDismissAlert = proAccessViewModel::dismissAlert,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** Free includes one account in each workspace. A connected provider still opens, to update its credentials. */
+internal fun needsProToConnect(provider: IntegrationProvider, connectedProviderIds: Set<String>): Boolean =
+    provider.id !in connectedProviderIds &&
+        IntegrationCatalog.providers(provider.workspace).any { it.id in connectedProviderIds }
 
 // MARK: - Root search routing (pure, unit tested)
 

@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.netlify
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.account.SecretValue
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiRequestException
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawRequest
@@ -29,6 +31,7 @@ import com.apoorvdarshan.verceltics.data.netlify.NetlifySiteDetails
 import com.apoorvdarshan.verceltics.data.netlify.NetlifySnapshot
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyWriteApi
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
+import com.apoorvdarshan.verceltics.domain.Workspace
 import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -57,6 +60,7 @@ class NativeNetlifyUiGateway internal constructor(
     private val writeApi: NetlifyWriteApi = NetlifyWriteApi(SecureHostingHttpTransport(networkExecutor)),
     /** Profile validation for the launch account refresh (iOS `refreshAccountProfiles`). */
     private val profileApi: NetlifyReadApi = NetlifyApi(),
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : NetlifyUiGateway {
     override suspend fun restore(): Result<NetlifyRestoreUi> = capture {
         when (val restored = executeAwait(storageExecutor, connectionStore::restore)) {
@@ -87,6 +91,9 @@ class NativeNetlifyUiGateway internal constructor(
     override suspend fun connect(personalToken: SecretValue): Result<NetlifyDashboardUi> = capture {
         val result = dataSource.newSnapshotCall(personalToken).executeAwait(networkExecutor)
         val snapshot = result.snapshotOrThrow()
+        if (executeAwait(storageExecutor) { connectionStore.isNewAccount(snapshot.profile) }) {
+            accountLimit.requireRoom(Workspace.HOSTING)
+        }
         var pendingCommit: NetlifyConnectionCommit? = null
         try {
             val commit = persistValidatedConnectionAwait(
@@ -303,7 +310,7 @@ class NativeNetlifyUiGateway internal constructor(
     companion object {
         const val REDEPLOY_ACCEPTED: String = "Redeploy request accepted."
 
-        fun create(context: Context): NativeNetlifyUiGateway = NativeNetlifyUiGateway(
+        fun create(context: Context, accountLimit: AccountLimit): NativeNetlifyUiGateway = NativeNetlifyUiGateway(
             connectionStore = NetlifyConnectionStore(
                 NetlifyConnectionRepository.create(context.applicationContext),
             ),
@@ -314,6 +321,7 @@ class NativeNetlifyUiGateway internal constructor(
             storageExecutor = Executors.newSingleThreadExecutor { runnable ->
                 Thread(runnable, "verceltics-netlify-storage").apply { isDaemon = true }
             },
+            accountLimit = accountLimit,
         )
     }
 }
@@ -447,6 +455,8 @@ private suspend inline fun <T> capture(crossinline block: suspend () -> T): Resu
     Result.failure(NetlifyUiException(error.failure.message))
 } catch (error: ProviderApiRequestException) {
     Result.failure(NetlifyUiException(error.message ?: "The request is invalid."))
+} catch (error: AccountLimitException) {
+    Result.failure(NetlifyUiException(error.message.orEmpty()))
 } catch (_: SecurityException) {
     Result.failure(NetlifyUiException("Secure storage is unavailable."))
 } catch (_: Exception) {

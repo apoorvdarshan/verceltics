@@ -367,11 +367,10 @@ private fun NetlifyConnectionForm(
         }
     }
     fun submit() {
-        val token = controller.consume() ?: run {
+        val token = controller.read() ?: run {
             localError = "Enter a Netlify personal access token."
             return
         }
-        hasToken = false
         onConnect(token)
     }
     ConnectionFormPage(modifier.testTag("netlify.connectionForm")) {

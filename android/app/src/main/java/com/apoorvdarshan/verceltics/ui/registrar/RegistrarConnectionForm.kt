@@ -153,10 +153,8 @@ internal fun RegistrarConnectionForm(
             keyboard?.hide()
             return
         }
-        val apiKey = keyController.consume()
-        val apiSecret = if (provider.requiresSecret) secretController.consume() else null
-        hasApiKey = false
-        hasApiSecret = false
+        val apiKey = keyController.read()
+        val apiSecret = if (provider.requiresSecret) secretController.read() else null
         if (apiKey == null || (provider.requiresSecret && apiSecret == null)) {
             localError = if (apiKey == null) "Enter the API key." else "Enter the API secret."
             return
@@ -232,6 +230,7 @@ internal fun RegistrarConnectionForm(
                     localError = null
                 },
                 onDone = ::submit,
+                enabled = !isConnecting,
             )
             if (provider.requiresSecret) {
                 SecretField(
@@ -244,6 +243,7 @@ internal fun RegistrarConnectionForm(
                         localError = null
                     },
                     onDone = ::submit,
+                    enabled = !isConnecting,
                 )
             }
             if (provider.requiresClientIp) {

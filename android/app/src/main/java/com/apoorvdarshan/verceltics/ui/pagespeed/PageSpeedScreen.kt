@@ -305,8 +305,7 @@ fun PageSpeedScreen(
                 error = localFormError ?: state.error,
                 siteUrlFocusRequester = siteUrlFocusRequester,
                 onConnect = {
-                    val secret = apiKeyController.consume()
-                    hasApiKey = false
+                    val secret = apiKeyController.read()
                     when {
                         secret == null -> localFormError = "Enter a Google API key."
                         siteUrl.isBlank() -> localFormError = "Enter the full address, starting with https."

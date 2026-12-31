@@ -108,6 +108,8 @@ fun WorkspaceScreen(
     onConnectProvider: (IntegrationProvider) -> Unit,
     onAccountAction: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens a connected provider from the account menu; the catalog calls [onConnectProvider] instead. */
+    onOpenProvider: (IntegrationProvider) -> Unit = onConnectProvider,
     persistenceError: String? = null,
     connectedContent: (@Composable () -> Unit)? = null,
     searchRequestId: Int = 0,
@@ -151,7 +153,7 @@ fun WorkspaceScreen(
         WorkspaceTopBar(
             workspace = workspace,
             connectedProviders = IntegrationCatalog.providers(workspace).filter { it.id in connectedProviderIds },
-            onSelectProvider = onConnectProvider,
+            onSelectProvider = onOpenProvider,
             onAccountAction = {
                 selectedCategoryId = workspace.id
                 showsConnectionCatalog = true

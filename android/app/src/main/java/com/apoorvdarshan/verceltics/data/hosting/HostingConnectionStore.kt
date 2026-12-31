@@ -90,10 +90,7 @@ class HostingConnectionStore(
         require(snapshot.provider == credentials.provider) { "The snapshot belongs to a different provider." }
         val provider = credentials.provider
         val now = nowMillis()
-        val sameAccount = repository.records(provider)
-            .filterIsInstance<AccountVaultRecord.Readable<HostingStoredConnection>>()
-            .map { it.entry }
-            .firstOrNull { it.value.account.isSameIdentity(credentials, snapshot.profile) }
+        val sameAccount = savedEntry(credentials, snapshot.profile)
         val account = HostingAccount(
             profile = snapshot.profile,
             credentials = credentials,
@@ -103,6 +100,17 @@ class HostingConnectionStore(
         val connection = boundedForStorage(HostingStoredConnection(account, snapshot.forOfflineCache()))
         return HostingConnectionCommit(provider, repository.saveWithRevision(sameAccount?.accountId, connection))
     }
+
+    fun isNewAccount(credentials: HostingCredentials, profile: HostingProfile): Boolean =
+        savedEntry(credentials, profile) == null
+
+    private fun savedEntry(
+        credentials: HostingCredentials,
+        profile: HostingProfile,
+    ): AccountVaultEntry<HostingStoredConnection>? = repository.records(credentials.provider)
+        .filterIsInstance<AccountVaultRecord.Readable<HostingStoredConnection>>()
+        .map { it.entry }
+        .firstOrNull { it.value.account.isSameIdentity(credentials, profile) }
 
     fun acceptValidatedConnection(commit: HostingConnectionCommit) = repository.accept(commit.recordCommit)
 

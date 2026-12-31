@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -19,7 +20,7 @@ data class PaywallAlert(val title: String, val message: String)
 @Immutable
 data class ProAccessUiState(
     val isBillingAvailable: Boolean,
-    val hasPro: Boolean = false,
+    val membership: ProMembership = ProMembership.NONE,
     /** False until the first entitlement check finishes; Pro stays locked meanwhile. */
     val hasCheckedEntitlements: Boolean = false,
     val plans: List<ProPlan> = emptyList(),
@@ -32,6 +33,11 @@ data class ProAccessUiState(
 ) {
     val selectedPlan: ProPlan? get() = plans.firstOrNull { it.packageId == selectedPlanId }
     val isTransactionInFlight: Boolean get() = isPurchasing || isRestoring
+    val hasPro: Boolean get() = membership.hasPro
+
+    /** The yearly plan at its comeback price, for people whose Pro has ended. */
+    val comebackPlan: ProPlan?
+        get() = plan(ProPlanKind.YEARLY)?.takeIf { membership == ProMembership.LAPSED && it.comebackPrice != null }
 
     fun plan(kind: ProPlanKind): ProPlan? = plans.firstOrNull { it.kind == kind }
 }
@@ -51,12 +57,15 @@ class ProAccessViewModel(
 
     init {
         viewModelScope.launch {
-            gateway.proStatusUpdates.collect { hasPro ->
-                _uiState.update { it.copy(hasPro = hasPro, hasCheckedEntitlements = true) }
+            gateway.membershipUpdates.collect { membership ->
+                _uiState.update { it.copy(membership = membership, hasCheckedEntitlements = true) }
             }
         }
         refreshEntitlements()
     }
+
+    /** Whether the customer has Pro, waiting for the first entitlement check while it is still running. */
+    suspend fun awaitHasPro(): Boolean = uiState.first { it.hasCheckedEntitlements }.hasPro
 
     fun refreshEntitlements() {
         if (entitlementJob?.isActive == true) return
@@ -110,9 +119,10 @@ class ProAccessViewModel(
     }
 
     fun purchaseSelectedPlan(activity: Activity) {
-        val plan = _uiState.value.selectedPlan ?: return
+        val state = _uiState.value
+        val plan = state.selectedPlan ?: return
         viewModelScope.launch {
-            runPurchase { gateway.purchasePlan(activity, plan.packageId) }
+            runPurchase { gateway.purchasePlan(activity, plan.packageId, isComeback = plan == state.comebackPlan) }
         }
     }
 
@@ -131,9 +141,9 @@ class ProAccessViewModel(
             is PurchaseOutcome.Completed -> _uiState.update {
                 it.copy(
                     isPurchasing = false,
-                    hasPro = it.hasPro || outcome.hasPro,
+                    membership = if (it.hasPro && !outcome.membership.hasPro) it.membership else outcome.membership,
                     hasCheckedEntitlements = true,
-                    alert = if (outcome.hasPro) {
+                    alert = if (outcome.membership.hasPro) {
                         null
                     } else {
                         PaywallAlert(
@@ -162,7 +172,7 @@ class ProAccessViewModel(
         if (_uiState.value.isTransactionInFlight) return
         _uiState.update { it.copy(isRestoring = true, alert = null) }
         viewModelScope.launch {
-            val hasPro = try {
+            val membership = try {
                 gateway.restorePurchases()
             } catch (error: CancellationException) {
                 _uiState.update { it.copy(isRestoring = false) }
@@ -184,9 +194,9 @@ class ProAccessViewModel(
             _uiState.update {
                 it.copy(
                     isRestoring = false,
-                    hasPro = hasPro,
+                    membership = membership,
                     hasCheckedEntitlements = true,
-                    alert = if (hasPro) {
+                    alert = if (membership.hasPro) {
                         null
                     } else {
                         PaywallAlert(
@@ -204,8 +214,8 @@ class ProAccessViewModel(
     }
 
     private suspend fun checkEntitlements() {
-        val hasPro = try {
-            gateway.fetchProStatus()
+        val membership = try {
+            gateway.fetchMembership()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -214,7 +224,7 @@ class ProAccessViewModel(
         }
         _uiState.update {
             it.copy(
-                hasPro = hasPro ?: (it.hasCheckedEntitlements && it.hasPro),
+                membership = membership ?: it.membership,
                 hasCheckedEntitlements = true,
             )
         }

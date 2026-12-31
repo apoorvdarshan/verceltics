@@ -1,6 +1,7 @@
 package com.apoorvdarshan.verceltics.data.netlify
 
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.hosting.AccountVaultEntry
 import com.apoorvdarshan.verceltics.data.hosting.AccountVaultRecord
 
 /** Opaque handle for accepting or compensating one validated encrypted replacement. */
@@ -72,10 +73,7 @@ class NetlifyConnectionStore(
         val snapshot = result.snapshotOrThrow()
         val now = nowMillis()
         // Reconnecting a Netlify user that is already saved rotates its token in place (iOS).
-        val sameRecord = repository.records()
-            .filterIsInstance<AccountVaultRecord.Readable<NetlifyStoredConnection>>()
-            .map { it.entry }
-            .firstOrNull { it.value.account.id == snapshot.profile.id }
+        val sameRecord = savedEntry(snapshot.profile.id)
         val sameAccount = sameRecord?.value
         val candidateCache = snapshot.forOfflineCache()
         val preservedCache = if (result is NetlifyFetchResult.Partial) {
@@ -102,6 +100,13 @@ class NetlifyConnectionStore(
             recordCommit = repository.saveWithRevision(sameRecord?.accountId, connection),
         )
     }
+
+    fun isNewAccount(profile: NetlifyProfile): Boolean = savedEntry(profile.id) == null
+
+    private fun savedEntry(netlifyUserId: String): AccountVaultEntry<NetlifyStoredConnection>? = repository.records()
+        .filterIsInstance<AccountVaultRecord.Readable<NetlifyStoredConnection>>()
+        .map { it.entry }
+        .firstOrNull { it.value.account.id == netlifyUserId }
 
     /** Accepts a completed connection flow and releases its encrypted rollback copy. */
     fun acceptValidatedConnection(commit: NetlifyConnectionCommit) =

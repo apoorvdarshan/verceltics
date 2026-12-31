@@ -120,6 +120,7 @@ fun VercelWorkspaceScreen(
     searchRequestId: Int,
     refreshRequestId: Int,
     onConnectProvider: (IntegrationProvider) -> Unit,
+    onOpenProvider: (IntegrationProvider) -> Unit = onConnectProvider,
     connectedProviderContent: (@Composable () -> Unit)? = null,
     connectedProviderIds: Set<String> = emptySet(),
     modifier: Modifier = Modifier,
@@ -356,6 +357,7 @@ fun VercelWorkspaceScreen(
             state.status == VercelConnectionStatus.DISCONNECTED -> WorkspaceScreen(
                 workspace = Workspace.HOSTING,
                 onConnectProvider = onConnectProvider,
+                onOpenProvider = onOpenProvider,
                 onAccountAction = {},
                 persistenceError = state.error,
                 connectedContent = connectedProviderContent,
@@ -397,7 +399,9 @@ fun VercelWorkspaceScreen(
                 },
                 onOpenUrl = openUrl,
                 connectedProviderIds = connectedProviderIds,
-                onOpenHostingProvider = onConnectProvider,
+                onOpenHostingProvider = { provider ->
+                    if (provider.id in connectedProviderIds) onOpenProvider(provider) else onConnectProvider(provider)
+                },
                 modifier = modifier,
             )
         }

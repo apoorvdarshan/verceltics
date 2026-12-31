@@ -334,7 +334,7 @@ internal const val VERCEL_TOKEN_NOTE = "Use a personal access token. The app nev
 
 /**
  * The Vercel personal-token form: how to create a token, a masked field, and the connect action.
- * The token lives only in composition (never in saved state) and is cleared once submitted.
+ * The token lives only in composition (never in saved state) and is gone once the form closes.
  */
 @Composable
 internal fun VercelTokenConnectForm(
@@ -377,9 +377,7 @@ internal fun VercelTokenConnectForm(
             text = if (isBusy) "Checking token" else "Connect Vercel",
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                val pendingToken = token.trim()
-                if (pendingToken.isNotEmpty()) token = ""
-                onConnect(pendingToken)
+                onConnect(token.trim())
             },
             enabled = !isBusy,
             isBusy = isBusy,

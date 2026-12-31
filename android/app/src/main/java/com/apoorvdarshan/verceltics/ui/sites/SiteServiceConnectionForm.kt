@@ -133,8 +133,7 @@ private fun CredentialConnection(service: SiteServiceState, providerId: String, 
 
     fun submit() {
         if (!canConnect || service.isBusy) return
-        val credential = controller.consume() ?: return
-        hasCredential = false
+        val credential = controller.read() ?: return
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         actions.onConnect(SiteServiceConnectionInputUi(credential, values))
     }

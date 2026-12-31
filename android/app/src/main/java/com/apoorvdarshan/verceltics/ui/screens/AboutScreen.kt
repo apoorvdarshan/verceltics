@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Language
@@ -60,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apoorvdarshan.verceltics.R
+import com.apoorvdarshan.verceltics.billing.ProMembership
 import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
 import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
 import com.apoorvdarshan.verceltics.ui.components.ThemedModalBottomSheet
@@ -92,8 +92,10 @@ fun AboutScreen(
     modifier: Modifier = Modifier,
     isSampleData: Boolean = false,
     onToggleSampleData: (() -> Unit)? = null,
-    hasPro: Boolean? = null,
-    onUnlockPro: () -> Unit = {},
+    proMembership: ProMembership? = null,
+    /** Price of the first year for someone whose Pro has ended, when that offer is available. */
+    comebackPrice: String? = null,
+    onShowPlans: () -> Unit = {},
     tipJarContent: (@Composable () -> Unit)? = null,
 ) {
     LinesPage(title = stringResource(R.string.about_title), modifier = modifier.testTag("about")) {
@@ -125,37 +127,30 @@ fun AboutScreen(
                     }
                 }
 
-                if (hasPro != null) {
+                if (proMembership != null) {
                     item(key = "pro") {
                         AboutSectionCard(
-                            title = stringResource(R.string.about_section_pro),
+                            title = stringResource(R.string.about_section_account),
                             testTag = "about.section.pro",
                         ) {
-                            if (hasPro) {
-                                AboutActionRow(
-                                    icon = Icons.Rounded.Verified,
-                                    title = stringResource(R.string.about_pro_active),
-                                    subtitle = stringResource(R.string.about_pro_active_subtitle),
-                                    testTag = "about.pro.active",
-                                    iconTint = Lines.colors.lineHosting,
-                                )
-                            } else {
-                                AboutActionRow(
-                                    icon = Icons.Rounded.Verified,
-                                    title = stringResource(R.string.about_pro_unlock),
-                                    subtitle = stringResource(R.string.about_pro_unlock_subtitle),
-                                    testTag = "about.pro.unlock",
-                                    iconTint = Lines.colors.lineHosting,
-                                    onClick = onUnlockPro,
-                                )
-                            }
-                            AboutDivider()
-                            DestinationRow(
-                                icon = Icons.Rounded.CreditCard,
-                                title = stringResource(R.string.about_manage_subscription),
-                                subtitle = stringResource(R.string.about_manage_subscription_subtitle),
-                                destination = AboutDestination.MANAGE_SUBSCRIPTION,
-                                onAction = onAction,
+                            AboutActionRow(
+                                icon = Icons.Rounded.Verified,
+                                title = stringResource(R.string.about_pro),
+                                subtitle = when {
+                                    proMembership == ProMembership.ACTIVE -> stringResource(R.string.about_pro_active)
+                                    proMembership == ProMembership.LIFETIME -> stringResource(R.string.about_pro_lifetime)
+                                    comebackPrice != null -> stringResource(R.string.about_pro_comeback, comebackPrice)
+                                    else -> stringResource(R.string.about_pro_free)
+                                },
+                                testTag = "about.pro",
+                                iconTint = Lines.colors.lineHosting,
+                                onClick = when (proMembership) {
+                                    ProMembership.ACTIVE -> {
+                                        { onAction(AboutScreenAction.OpenDestination(AboutDestination.MANAGE_SUBSCRIPTION)) }
+                                    }
+                                    ProMembership.LIFETIME -> null
+                                    ProMembership.NONE, ProMembership.LAPSED -> onShowPlans
+                                },
                             )
                         }
                     }

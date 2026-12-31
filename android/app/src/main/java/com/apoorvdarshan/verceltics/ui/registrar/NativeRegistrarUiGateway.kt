@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.registrar
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawRequest
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawResponse
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
@@ -21,6 +23,7 @@ import com.apoorvdarshan.verceltics.data.registrar.RegistrarRestoreResult
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarSnapshot
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarStoreException
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarValidation
+import com.apoorvdarshan.verceltics.domain.Workspace
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -41,6 +44,7 @@ class NativeRegistrarUiGateway internal constructor(
     private val storageExecutor: ExecutorService,
     private val beforeAcceptValidatedConnection: suspend () -> Unit = {},
     private val rawApi: RegistrarRawApi = RegistrarRawApi(),
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : RegistrarUiGateway {
     override suspend fun restore(): Result<RegistrarRestoreUi> = capture {
         val restored = executeAwait(storageExecutor, connectionStore::restoreAll)
@@ -61,6 +65,9 @@ class NativeRegistrarUiGateway internal constructor(
         )
         val validated = api.newValidateCredentialsCall(credentials).executeAwait(networkExecutor)
         val validation = RegistrarValidation(validated.accountName, validated.domains.sortedForDisplay())
+        if (executeAwait(storageExecutor) { connectionStore.isNewAccount(credentials) }) {
+            accountLimit.requireRoom(Workspace.REGISTRARS)
+        }
         var pendingCommit: RegistrarConnectionCommit? = null
         try {
             val commit = persistValidatedConnectionAwait(storageExecutor, connectionStore, credentials, validation)
@@ -167,7 +174,7 @@ class NativeRegistrarUiGateway internal constructor(
     }
 
     companion object {
-        fun create(context: Context): NativeRegistrarUiGateway = NativeRegistrarUiGateway(
+        fun create(context: Context, accountLimit: AccountLimit): NativeRegistrarUiGateway = NativeRegistrarUiGateway(
             connectionStore = RegistrarConnectionStore(
                 RegistrarConnectionRepository.create(context.applicationContext),
             ),
@@ -179,6 +186,7 @@ class NativeRegistrarUiGateway internal constructor(
             storageExecutor = Executors.newSingleThreadExecutor { runnable ->
                 Thread(runnable, "verceltics-registrar-storage").apply { isDaemon = true }
             },
+            accountLimit = accountLimit,
         )
     }
 }
@@ -287,6 +295,8 @@ private suspend inline fun <T> capture(crossinline block: suspend () -> T): Resu
     Result.failure(RegistrarUiException(error.message))
 } catch (error: RegistrarStoreException) {
     Result.failure(RegistrarUiException(error.message ?: "The saved registrar accounts could not be changed."))
+} catch (error: AccountLimitException) {
+    Result.failure(RegistrarUiException(error.message.orEmpty()))
 } catch (_: SecurityException) {
     Result.failure(RegistrarUiException("Secure storage is unavailable."))
 } catch (_: Exception) {
