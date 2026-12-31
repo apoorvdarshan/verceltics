@@ -93,7 +93,7 @@
         "heading": "Start with sample data or your account",
         "paragraphs": [
           "Use the sample-data experience to understand the interface before connecting a real provider. When you do connect, the credential contract follows the service: tokens for some hosts, key/secret pairs for several registrars, Google authorization for supported Google services and signed AWS requests for Amplify.",
-          "Connections, list browsing, search, refresh and account switching remain free. Pro unlocks supported details and provider tools with monthly, yearly or lifetime access. Google Play presents the current localized prices and trial eligibility. Purchases are made separately through Google Play and the App Store."
+          "Viewing is free, with one hosting, one registrar and one site account. Pro lets you make changes and connect more accounts, with monthly, yearly or lifetime access. Google Play presents the current localized prices and trial eligibility. Purchases are made separately through Google Play and the App Store."
         ]
       },
       {

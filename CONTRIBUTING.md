@@ -130,7 +130,7 @@ with the iOS reference while preserving native Android interactions.
 ## iOS Architecture Notes
 
 - **Connection routing**: `VercelticsApp` opens `MainTabView` when at least one hosting, registrar, or site-service account exists. With no connections it opens `FirstConnectionFlow`: a one-time welcome followed by the `LoginView` provider catalog. Existing connected users and active subscribers are migrated past the welcome.
-- **Soft paywall**: connection, account switching, search, refresh, scrolling, and workspace-list browsing stay available without Pro. Opening item details, provider dashboards, API catalogs, or guarded actions presents the reusable paywall sheet when there is no active entitlement. Don't add launch-time paywall gates.
+- **Free and Pro**: viewing is free, with one account in each workspace. Changing something at a provider and adding more accounts need Pro. Wrap the button that starts a change in `ProActions.require { }`, before its form or confirmation opens; never gate a screen that only shows data. The rules are in [docs/free-and-pro.md](docs/free-and-pro.md).
 - **Rate prompt**: lives in `ProjectsView` and fires once via `@AppStorage("hasShownOnboardingRatePrompt")` after a successful project load — works for both free and paid users.
 - **Favicon chain**: `ProjectIcon` performs bounded, credential-free discovery against the project site's own HTTPS origin and otherwise draws a local fallback. Do not add third-party favicon services or probes for `www.<sub>.vercel.app`; Vercel's wildcard certificate does not cover sub-subdomains and ATS will fail.
 - **Public IPv4 helper**: registrar setup uses `PublicIPv4Lookup` for a bounded, credential-free lookup. Namecheap stores the explicitly accepted, validated public IPv4 as required `ClientIp` metadata and sends it with Namecheap API requests. Name.com only writes the address to the system pasteboard after an explicit Copy action; it must never save or send it as an API credential.
@@ -164,7 +164,7 @@ with the iOS reference while preserving native Android interactions.
 - Features that don't align with the app's purpose
 - One-off colors or cards that bypass the shared adaptive theme on either platform
 - Credential proxies, provider-data telemetry, or third-party favicon services
-- Launch-time paywalls — the soft paywall flow is deliberate
+- Launch-time paywalls, or paywalls in front of viewing — free viewing is deliberate
 - Weekly subscription tiers — at sub-$5 monthly the abuse cost is too low to deter, and the dev community treats weekly subs in tooling apps as a red flag. Trial is yearly-only on purpose.
 
 ## Reporting Issues and Requesting Features

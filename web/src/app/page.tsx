@@ -39,15 +39,19 @@ const checks = [
 ] as const;
 
 const plans = [
-  { code: "M", name: "Monthly", price: "$4.99", detail: "per month" },
-  { code: "Y", name: "Yearly", price: "$34.99", detail: "per year · eligible 7-day trial" },
-  { code: "∞", name: "Lifetime", price: "$59.99", detail: "one-time purchase" },
+  { code: "M", name: "Monthly", price: "$2.99", detail: "per month" },
+  { code: "Y", name: "Yearly", price: "$14.99", detail: "per year · eligible 7-day trial" },
+  { code: "∞", name: "Lifetime", price: "$29.99", detail: "one-time purchase" },
 ] as const;
 
 const faqs: readonly { question: string; answer: string; link?: { href: string; label: string } }[] = [
   {
     question: "What is Verceltics?",
     answer: "Verceltics is an independent native workspace for hosting platforms, domain registrars, and site-intelligence services on iPhone and iPad, with a native Android app available on Google Play.",
+  },
+  {
+    question: "What is free, and what needs Pro?",
+    answer: "Viewing is free: one hosting, one registrar, and one site account, with every list, detail, report, and log. Verceltics Pro lets you change things at your providers, such as redeploying, editing DNS, or clearing a cache, and connect as many accounts as you like.",
   },
   {
     question: "Does Verceltics merge provider data?",
@@ -331,12 +335,12 @@ export default function Home() {
           <header className="section-intro pricing-intro">
             <div>
               <p className="instrument-label"><span>06</span> Ownership plate</p>
-              <h2>One Pro unlock across every integration.</h2>
+              <h2>Free to view. Pro makes changes.</h2>
             </div>
-            <p>Connections, lists, search, refresh, and account switching stay available. Every paid option unlocks the same Pro details and provider tools across all 27 integrations. US reference prices are shown; Apple or Google Play displays the current local price and trial eligibility.</p>
+            <p>Connect one hosting, one registrar, and one site account and see everything in them for free. Pro lets you redeploy, edit DNS, clear caches, and connect as many accounts as you like across all 27 integrations. US reference prices are shown; Apple or Google Play displays the current local price and trial eligibility.</p>
           </header>
           <div className="price-console">
-            <div className="price-console-head"><span>Verceltics Pro</span><span>Choose access term</span><span>Details + tools</span></div>
+            <div className="price-console-head"><span>Verceltics Pro</span><span>Choose access term</span><span>Changes + unlimited accounts</span></div>
             <div className="price-options">
               {plans.map((plan) => (
                 <div className="price-row" key={plan.name}>

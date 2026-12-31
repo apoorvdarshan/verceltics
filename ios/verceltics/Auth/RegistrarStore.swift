@@ -8,6 +8,11 @@ final class RegistrarStore {
     var activeAccountID: UUID?
     var isConnecting = false
     var error: String?
+    /// Kept in step with the paywall by the app root. Without Pro each workspace
+    /// holds one account; the ones already saved always stay.
+    var hasProAccess = false
+    /// Set when a new account was refused, so the connection screen can show the plans.
+    var needsProForNewAccount = false
     private var accountPersistenceFailure: String?
     private let persistsAccountChanges: Bool
 
@@ -82,6 +87,11 @@ final class RegistrarStore {
                 updatedAccounts[index].metadata = cleanMetadata
                 updatedActiveID = updatedAccounts[index].id
             } else {
+                guard AccountLimit.allowsNewAccount(connected: accounts.count, hasProAccess: hasProAccess) else {
+                    error = AccountLimit.message(for: .registrars)
+                    needsProForNewAccount = true
+                    return
+                }
                 let account = RegistrarAccount(
                     provider: provider,
                     name: identity,

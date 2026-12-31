@@ -8,6 +8,11 @@ final class SiteStore {
     var activeAccountID: UUID?
     var isConnecting = false
     var error: String?
+    /// Kept in step with the paywall by the app root. Without Pro each workspace
+    /// holds one account; the ones already saved always stay.
+    var hasProAccess = false
+    /// Set when a new account was refused, so the connection screen can show the plans.
+    var needsProForNewAccount = false
     private(set) var persistenceError: String?
     var snapshots: [UUID: SiteIntegrationSnapshot] = [:]
     var refreshErrors: [UUID: String] = [:]
@@ -121,6 +126,12 @@ final class SiteStore {
                         && $0.metadata["umamiUserID"] == userID
                         && normalizedUmamiEndpoint($0.metadata["umamiEndpoint"]) == endpoint
                 } ?? resolvedIndex
+            }
+            guard resolvedIndex != nil
+                || AccountLimit.allowsNewAccount(connected: accounts.count, hasProAccess: hasProAccess) else {
+                error = AccountLimit.message(for: .sites)
+                needsProForNewAccount = true
+                return false
             }
             var persistedMetadata = resolvedIndex.map { accounts[$0].metadata } ?? [:]
             persistedMetadata.merge(cleanMetadata) { _, input in input }

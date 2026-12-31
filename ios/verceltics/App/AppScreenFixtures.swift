@@ -12,7 +12,7 @@ enum AppScreenFixtures {
     enum Screen: String {
         case hosting, registrars, sites, about
         case analytics, deployment, domain, service, provider
-        case welcome, connect, token, paywall, plans, developer, sample, loading, empty
+        case welcome, connect, token, paywall, plans, comeback, developer, sample, loading, empty
         case cloudflare, zone, pages, worker, storage, security, catalog, resource, search, speed
         case account, accountOperations, zoneOperations, pagesOperations, workerOperations, products, datasets, explorer, dns
     }
@@ -31,7 +31,15 @@ enum AppScreenFixtures {
     static let registrarAccount = RegistrarAccount(provider: .namecheap, name: "Juniper Studio", primaryCredential: token)
     private static let siteAccountID = UUID(uuidString: "6E12A0C4-8C46-4261-A21E-32E7F1724E1D")!
 
-    private static let managerWithPlans: PaywallManager = {
+    private static let managerWithPlans = makeManagerWithPlans()
+    private static let managerWithComeback: PaywallManager = {
+        let manager = makeManagerWithPlans()
+        manager.membership = .lapsed
+        manager.comebackOffer = ComebackOffer(price: "$7.99", promotionalOffer: nil)
+        return manager
+    }()
+
+    private static func makeManagerWithPlans() -> PaywallManager {
         let plan = { (id: String, type: PackageType, name: String, amount: Decimal, unit: SubscriptionPeriod.Unit?) in
             Package(
                 identifier: id, packageType: type,
@@ -45,12 +53,13 @@ enum AppScreenFixtures {
         }
         let manager = PaywallManager.withoutRevenueCatForTesting()
         manager.packages = [
-            plan(PaywallManager.yearlyProductID, .annual, "Yearly", Decimal(string: "34.99")!, .year),
-            plan(PaywallManager.monthlyProductID, .monthly, "Monthly", Decimal(string: "4.99")!, .month),
-            plan(PaywallManager.lifetimeProductID, .lifetime, "Lifetime", Decimal(string: "59.99")!, nil),
+            plan(PaywallManager.yearlyProductID, .annual, "Yearly", Decimal(string: "14.99")!, .year),
+            plan(PaywallManager.monthlyProductID, .monthly, "Monthly", Decimal(string: "2.99")!, .month),
+            plan(PaywallManager.lifetimeProductID, .lifetime, "Lifetime", Decimal(string: "29.99")!, nil),
         ]
         return manager
-    }()
+    }
+
     private static let googleCredential: String = {
         let credential = GoogleOAuthCredential(
             accessToken: token, refreshToken: nil, tokenType: "Bearer", scopes: [], expiresAt: .distantFuture
@@ -126,6 +135,7 @@ enum AppScreenFixtures {
         case .sample: SampleWorkspaceView()
         case .paywall: PaywallView()
         case .plans: PaywallView().environment(Self.managerWithPlans)
+        case .comeback: PaywallView().environment(Self.managerWithComeback)
         case .developer: DeveloperWelcomeView()
         case .loading: AppDashboardLoadingView()
         case .cloudflare:

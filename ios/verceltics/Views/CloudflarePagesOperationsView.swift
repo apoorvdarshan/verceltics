@@ -331,6 +331,7 @@ struct CloudflarePagesOperationsView: View {
     let project: CloudflarePagesProject
     let onProjectDeleted: () -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: CloudflarePagesOperationsViewModel
@@ -665,7 +666,7 @@ struct CloudflarePagesOperationsView: View {
     }
 
     private var domainsPanel: some View {
-        CloudflareGroup(title: "Custom domains", count: viewModel.domains.count, actionTitle: "Add domain", action: { isAddingDomain = true }) {
+        CloudflareGroup(title: "Custom domains", count: viewModel.domains.count, actionTitle: "Add domain", action: { pro.require { isAddingDomain = true } }) {
 
             if let error = viewModel.domainsError, viewModel.domains.isEmpty {
                 CloudflareEmptySection(icon: "exclamationmark.triangle.fill", title: "Domains unavailable", message: error)
@@ -717,12 +718,12 @@ struct CloudflarePagesOperationsView: View {
                         Label("View details", systemImage: "info.circle")
                     }
                     Button {
-                        Task { await viewModel.retryValidation(domain) }
+                        pro.require { Task { await viewModel.retryValidation(domain) } }
                     } label: {
                         Label("Retry validation", systemImage: "arrow.clockwise")
                     }
                     Button(role: .destructive) {
-                        pendingAction = .deleteDomain(domain)
+                        pro.require { pendingAction = .deleteDomain(domain) }
                     } label: {
                         Label("Remove domain", systemImage: "trash")
                     }
@@ -798,15 +799,17 @@ struct CloudflarePagesOperationsView: View {
                 HStack(spacing: 9) {
                     if viewModel.workingResourceID != "direct-upload" {
                         smallActionButton("Upload build", icon: "folder.badge.plus", disabled: viewModel.isWorking) {
-                            directUploadDraft = CloudflarePagesDirectUploadDraft(
-                                environment: selectedEnvironment,
-                                productionBranch: fullProject.productionBranch
-                            )
+                            pro.require {
+                                directUploadDraft = CloudflarePagesDirectUploadDraft(
+                                    environment: selectedEnvironment,
+                                    productionBranch: fullProject.productionBranch
+                                )
+                            }
                         }
                     }
                     if let latestDeployment = fullProject.latestDeployment {
                         smallActionButton("Redeploy latest", icon: "arrow.clockwise", disabled: viewModel.isWorking) {
-                            Task { await viewModel.redeploy(latestDeployment) }
+                            pro.require { Task { await viewModel.redeploy(latestDeployment) } }
                         }
                     }
                     smallActionButton("Upload guide", icon: "arrow.up.right") {
@@ -837,7 +840,7 @@ struct CloudflarePagesOperationsView: View {
                         : "Cloudflare did not return every editable value, so this form stays read-only to avoid overwriting defaults.",
                     isEnabled: canSafelyEdit(fullProject)
                 ) {
-                    editDraft = CloudflarePagesProjectEditDraft(project: fullProject)
+                    pro.require { editDraft = CloudflarePagesProjectEditDraft(project: fullProject) }
                 }
 
                 operationRow(
@@ -845,7 +848,7 @@ struct CloudflarePagesOperationsView: View {
                     title: "Purge build cache",
                     message: "Clear cached dependencies and build artifacts before the next deployment."
                 ) {
-                    pendingAction = .purgeCache
+                    pro.require { pendingAction = .purgeCache }
                 }
             }
             .padding(14)
@@ -858,7 +861,7 @@ struct CloudflarePagesOperationsView: View {
                     .foregroundStyle(CloudflareStyle.red)
 
                 destructiveButton("Delete Pages project", icon: "trash.fill") {
-                    pendingAction = .deleteProject(fullProject.name)
+                    pro.require { pendingAction = .deleteProject(fullProject.name) }
                 }
             }
             .padding(16)

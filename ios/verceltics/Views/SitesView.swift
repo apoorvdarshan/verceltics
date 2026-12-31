@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum SiteProRoute: Hashable {
+private enum SiteRoute: Hashable {
     case service(UUID)
     case resource(accountID: UUID, resourceID: String)
 }
@@ -8,7 +8,6 @@ private enum SiteProRoute: Hashable {
 struct SitesView: View {
     @Environment(SiteStore.self) private var store
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(PaywallManager.self) private var paywallManager
 
     var startWithSearch = false
     var searchRequestID = 0
@@ -17,8 +16,7 @@ struct SitesView: View {
     @State private var searchText = ""
     @State private var isSearching = false
     @State private var showingConnection = false
-    @State private var proGate = ProAccessGate<SiteProRoute>()
-    @State private var navigationRoute: SiteProRoute?
+    @State private var navigationRoute: SiteRoute?
 
     private var selection: SiteDashboardSelection? {
         SiteDashboardSelection.active(
@@ -116,10 +114,6 @@ struct SitesView: View {
             .navigationDestination(item: $navigationRoute) { route in
                 destination(for: route)
             }
-            .proPaywall(
-                isPresented: $proGate.isPaywallPresented,
-                onDismiss: handlePaywallDismiss
-            )
         }
         .id(siteAccountIdentity)
         .onChange(of: store.activeAccountID) { _, _ in
@@ -159,7 +153,7 @@ struct SitesView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let account = activeAccount {
                         Button {
-                            request(.service(account.id))
+                            open(.service(account.id))
                         } label: {
                             serviceStop(account)
                         }
@@ -169,7 +163,7 @@ struct SitesView: View {
                     RailColumns(items: resources, columns: horizontalSizeClass == .regular ? 2 : 1) { resource, position in
                         Button {
                             if let account = activeAccount {
-                                request(.resource(accountID: account.id, resourceID: resource.id))
+                                open(.resource(accountID: account.id, resourceID: resource.id))
                             }
                         } label: {
                             resourceRow(resource, position: position)
@@ -230,7 +224,7 @@ struct SitesView: View {
     }
 
     @ViewBuilder
-    private func destination(for route: SiteProRoute) -> some View {
+    private func destination(for route: SiteRoute) -> some View {
         switch route {
         case .service(let accountID):
             if store.accounts.contains(where: { $0.id == accountID }) {
@@ -247,24 +241,7 @@ struct SitesView: View {
         }
     }
 
-    private func request(_ route: SiteProRoute) {
-        if let route = proGate.request(
-            route,
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func handlePaywallDismiss() {
-        if let route = proGate.resumeAfterDismiss(
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func perform(_ route: SiteProRoute) {
+    private func open(_ route: SiteRoute) {
         switch route {
         case .service(let accountID):
             guard store.accounts.contains(where: { $0.id == accountID }) else { return }

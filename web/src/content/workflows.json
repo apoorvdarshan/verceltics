@@ -320,15 +320,15 @@
   {
     "slug": "verceltics-pro-purchases-and-restore",
     "title": "Understand Pro purchases and restoration",
-    "description": "Know what stays free, what Pro unlocks and which store owns a Verceltics purchase.",
+    "description": "Know what is free, what Pro adds and which store owns a Verceltics purchase.",
     "category": "Getting started",
     "published": "2026-11-05",
-    "updated": "2026-11-05",
+    "updated": "2026-12-31",
     "sections": [
       {
-        "heading": "Free browsing and Pro details",
+        "heading": "Free viewing and Pro changes",
         "paragraphs": [
-          "Connecting provider accounts, list browsing, search, refresh and account switching stay available without Pro. Pro unlocks the supported detail views and provider tools across integrations; the native paywall is the place to check current purchase terms.",
+          "Without Pro you can connect one hosting, one registrar and one site account and view everything in them, including details, reports and logs. Pro lets you change things at a provider, such as redeploying or editing DNS, and connect as many accounts as you like. If Pro ends, accounts you already connected stay connected. The app shows the current purchase terms.",
           "Monthly, yearly and lifetime options provide the same Pro entitlement. Prices and trial eligibility are localized by the App Store or Google Play, so a reference price on the website is not a promise about your checkout."
         ]
       },

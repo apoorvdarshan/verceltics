@@ -9,6 +9,11 @@ final class AuthManager {
     var accountsWithLongAnalyticsHistory: Set<UUID> = []
     var isLoading = false
     var error: String?
+    /// Kept in step with the paywall by the app root. Without Pro each workspace
+    /// holds one account; the ones already saved always stay.
+    var hasProAccess = false
+    /// Set when a new account was refused, so the connection screen can show the plans.
+    var needsProForNewAccount = false
     private var accountPersistenceFailure: String?
     private let persistsAccountChanges: Bool
 
@@ -118,14 +123,25 @@ final class AuthManager {
                 
                 var updatedAccounts = accounts
                 let updatedActiveID: UUID
-                if let existingIndex = updatedAccounts.firstIndex(where: {
-                    $0.provider == .vercel && $0.token == token
-                }) {
+                if let existingIndex = Self.matchingVercelAccountIndex(
+                    in: accounts,
+                    token: token,
+                    userID: result.profile?.id,
+                    hasProAccess: hasProAccess
+                ) {
                     updatedAccounts[existingIndex].name = name
+                    updatedAccounts[existingIndex].token = token
                     updatedAccounts[existingIndex].avatarURL = result.profile?.avatarURL
+                    updatedAccounts[existingIndex].providerUserId = result.profile?.id
                     updatedActiveID = updatedAccounts[existingIndex].id
                 } else {
-                    let newAccount = VercelAccount(name: name, token: token, avatarURL: result.profile?.avatarURL)
+                    guard canAddAccount() else { return }
+                    let newAccount = VercelAccount(
+                        name: name,
+                        token: token,
+                        avatarURL: result.profile?.avatarURL,
+                        providerUserId: result.profile?.id
+                    )
                     updatedAccounts.append(newAccount)
                     updatedActiveID = newAccount.id
                 }
@@ -170,6 +186,7 @@ final class AuthManager {
                 updatedAccounts[existingIndex].cloudflareAuthenticationMode = .globalAPIKey
                 updatedActiveID = updatedAccounts[existingIndex].id
             } else {
+                guard canAddAccount() else { return }
                 let account = VercelAccount(
                     name: profile.displayName,
                     token: globalAPIKey,
@@ -223,6 +240,7 @@ final class AuthManager {
                 updatedAccounts[existingIndex].cloudflareAuthenticationMode = .apiToken
                 updatedActiveID = updatedAccounts[existingIndex].id
             } else {
+                guard canAddAccount() else { return }
                 let account = VercelAccount(
                     name: displayName,
                     token: normalizedToken,
@@ -280,6 +298,7 @@ final class AuthManager {
                 updatedAccounts[existingIndex].providerMetadata = normalizedMetadata
                 updatedActiveID = updatedAccounts[existingIndex].id
             } else {
+                guard canAddAccount() else { return }
                 let account = VercelAccount(
                     name: profile.name,
                     token: normalizedCredential,
@@ -300,6 +319,30 @@ final class AuthManager {
         }
     }
 
+    /// One person can save several Vercel tokens, one per team, so a new token is
+    /// normally a new account. When the account limit leaves no room for one, a
+    /// new token of the same person replaces the saved one instead.
+    nonisolated static func matchingVercelAccountIndex(
+        in accounts: [VercelAccount],
+        token: String,
+        userID: String?,
+        hasProAccess: Bool
+    ) -> Int? {
+        if let sameToken = accounts.firstIndex(where: { $0.provider == .vercel && $0.token == token }) {
+            return sameToken
+        }
+        guard let userID,
+              !AccountLimit.allowsNewAccount(connected: accounts.count, hasProAccess: hasProAccess) else { return nil }
+        return accounts.firstIndex { $0.provider == .vercel && $0.providerUserId == userID }
+    }
+
+    private func canAddAccount() -> Bool {
+        guard !AccountLimit.allowsNewAccount(connected: accounts.count, hasProAccess: hasProAccess) else { return true }
+        error = AccountLimit.message(for: .hosting)
+        needsProForNewAccount = true
+        return false
+    }
+
     func refreshAccountProfiles() async {
         guard persistsAccountChanges else { return }
         guard ensureAccountPersistenceIsAvailable() else { return }
@@ -316,7 +359,8 @@ final class AuthManager {
                       let profile = result.profile else { continue }
                 profileUpdates[account.id] = .vercel(
                     name: profile.name,
-                    avatarURL: profile.avatarURL
+                    avatarURL: profile.avatarURL,
+                    providerUserID: profile.id
                 )
             case .cloudflare:
                 let mode = account.cloudflareAuthenticationMode ?? .globalAPIKey
@@ -444,16 +488,17 @@ final class AuthManager {
     }
 
     private enum AccountProfileUpdate {
-        case vercel(name: String, avatarURL: String?)
+        case vercel(name: String, avatarURL: String?, providerUserID: String?)
         case cloudflare(name: String, providerUserID: String)
         case cloudflareToken(providerUserID: String?)
         case hosting(name: String, email: String?, avatarURL: String?, providerUserID: String)
 
         func apply(to account: inout VercelAccount) {
             switch self {
-            case .vercel(let name, let avatarURL):
+            case .vercel(let name, let avatarURL, let providerUserID):
                 account.name = name
                 account.avatarURL = avatarURL
+                account.providerUserId = providerUserID ?? account.providerUserId
             case .cloudflare(let name, let providerUserID):
                 account.name = name
                 account.providerUserId = providerUserID
@@ -469,6 +514,7 @@ final class AuthManager {
     }
 
     private struct AccountProfile {
+        let id: String?
         let name: String
         let avatarURL: String?
     }
@@ -503,6 +549,7 @@ final class AuthManager {
     private func extractProfile(from data: Data) -> AccountProfile? {
         struct UserResponse: Codable {
             struct User: Codable {
+                let id: String?
                 let username: String
                 let name: String?
                 let avatar: String?
@@ -512,6 +559,7 @@ final class AuthManager {
         guard let decoded = try? JSONDecoder().decode(UserResponse.self, from: data) else { return nil }
 
         return AccountProfile(
+            id: decoded.user.id,
             name: decoded.user.name ?? decoded.user.username,
             avatarURL: avatarURL(from: decoded.user.avatar)
         )

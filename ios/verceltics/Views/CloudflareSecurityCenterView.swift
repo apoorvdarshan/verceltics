@@ -204,6 +204,7 @@ struct CloudflareSecurityCenterView: View {
     let api: CloudflareAPI
     let zone: CloudflareZone
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: CloudflareSecurityCenterViewModel
     @State private var showingAccessRuleEditor = false
@@ -392,7 +393,7 @@ struct CloudflareSecurityCenterView: View {
                 Menu {
                     ForEach(["essentially_off", "low", "medium", "high", "under_attack"], id: \.self) { level in
                         Button(level.replacingOccurrences(of: "_", with: " ").capitalizedFirst) {
-                            pendingSecurityLevel = level
+                            pro.require { pendingSecurityLevel = level }
                         }
                     }
                 } label: {
@@ -411,7 +412,7 @@ struct CloudflareSecurityCenterView: View {
     }
 
     private var accessRulesPanel: some View {
-        CloudflareGroup(title: "IP access rules", count: viewModel.snapshot.accessRules.count, actionTitle: "Add", action: { showingAccessRuleEditor = true }) {
+        CloudflareGroup(title: "IP access rules", count: viewModel.snapshot.accessRules.count, actionTitle: "Add", action: { pro.require { showingAccessRuleEditor = true } }) {
             if viewModel.snapshot.accessRules.isEmpty {
                 CloudflareEmptySection(
                     icon: "hand.raised",
@@ -429,7 +430,7 @@ struct CloudflareSecurityCenterView: View {
                         if viewModel.workingAction == "access-\(item.id)" {
                             ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
                         } else {
-                            Button(role: .destructive) { deletingAccessRule = item } label: {
+                            Button(role: .destructive) { pro.require { deletingAccessRule = item } } label: {
                                 Image(systemName: "trash")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(CloudflareStyle.red.opacity(0.82))

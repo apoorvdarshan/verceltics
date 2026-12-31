@@ -5,7 +5,7 @@
   ],
   "products" : [
     {
-      "displayPrice" : "59.99",
+      "displayPrice" : "29.99",
       "familyShareable" : false,
       "internalID" : "E5F6A7B8-C9D0-1E2F-3A4B-5C6D7E8F9A0B",
       "localizations" : [
@@ -148,13 +148,13 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "4.99",
+          "displayPrice" : "2.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "A1B2C3D4-E5F6-7A8B-9C0D-1E2F3A4B5C6D",
           "localizations" : [
             {
-              "description" : "Full access to Verceltics Pro details and provider tools",
+              "description" : "Make changes and add unlimited accounts",
               "displayName" : "Verceltics Pro Monthly",
               "locale" : "en_US"
             }
@@ -167,12 +167,20 @@
         },
         {
           "adHocOffers" : [
-
+            {
+              "displayPrice" : "7.99",
+              "internalID" : "B7C8D9E0-F1A2-4B3C-8D4E-5F6A7B8C9D0E",
+              "numberOfPeriods" : 1,
+              "offerID" : "comeback_yearly",
+              "paymentMode" : "payUpFront",
+              "referenceName" : "Comeback first year",
+              "subscriptionPeriod" : "P1Y"
+            }
           ],
           "codeOffers" : [
 
           ],
-          "displayPrice" : "34.99",
+          "displayPrice" : "14.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "C3D4E5F6-A7B8-9C0D-1E2F-3A4B5C6D7E8F",
@@ -184,7 +192,7 @@
           },
           "localizations" : [
             {
-              "description" : "Full access to Verceltics Pro details and provider tools — save 42%",
+              "description" : "Make changes and add unlimited accounts, billed yearly",
               "displayName" : "Verceltics Pro Yearly",
               "locale" : "en_US"
             }

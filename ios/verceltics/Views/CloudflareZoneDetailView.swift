@@ -459,6 +459,7 @@ struct CloudflareZoneDetailView: View {
     let api: CloudflareAPI
     let onZoneChange: (CloudflareZone) -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: CloudflareZoneDetailViewModel
@@ -680,7 +681,7 @@ struct CloudflareZoneDetailView: View {
                let url = URL(string: "https://dash.cloudflare.com/\(accountID)/\(viewModel.zone.name)") {
                 Button("Dashboard") { UIApplication.shared.open(url) }
             }
-            Button("Purge cache") { showingPurgeCache = true }
+            Button("Purge cache") { pro.require { showingPurgeCache = true } }
                 .disabled(viewModel.workingResourceID == "cache-purge")
         }
     }
@@ -829,7 +830,7 @@ struct CloudflareZoneDetailView: View {
     }
 
     private var dnsSection: some View {
-        CloudflareGroup(title: "DNS records", count: filteredDNSRecords.count, actionTitle: "Add record", action: { editingRecord = DNSRecordSheetItem(record: nil) }) {
+        CloudflareGroup(title: "DNS records", count: filteredDNSRecords.count, actionTitle: "Add record", action: { pro.require { editingRecord = DNSRecordSheetItem(record: nil) } }) {
 
             if viewModel.isDNSLoading {
                 ProgressView()
@@ -903,7 +904,7 @@ struct CloudflareZoneDetailView: View {
             } else {
                 Menu {
                     Button {
-                        editingRecord = DNSRecordSheetItem(record: record)
+                        pro.require { editingRecord = DNSRecordSheetItem(record: record) }
                     } label: {
                         Label("Edit record", systemImage: "pencil")
                     }
@@ -916,7 +917,7 @@ struct CloudflareZoneDetailView: View {
 
                     if record.locked != true {
                         Button(role: .destructive) {
-                            deletingRecord = record
+                            pro.require { deletingRecord = record }
                         } label: {
                             Label("Delete record", systemImage: "trash")
                         }

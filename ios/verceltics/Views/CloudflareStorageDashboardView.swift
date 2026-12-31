@@ -293,6 +293,7 @@ struct CloudflareStorageDashboardView: View {
     let accountName: String
     let allowsR2: Bool
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -465,7 +466,7 @@ struct CloudflareStorageDashboardView: View {
             title: "D1 databases",
             icon: "cylinder.split.1x2.fill",
             count: filteredDatabases.count,
-            action: { creationSheet = .d1 },
+            action: { pro.require { creationSheet = .d1 } },
             emptyTitle: "No D1 databases",
             emptyMessage: "Create a serverless SQL database for this account."
         ) {
@@ -501,7 +502,7 @@ struct CloudflareStorageDashboardView: View {
             title: "Workers KV",
             icon: "key.fill",
             count: filteredNamespaces.count,
-            action: { creationSheet = .kv },
+            action: { pro.require { creationSheet = .kv } },
             emptyTitle: "No KV namespaces",
             emptyMessage: "Create a namespace to store globally distributed key-value data."
         ) {
@@ -539,7 +540,7 @@ struct CloudflareStorageDashboardView: View {
                     title: "R2 buckets",
                     icon: "shippingbox.fill",
                     count: filteredBuckets.count,
-                    action: { creationSheet = .r2 },
+                    action: { pro.require { creationSheet = .r2 } },
                     emptyTitle: "No R2 buckets",
                     emptyMessage: "Create an object-storage bucket for this account."
                 ) {

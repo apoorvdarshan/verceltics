@@ -115,6 +115,7 @@ struct CloudflareR2BucketView: View {
     let accountID: String
     let onChange: (CloudflareR2Bucket?) -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -285,7 +286,7 @@ struct CloudflareR2BucketView: View {
                     icon: "trash.fill",
                     role: .destructive,
                     isWorking: viewModel.isDeleting,
-                    action: { isConfirmingDelete = true }
+                    action: { pro.require { isConfirmingDelete = true } }
                 )
             }
             .padding(16)

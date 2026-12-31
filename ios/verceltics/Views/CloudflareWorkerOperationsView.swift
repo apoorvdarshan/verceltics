@@ -338,6 +338,7 @@ struct CloudflareWorkerOperationsView: View {
     let worker: CloudflareWorkerScript
     let onDeploymentChanged: @MainActor () async -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: CloudflareWorkerOperationsViewModel
     @State private var showingSecretEditor = false
@@ -615,7 +616,7 @@ private enum DeleteTarget {
 
 private extension CloudflareWorkerOperationsView {
     var observabilityPanel: some View {
-        CloudflareGroup(title: "Observability", actionTitle: viewModel.scriptLevelSettings == nil ? nil : "Configure", action: { if viewModel.scriptLevelSettings != nil { showingObservabilityEditor = true } }) {
+        CloudflareGroup(title: "Observability", actionTitle: viewModel.scriptLevelSettings == nil ? nil : "Configure", action: { if viewModel.scriptLevelSettings != nil { pro.require { showingObservabilityEditor = true } } }) {
 
             if let observability = viewModel.scriptLevelSettings?.observability {
                 statusRow(
@@ -644,7 +645,7 @@ private extension CloudflareWorkerOperationsView {
     }
 
     var subdomainPanel: some View {
-        CloudflareGroup(title: "workers.dev", actionTitle: viewModel.subdomain == nil ? nil : "Configure", action: { if viewModel.subdomain != nil { showingSubdomainEditor = true } }) {
+        CloudflareGroup(title: "workers.dev", actionTitle: viewModel.subdomain == nil ? nil : "Configure", action: { if viewModel.subdomain != nil { pro.require { showingSubdomainEditor = true } } }) {
 
             if let subdomain = viewModel.subdomain {
                 statusRow(
@@ -714,7 +715,7 @@ private extension CloudflareWorkerOperationsView {
                             ProgressView().controlSize(.small).tint(AppTheme.lineHosting)
                         } else {
                             Button {
-                                pendingDeployment = version
+                                pro.require { pendingDeployment = version }
                             } label: {
                                 Image(systemName: "paperplane.fill")
                                     .font(.subheadline.weight(.semibold))
@@ -737,7 +738,7 @@ private extension CloudflareWorkerOperationsView {
     }
 
     var secretsPanel: some View {
-        CloudflareGroup(title: "Secrets", count: viewModel.secrets.count, actionTitle: "Add", action: { showingSecretEditor = true }) {
+        CloudflareGroup(title: "Secrets", count: viewModel.secrets.count, actionTitle: "Add", action: { pro.require { showingSecretEditor = true } }) {
 
             if viewModel.secrets.isEmpty {
                 CloudflareEmptySection(
@@ -753,7 +754,7 @@ private extension CloudflareWorkerOperationsView {
                         subtitle: secret.type.replacingOccurrences(of: "_", with: " ").capitalized,
                         working: viewModel.workingAction == "secret-\(secret.id)"
                     ) {
-                        pendingDelete = .secret(secret)
+                        pro.require { pendingDelete = .secret(secret) }
                     }
                     if secret.id != viewModel.secrets.last?.id {
                         Divider().overlay(AppTheme.divider).padding(.leading, 64)
@@ -764,7 +765,7 @@ private extension CloudflareWorkerOperationsView {
     }
 
     var schedulesPanel: some View {
-        CloudflareGroup(title: "Cron triggers", count: viewModel.schedules.count, actionTitle: "Add", action: { showingScheduleEditor = true }) {
+        CloudflareGroup(title: "Cron triggers", count: viewModel.schedules.count, actionTitle: "Add", action: { pro.require { showingScheduleEditor = true } }) {
 
             if viewModel.schedules.isEmpty {
                 CloudflareEmptySection(
@@ -780,7 +781,7 @@ private extension CloudflareWorkerOperationsView {
                         subtitle: schedule.modifiedOn ?? schedule.createdOn ?? "UTC schedule",
                         working: viewModel.workingAction == "schedules"
                     ) {
-                        pendingDelete = .schedule(schedule)
+                        pro.require { pendingDelete = .schedule(schedule) }
                     }
                     if schedule.id != viewModel.schedules.last?.id {
                         Divider().overlay(AppTheme.divider).padding(.leading, 64)
@@ -791,7 +792,7 @@ private extension CloudflareWorkerOperationsView {
     }
 
     var domainsPanel: some View {
-        CloudflareGroup(title: "Custom domains", count: viewModel.domains.count, actionTitle: "Attach", action: { showingDomainEditor = true }) {
+        CloudflareGroup(title: "Custom domains", count: viewModel.domains.count, actionTitle: "Attach", action: { pro.require { showingDomainEditor = true } }) {
 
             if viewModel.domains.isEmpty {
                 CloudflareEmptySection(
@@ -809,7 +810,7 @@ private extension CloudflareWorkerOperationsView {
                             .joined(separator: ", "),
                         working: viewModel.workingAction == "domain-\(domain.id)"
                     ) {
-                        pendingDelete = .domain(domain)
+                        pro.require { pendingDelete = .domain(domain) }
                     }
                     if domain.id != viewModel.domains.last?.id {
                         Divider().overlay(AppTheme.divider).padding(.leading, 64)

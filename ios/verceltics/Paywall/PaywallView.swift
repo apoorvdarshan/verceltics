@@ -18,6 +18,8 @@ struct PaywallView: View {
         switch package.storeProduct.productIdentifier {
         case PaywallManager.lifetimeProductID:
             return "Buy lifetime access"
+        case PaywallManager.yearlyProductID where paywall.comebackOffer != nil:
+            return "Get a year for \(paywall.comebackOffer?.price ?? package.localizedPriceString)"
         case PaywallManager.yearlyProductID where isEligibleForTrial:
             return "Start \(trialBadgeText)"
         case PaywallManager.yearlyProductID:
@@ -34,12 +36,14 @@ struct PaywallView: View {
             return "Loading current prices and eligibility from the App Store."
         }
         guard let package = selectedPackage else {
-            return "Choose a plan to open Pro details and tools across every workspace."
+            return "Choose a plan to make changes and add more accounts."
         }
         let price = package.localizedPriceString
         switch package.storeProduct.productIdentifier {
         case PaywallManager.lifetimeProductID:
             return "\(price) one-time purchase. No renewal."
+        case PaywallManager.yearlyProductID where paywall.comebackOffer != nil:
+            return "\(paywall.comebackOffer?.price ?? price) for the first year, then \(price) per year. Renews annually until canceled."
         case PaywallManager.yearlyProductID where isEligibleForTrial:
             return "\(trialBadgeText.capitalized), then \(price) per year. Renews annually until canceled."
         case PaywallManager.yearlyProductID:
@@ -166,13 +170,13 @@ struct PaywallView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Open the whole stack.")
+            Text(paywall.comebackOffer == nil ? "Do more with Pro." : "Welcome back.")
                 .font(.largeTitle)
                 .foregroundStyle(AppTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Verceltics Pro opens every project, domain, report and provider tool behind the lists you already see.")
+            Text(heroMessage)
                 .font(.body)
                 .foregroundStyle(AppTheme.textSecondary)
                 .lineSpacing(3)
@@ -181,11 +185,22 @@ struct PaywallView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var heroMessage: String {
+        guard let offer = paywall.comebackOffer, let yearly = paywall.yearlyPackage else {
+            return "Everything you connect is free to view. Pro lets you make changes and connect as many accounts as you like."
+        }
+        return "Your first year of Pro is \(offer.price), then \(yearly.localizedPriceString) a year."
+    }
+
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 18) {
             ProBenefitRow(
-                title: "The full tools of every provider",
-                subtitle: "Dashboards, reports, API catalogs and actions that ask before they change anything."
+                title: "Make changes from your phone",
+                subtitle: "Redeploy, roll back, edit DNS, clear caches and send API requests that write."
+            )
+            ProBenefitRow(
+                title: "Unlimited accounts",
+                subtitle: "Free includes one hosting, one registrar and one site account. Pro has no limit."
             )
             ProBenefitRow(
                 title: "Your credentials stay with you",
@@ -233,14 +248,25 @@ struct PaywallView: View {
             } else {
                 VStack(spacing: 10) {
                     if let yearly = paywall.yearlyPackage {
-                        PlanCard(
-                            label: "Yearly",
-                            price: yearly.localizedPriceString,
-                            detail: "per year",
-                            isSelected: selectedPackage?.identifier == yearly.identifier,
-                            badge: isEligibleForTrial ? trialBadgeText : "Best value",
-                            showTrial: isEligibleForTrial
-                        ) { selectedPackage = yearly }
+                        if let offer = paywall.comebackOffer {
+                            PlanCard(
+                                label: "Yearly",
+                                price: offer.price,
+                                detail: "first year, then \(yearly.localizedPriceString) per year",
+                                isSelected: selectedPackage?.identifier == yearly.identifier,
+                                badge: "Welcome back offer",
+                                showTrial: false
+                            ) { selectedPackage = yearly }
+                        } else {
+                            PlanCard(
+                                label: "Yearly",
+                                price: yearly.localizedPriceString,
+                                detail: "per year",
+                                isSelected: selectedPackage?.identifier == yearly.identifier,
+                                badge: isEligibleForTrial ? trialBadgeText : "Best value",
+                                showTrial: isEligibleForTrial
+                            ) { selectedPackage = yearly }
+                        }
                     }
 
                     if let monthly = paywall.monthlyPackage {
@@ -328,8 +354,15 @@ struct PaywallView: View {
                 isPurchasing = true
                 transactionAlert = nil
                 Task {
-                    let succeeded = await paywall.purchase(package)
-                    if !succeeded, let error = paywall.error {
+                    let isComeback = paywall.comebackOffer != nil
+                        && package.storeProduct.productIdentifier == PaywallManager.yearlyProductID
+                    let succeeded = isComeback
+                        ? await paywall.purchaseComeback()
+                        : await paywall.purchase(package)
+                    if succeeded {
+                        // Someone who still had Pro doesn't change access, so close here.
+                        dismiss()
+                    } else if let error = paywall.error {
                         transactionAlert = TransactionAlert(
                             title: "Purchase couldn’t be completed",
                             message: error
@@ -403,7 +436,7 @@ struct ProviderLines: View {
         }
         .onAppear { progress = 1 }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Pro includes \(IntegrationCatalogSummary.accessibilitySummary)")
+        .accessibilityLabel("Works with \(IntegrationCatalogSummary.accessibilitySummary)")
     }
 
     private func line<Stops: View>(

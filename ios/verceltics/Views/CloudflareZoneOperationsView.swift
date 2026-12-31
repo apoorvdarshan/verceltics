@@ -307,6 +307,7 @@ final class CloudflareZoneOperationsViewModel {
 struct CloudflareZoneOperationsView: View {
     let api: CloudflareAPI
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: CloudflareZoneOperationsViewModel
     @State private var editingSetting: CloudflareZoneSetting?
@@ -412,7 +413,7 @@ struct CloudflareZoneOperationsView: View {
             status: viewModel.zone.paused == true ? "Paused" : viewModel.zone.status ?? "Unknown",
             statusColor: viewModel.zone.isActive ? AppTheme.success : AppTheme.warning
         ) {
-            Button("Run activation check") { showingActivationConfirmation = true }
+            Button("Run activation check") { pro.require { showingActivationConfirmation = true } }
                 .disabled(viewModel.workingAction == "activation")
         }
     }
@@ -469,7 +470,7 @@ struct CloudflareZoneOperationsView: View {
                     icon: dnssec.isActive ? "lock.open.fill" : "lock.shield.fill",
                     role: dnssec.isActive ? .destructive : nil,
                     isWorking: viewModel.workingAction == "dnssec"
-                ) { pendingDNSSECState = !dnssec.isActive }
+                ) { pro.require { pendingDNSSECState = !dnssec.isActive } }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
             } else if viewModel.isLoading {
@@ -496,7 +497,7 @@ struct CloudflareZoneOperationsView: View {
     }
 
     private var dnsSettingsPanel: some View {
-        CloudflareGroup(title: "DNS configuration", actionTitle: viewModel.dnsSettings == nil ? nil : "Edit", action: { showingDNSSettingsEditor = true }) {
+        CloudflareGroup(title: "DNS configuration", actionTitle: viewModel.dnsSettings == nil ? nil : "Edit", action: { pro.require { showingDNSSettingsEditor = true } }) {
             if let settings = viewModel.dnsSettings {
                 CloudflareDetailRow(icon: "rectangle.compress.vertical", title: "Flatten all CNAMEs", value: optionalBoolean(settings.flattenAllCNAMEs))
                 CloudflareDetailRow(icon: "shield.lefthalf.filled", title: "Foundation DNS", value: optionalBoolean(settings.foundationDNS))
@@ -533,7 +534,7 @@ struct CloudflareZoneOperationsView: View {
             } else {
                 ForEach(Array(viewModel.settings.enumerated()), id: \.element.id) { index, setting in
                     Button {
-                        if setting.editable && isScalar(setting.value) { editingSetting = setting }
+                        if setting.editable && isScalar(setting.value) { pro.require { editingSetting = setting } }
                     } label: {
                         HStack(spacing: 11) {
                             Image(systemName: settingIcon(setting.id))

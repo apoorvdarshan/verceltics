@@ -4,6 +4,8 @@ import StoreKit
 struct AboutView: View {
     @Environment(AppUpdateChecker.self) private var appUpdateChecker
     @Environment(AppAppearanceStore.self) private var appearanceStore
+    @Environment(PaywallManager.self) private var paywall
+    @Environment(ProActions.self) private var pro
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.openURL) private var openURL
@@ -214,8 +216,45 @@ struct AboutView: View {
 
     private var accountSection: some View {
         SectionCard(title: "Account") {
-            AboutRow(icon: "creditcard", title: "Manage subscription", subtitle: "Change plan or cancel", url: "https://apps.apple.com/account/subscriptions")
+            switch paywall.membership {
+            case .lifetime:
+                proRow(subtitle: "Lifetime access")
+            case .active:
+                proRow(subtitle: "Active")
+                AppInsetDivider()
+                manageSubscriptionRow
+            case .ending(let date):
+                proRow(subtitle: endingSubtitle(date), action: pro.showPlans)
+                AppInsetDivider()
+                manageSubscriptionRow
+            case .lapsed:
+                proRow(subtitle: comebackSubtitle ?? freeSubtitle, action: pro.showPlans)
+            case .none:
+                proRow(subtitle: freeSubtitle, action: pro.showPlans)
+            }
         }
+        .task { await paywall.loadProducts() }
+    }
+
+    private var freeSubtitle: String { "Make changes and add more accounts" }
+
+    private var comebackSubtitle: String? {
+        paywall.comebackOffer.map { "Come back for \($0.price) for the first year" }
+    }
+
+    private func endingSubtitle(_ date: Date?) -> String {
+        guard let date else { return comebackSubtitle ?? "Set not to renew" }
+        let day = date.formatted(.dateTime.day().month(.wide))
+        guard let offer = paywall.comebackOffer else { return "Ends on \(day)" }
+        return "Ends on \(day). Stay for \(offer.price) for a year"
+    }
+
+    private func proRow(subtitle: String, action: (() -> Void)? = nil) -> some View {
+        AboutRow(icon: "sparkles", title: "Verceltics Pro", subtitle: subtitle, action: action)
+    }
+
+    private var manageSubscriptionRow: some View {
+        AboutRow(icon: "creditcard", title: "Manage subscription", subtitle: "Change plan or cancel", url: "https://apps.apple.com/account/subscriptions")
     }
 
     private var legalSection: some View {

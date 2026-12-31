@@ -11,8 +11,8 @@ BUILT FOR QUICK CHECKS
 • Light, dark and system themes
 • Explore everything first with sample data, no account needed
 
-VERCELTICS PRO
-Browsing your connected accounts is free. Verceltics Pro unlocks project analytics, resource and domain details, site service reports, provider dashboards and the full PageSpeed breakdown. Choose monthly, yearly or a one-time lifetime purchase. Subscriptions renew automatically until canceled in Google Play.
+FREE AND PRO
+Viewing is free: connect one hosting, one registrar and one site account and see every list, detail, report and log. Verceltics Pro lets you make changes, such as redeploying, editing DNS and clearing caches, and connect as many accounts as you like. Choose monthly, yearly or a one-time lifetime purchase. Subscriptions renew automatically until canceled in Google Play.
 
 PRIVATE BY DESIGN
 • Tokens and API keys are encrypted on your device with Android Keystore

@@ -17,8 +17,8 @@
 
 ## Pricing
 
-- Connecting accounts, lists, search, refresh and account switching are free.
-- Verceltics Pro: $4.99 per month, $34.99 per year (7-day free trial for eligible new subscribers) or $59.99 once. Local prices are shown by the App Store or Google Play.
+- Free: one hosting, one registrar and one site account, with everything in them viewable.
+- Verceltics Pro adds unlimited accounts and making changes: $2.99 per month, $14.99 per year (7-day free trial for eligible new subscribers) or $29.99 once. Local prices are shown by the App Store or Google Play.
 
 ## Links
 

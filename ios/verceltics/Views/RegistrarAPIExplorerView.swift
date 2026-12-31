@@ -19,6 +19,7 @@ struct RegistrarAPIExplorerView: View {
     @State private var showBodyFileImporter = false
     @State private var showOptionalBody = false
     @State private var twoPaneWidth: CGFloat = 0
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(account: RegistrarAccount, domain: RegistrarDomain? = nil, preset: ProviderAPIRequestPreset? = nil) {
@@ -164,7 +165,7 @@ struct RegistrarAPIExplorerView: View {
             .appSurface()
 
             Button {
-                if requiresConfirmation { showConfirmation = true } else { send() }
+                if requiresConfirmation { pro.require { showConfirmation = true } } else { send() }
             } label: {
                 HStack(spacing: 9) {
                     if isSending { ProgressView().tint(AppTheme.onSignal) }

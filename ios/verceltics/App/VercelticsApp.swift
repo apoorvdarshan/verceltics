@@ -85,6 +85,7 @@ struct VercelticsApp: App {
                 appContent
 #endif
             }
+            .proActions()
             .environment(authManager)
             .environment(paywallManager)
             .environment(appUpdateChecker)
@@ -93,6 +94,11 @@ struct VercelticsApp: App {
             .environment(siteStore)
             .environment(developerWelcome)
             .preferredColorScheme(appearanceStore.selection.preferredColorScheme)
+            .onChange(of: paywallManager.hasActiveSubscription, initial: true) { _, hasProAccess in
+                authManager.hasProAccess = hasProAccess
+                registrarStore.hasProAccess = hasProAccess
+                siteStore.hasProAccess = hasProAccess
+            }
             .task(id: firstLaunchMigrationState) {
 #if DEBUG
                 guard !AppDebugFixtures.usesIsolatedAccountStores else { return }
@@ -128,9 +134,8 @@ struct VercelticsApp: App {
                 hasActiveSubscription: paywallManager.hasActiveSubscription
             )
         } else {
-            // Soft paywall: connection and workspace browsing stay
-            // available; item details and provider actions gate inside
-            // their owning views.
+            // Viewing is free. Changes and extra accounts ask for Pro where
+            // they start; see docs/free-and-pro.md.
             MainTabView()
         }
     }

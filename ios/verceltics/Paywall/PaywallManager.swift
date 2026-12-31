@@ -2,6 +2,16 @@ import Foundation
 import Observation
 import RevenueCat
 
+/// The first year of Yearly at a lower price, for people who left or are leaving.
+struct ComebackOffer {
+    static let identifier = "comeback_yearly"
+
+    /// Localized by the App Store.
+    let price: String
+    /// Signed by RevenueCat. Only sample screens go without one.
+    let promotionalOffer: PromotionalOffer?
+}
+
 @Observable
 @MainActor
 final class PaywallManager {
@@ -18,6 +28,8 @@ final class PaywallManager {
     var packages: [Package] = []
     var purchasedProductIDs: Set<String> = []
     var hasActiveEntitlement = false
+    var membership = ProMembership.none
+    var comebackOffer: ComebackOffer?
     var isLoading = true
     var hasCheckedEntitlements = false
     var error: String?
@@ -65,6 +77,7 @@ final class PaywallManager {
 
     func loadProducts() async {
         if !packages.isEmpty {
+            await loadComebackOffer()
             isLoading = false
             return
         }
@@ -91,10 +104,49 @@ final class PaywallManager {
         }
 
         await checkEntitlements()
+        await loadComebackOffer()
         isLoading = false
     }
 
+    /// Looks for the comeback offer when the person can use it. Without one the
+    /// paywall shows the normal plans.
+    func loadComebackOffer() async {
+#if DEBUG
+        if Self.isRevenueCatUnavailable { return }
+#endif
+        guard membership.isEligibleForComeback,
+              let product = yearlyPackage?.storeProduct,
+              let discount = product.discounts.first(where: { Self.isComebackYear($0) }),
+              let offer = try? await Purchases.shared.promotionalOffer(forProductDiscount: discount, product: product)
+        else {
+            comebackOffer = nil
+            return
+        }
+        comebackOffer = ComebackOffer(price: discount.localizedPriceString, promotionalOffer: offer)
+    }
+
+    /// The paywall says "first year", so an offer of any other length is ignored.
+    private static func isComebackYear(_ discount: StoreProductDiscount) -> Bool {
+        discount.offerIdentifier == ComebackOffer.identifier
+            && discount.paymentMode != .freeTrial
+            && discount.subscriptionPeriod.unit == .year
+            && discount.subscriptionPeriod.value * discount.numberOfPeriods == 1
+    }
+
+    /// Buys Yearly at the comeback price.
+    func purchaseComeback() async -> Bool {
+        guard let package = yearlyPackage, let offer = comebackOffer?.promotionalOffer else {
+            error = "This offer is no longer available. Please try again."
+            return false
+        }
+        return await purchase { try await Purchases.shared.purchase(package: package, promotionalOffer: offer) }
+    }
+
     func purchase(_ package: Package) async -> Bool {
+        await purchase { try await Purchases.shared.purchase(package: package) }
+    }
+
+    private func purchase(_ request: () async throws -> PurchaseResultData) async -> Bool {
 #if DEBUG
         if Self.isRevenueCatUnavailable {
             error = Self.unconfiguredMessage
@@ -104,7 +156,7 @@ final class PaywallManager {
         error = nil
 
         do {
-            let result = try await Purchases.shared.purchase(package: package)
+            let result = try await request()
             apply(customerInfo: result.customerInfo)
             return !result.userCancelled && hasActiveSubscription
         } catch {
@@ -167,8 +219,19 @@ final class PaywallManager {
     }
 
     private func apply(customerInfo: CustomerInfo) {
+        let entitlement = customerInfo.entitlements.all[Self.entitlementID]
         let hasPro = customerInfo.entitlements[Self.entitlementID]?.isActive == true
         hasActiveEntitlement = hasPro
+        membership = entitlement.map {
+            ProMembership.resolve(
+                isActive: hasPro,
+                isLifetime: $0.productIdentifier == Self.lifetimeProductID,
+                isGranted: $0.store == .promotional,
+                wasCanceled: $0.unsubscribeDetectedAt != nil,
+                expirationDate: $0.expirationDate
+            )
+        } ?? .none
+        if !membership.isEligibleForComeback { comebackOffer = nil }
         purchasedProductIDs = hasPro ? customerInfo.allPurchasedProductIdentifiers : []
     }
 

@@ -85,6 +85,7 @@ struct HostingResourceDetailView: View {
 
     @State private var viewModel: HostingResourceDetailViewModel
     @State private var showActionConfirmation = false
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(account: VercelAccount, resource: HostingResource) {
@@ -188,7 +189,7 @@ struct HostingResourceDetailView: View {
                 Button("Dashboard") { UIApplication.shared.open(url) }
             }
             if let label = provider.primaryActionLabel {
-                Button(label) { showActionConfirmation = true }
+                Button(label) { pro.require { showActionConfirmation = true } }
                     .disabled(viewModel.isActing)
             }
         }

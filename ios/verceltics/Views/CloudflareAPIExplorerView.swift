@@ -117,6 +117,7 @@ struct CloudflareAPIExplorerView: View {
     let accountID: String?
     let preset: CloudflareAPIOperationPreset?
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: CloudflareAPIExplorerViewModel
     @State private var showingMutationConfirmation = false
@@ -274,7 +275,7 @@ struct CloudflareAPIExplorerView: View {
 
             Button {
                 if viewModel.method.isMutation && !viewModel.readOnlyGraphQL {
-                    showingMutationConfirmation = true
+                    pro.require { showingMutationConfirmation = true }
                 } else {
                     Task { await viewModel.execute(confirmed: false) }
                 }

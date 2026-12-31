@@ -19,6 +19,7 @@ struct HostingAPIExplorerView: View {
     @State private var showBodyFileImporter = false
     @State private var showOptionalBody = false
     @State private var twoPaneWidth: CGFloat = 0
+    @Environment(ProActions.self) private var pro
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(account: VercelAccount, suggestedResource: HostingResource? = nil, preset: ProviderAPIRequestPreset? = nil) {
@@ -162,7 +163,7 @@ struct HostingAPIExplorerView: View {
             .appSurface()
 
             Button {
-                if isWrite { showWriteConfirmation = true } else { send() }
+                if isWrite { pro.require { showWriteConfirmation = true } } else { send() }
             } label: {
                 HStack {
                     if isSending { ProgressView().tint(AppTheme.onSignal) }

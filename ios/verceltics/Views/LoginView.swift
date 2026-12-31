@@ -26,6 +26,9 @@ enum ConnectionCategory: String, CaseIterable, Identifiable {
 
 struct LoginView: View {
     @Environment(AuthManager.self) private var authManager
+    @Environment(RegistrarStore.self) private var registrarStore
+    @Environment(SiteStore.self) private var siteStore
+    @Environment(PaywallManager.self) private var paywall
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
@@ -34,6 +37,7 @@ struct LoginView: View {
     @State private var selectedProvider: AccountProvider?
     @State private var selectedRegistrarProvider: RegistrarProvider?
     @State private var selectedSiteProvider: SiteIntegrationProvider?
+    @State private var proGate = ProAccessGate<ConnectionRoute>()
     @State private var cloudflareEmail = ""
     @State private var cloudflareGlobalAPIKey = ""
     @State private var cloudflareAPIToken = ""
@@ -42,6 +46,14 @@ struct LoginView: View {
     @FocusState private var focusedCloudflareField: CloudflareField?
 
     private enum CloudflareField { case email, key }
+
+    private enum ConnectionRoute {
+        case hosting(AccountProvider)
+        case registrar(RegistrarProvider)
+        case site(SiteIntegrationProvider)
+        /// The form is already open and keeps what was typed.
+        case currentForm
+    }
 
     init(initialCategory: ConnectionCategory = .hosting) {
         _connectionCategory = State(initialValue: initialCategory)
@@ -92,6 +104,64 @@ struct LoginView: View {
             }
             .appContentWidth(contentMaxWidth, horizontalSizeClass: hSize)
         }
+        .proPaywall(isPresented: $proGate.isPaywallPresented) {
+            if let route = proGate.resumeAfterDismiss(hasProAccess: paywall.hasActiveSubscription) {
+                open(route)
+            }
+        }
+        .onChange(of: needsProForNewAccount) { _, needsPro in
+            guard needsPro else { return }
+            authManager.needsProForNewAccount = false
+            registrarStore.needsProForNewAccount = false
+            siteStore.needsProForNewAccount = false
+            _ = proGate.request(.currentForm, hasProAccess: paywall.hasActiveSubscription)
+        }
+        .onDisappear { clearAccountLimitErrors() }
+    }
+
+    private var needsProForNewAccount: Bool {
+        authManager.needsProForNewAccount || registrarStore.needsProForNewAccount || siteStore.needsProForNewAccount
+    }
+
+    /// A provider that is already connected opens its form, because that is also
+    /// how its credentials are updated. The account limit is then checked once
+    /// the provider says whose credentials they are.
+    private func choose(_ route: ConnectionRoute) {
+        let (connected, isUpdate) = switch route {
+        case .hosting(let provider):
+            (authManager.accounts.count, authManager.accounts.contains { $0.provider == provider })
+        case .registrar(let provider):
+            (registrarStore.accounts.count, registrarStore.accounts.contains { $0.provider == provider })
+        case .site(let provider):
+            (siteStore.accounts.count, siteStore.accounts.contains { $0.provider == provider })
+        case .currentForm:
+            (0, true)
+        }
+        let isAllowed = isUpdate
+            || AccountLimit.allowsNewAccount(connected: connected, hasProAccess: paywall.hasActiveSubscription)
+        if let route = proGate.request(route, hasProAccess: isAllowed) {
+            open(route)
+        }
+    }
+
+    private func open(_ route: ConnectionRoute) {
+        switch route {
+        case .hosting(let provider):
+            authManager.error = nil
+            updateSelection { selectedProvider = provider }
+        case .registrar(let provider):
+            updateSelection { selectedRegistrarProvider = provider }
+        case .site(let provider):
+            updateSelection { selectedSiteProvider = provider }
+        case .currentForm:
+            clearAccountLimitErrors()
+        }
+    }
+
+    private func clearAccountLimitErrors() {
+        if authManager.error == AccountLimit.message(for: .hosting) { authManager.error = nil }
+        if registrarStore.error == AccountLimit.message(for: .registrars) { registrarStore.error = nil }
+        if siteStore.error == AccountLimit.message(for: .sites) { siteStore.error = nil }
     }
 
     private var contentMaxWidth: CGFloat {
@@ -146,8 +216,7 @@ struct LoginView: View {
                             ) {
                                 ProviderMark(provider: provider, size: 22)
                             } action: {
-                                authManager.error = nil
-                                updateSelection { selectedProvider = provider }
+                                choose(.hosting(provider))
                             }
                         }
                     case .registrars:
@@ -159,7 +228,7 @@ struct LoginView: View {
                             ) {
                                 RegistrarMark(provider: provider, size: 40)
                             } action: {
-                                updateSelection { selectedRegistrarProvider = provider }
+                                choose(.registrar(provider))
                             }
                         }
                     case .sites:
@@ -171,7 +240,7 @@ struct LoginView: View {
                             ) {
                                 SiteProviderMark(provider: provider, size: 22)
                             } action: {
-                                updateSelection { selectedSiteProvider = provider }
+                                choose(.site(provider))
                             }
                         }
                     }

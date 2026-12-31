@@ -77,7 +77,7 @@ final class HostingDashboardViewModel {
     }
 }
 
-private enum HostingProRoute: Hashable {
+private enum HostingRoute: Hashable {
     case resource(String)
     case completeAPI
     case providerDashboard
@@ -92,11 +92,9 @@ struct HostingDashboardView: View {
     @State private var viewModel: HostingDashboardViewModel
     @State private var searchText = ""
     @State private var isSearching = false
-    @State private var proGate = ProAccessGate<HostingProRoute>()
-    @State private var navigationRoute: HostingProRoute?
+    @State private var navigationRoute: HostingRoute?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AuthManager.self) private var authManager
-    @Environment(PaywallManager.self) private var paywallManager
 
     init(
         account: VercelAccount,
@@ -161,10 +159,6 @@ struct HostingDashboardView: View {
             .navigationDestination(item: $navigationRoute) { route in
                 destination(for: route)
             }
-            .proPaywall(
-                isPresented: $proGate.isPaywallPresented,
-                onDismiss: handlePaywallDismiss
-            )
         }
     }
 
@@ -199,7 +193,7 @@ struct HostingDashboardView: View {
                     }
                     RailColumns(items: filteredResources, columns: horizontalSizeClass == .regular ? 2 : 1) { resource, position in
                         Button {
-                            request(.resource(resource.id))
+                            open(.resource(resource.id))
                         } label: {
                             resourceRow(resource, position: position)
                         }
@@ -236,8 +230,8 @@ struct HostingDashboardView: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            Button("Open \(provider.displayName)") { request(.providerDashboard) }
-            Button("Full API") { request(.completeAPI) }
+            Button("Open \(provider.displayName)") { open(.providerDashboard) }
+            Button("Full API") { open(.completeAPI) }
         }
         .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
         .lineLimit(1)
@@ -246,7 +240,7 @@ struct HostingDashboardView: View {
     }
 
     @ViewBuilder
-    private func destination(for route: HostingProRoute) -> some View {
+    private func destination(for route: HostingRoute) -> some View {
         switch route {
         case .resource(let resourceID):
             if let resource = viewModel.resources.first(where: { $0.id == resourceID }) {
@@ -259,24 +253,7 @@ struct HostingDashboardView: View {
         }
     }
 
-    private func request(_ route: HostingProRoute) {
-        if let route = proGate.request(
-            route,
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func handlePaywallDismiss() {
-        if let route = proGate.resumeAfterDismiss(
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func perform(_ route: HostingProRoute) {
+    private func open(_ route: HostingRoute) {
         switch route {
         case .resource(let resourceID):
             guard viewModel.resources.contains(where: { $0.id == resourceID }) else { return }

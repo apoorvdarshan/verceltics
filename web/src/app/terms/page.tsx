@@ -84,15 +84,17 @@ export default function Terms() {
 
       <section id="purchases">
         <h2>Subscriptions, lifetime access, and tips</h2>
+        <p>Viewing your connected accounts is free, with one hosting, one registrar, and one site account. Verceltics Pro is needed to make changes at a provider and to connect more accounts. If Pro ends, accounts you already connected stay connected and viewable.</p>
         <p>On the App Store, Verceltics offers these purchase options:</p>
         <ul>
-          <li><strong>Monthly:</strong> $4.99 per month, auto-renewable, with no trial</li>
-          <li><strong>Yearly:</strong> $34.99 per year, auto-renewable, with a 7-day introductory trial for eligible first-time subscribers</li>
-          <li><strong>Lifetime:</strong> $59.99 one-time, non-consumable purchase with no recurring charge</li>
+          <li><strong>Monthly:</strong> $2.99 per month, auto-renewable, with no trial</li>
+          <li><strong>Yearly:</strong> $14.99 per year, auto-renewable, with a 7-day introductory trial for eligible first-time subscribers</li>
+          <li><strong>Lifetime:</strong> $29.99 one-time, non-consumable purchase with no recurring charge</li>
         </ul>
         <p>Prices may vary by country, currency, tax, or future App Store pricing changes. The price shown by Apple at confirmation controls.</p>
         <p>Payment is charged to your Apple Account at confirmation. Auto-renewable subscriptions continue unless cancelled at least 24 hours before the end of the current period. Manage or cancel them in <code>Settings → [your name] → Subscriptions</code>. Any unused trial portion may be forfeited when a subscription is purchased.</p>
         <p>On Android, the same monthly, yearly, and lifetime options are sold through Google Play Billing, and the price, billing period, and any trial shown by Google Play at confirmation control. Payment is charged to your Google account. Subscriptions renew automatically until cancelled, and you can manage or cancel them in Google Play under <code>Payments &amp; subscriptions → Subscriptions</code> or from <code>About → Manage subscription</code> in the app.</p>
+        <p>People whose subscription or trial has ended, or is set not to renew, may be offered a lower price for their first year back. The app shows that price and the regular yearly price it renews at before you confirm.</p>
         <p>We may offer promotional codes, such as App Store offer codes or Google Play promo codes, that give a limited free period of Verceltics Pro. Each code has its own eligibility rules, redemption limit, and expiry date, and can end once its limit is reached. An App Store offer code follows the renewal terms Apple shows when you redeem it. On Google Play, a subscription started with a promo code renews at the regular price after the free period unless you cancel in Google Play before the free period ends.</p>
         <p>Optional Coffee, Lunch, Big, and Huge tips are one-time consumable purchases. They support development, unlock no feature or content, and are not subscriptions.</p>
         <p>Apple processes App Store purchases and decides refund requests under its policies. Verceltics uses RevenueCat for entitlement status, restoration, purchase context, and optional refund-request handling. Where that handling is enabled, RevenueCat may send Apple limited purchase delivery and consumption context in response to a refund request. By making an in-app purchase after accepting these terms, you consent to that limited sharing solely for Apple&apos;s refund evaluation. Apple makes the final decision, and Verceltics does not issue App Store refunds directly. Google Play purchases are processed by Google, and refunds follow Google Play&apos;s refund policies.</p>

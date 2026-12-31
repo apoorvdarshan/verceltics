@@ -165,6 +165,7 @@ struct CloudflareKVNamespaceView: View {
     let accountID: String
     let onChange: (CloudflareKVNamespace?) -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -251,6 +252,8 @@ struct CloudflareKVNamespaceView: View {
                     }
                 )
             }
+            // Opening a key only reads it, so saving asks for Pro above this sheet.
+            .proActions()
         }
         .sheet(isPresented: $isRenaming) {
             NavigationStack {
@@ -292,7 +295,7 @@ struct CloudflareKVNamespaceView: View {
             CloudflareDetailHeader(
                 subtitle: "Workers KV, \(viewModel.keys.count.formatted()) \(viewModel.keys.count == 1 ? "key" : "keys")"
             ) {
-                Button("Rename") { isRenaming = true }
+                Button("Rename") { pro.require { isRenaming = true } }
             }
             AppRowGroup {
                 AppDetailRow(title: "Namespace ID", value: viewModel.namespace.id)
@@ -301,7 +304,7 @@ struct CloudflareKVNamespaceView: View {
     }
 
     private var keySection: some View {
-        CloudflareGroup(title: "Keys", count: filteredKeys.count, actionTitle: "Write", action: { editorItem = CloudflareKVEditorItem(key: nil) }) {
+        CloudflareGroup(title: "Keys", count: filteredKeys.count, actionTitle: "Write", action: { pro.require { editorItem = CloudflareKVEditorItem(key: nil) } }) {
 
             if viewModel.isLoading {
                 ProgressView().tint(AppTheme.lineHosting).padding(30)
@@ -319,7 +322,7 @@ struct CloudflareKVNamespaceView: View {
                         key: key,
                         subtitle: keySubtitle(key),
                         open: { editorItem = CloudflareKVEditorItem(key: key) },
-                        delete: { deletingKey = key }
+                        delete: { pro.require { deletingKey = key } }
                     )
                     if index < filteredKeys.count - 1 {
                         Divider().overlay(AppTheme.divider).padding(.leading, 64)
@@ -346,7 +349,7 @@ struct CloudflareKVNamespaceView: View {
                     icon: "trash.fill",
                     role: .destructive,
                     isWorking: viewModel.isDeletingNamespace,
-                    action: { isConfirmingNamespaceDelete = true }
+                    action: { pro.require { isConfirmingNamespaceDelete = true } }
                 )
             }
             .padding(16)
@@ -384,6 +387,7 @@ private struct CloudflareKVValueEditor: View {
     let key: CloudflareKVKey?
     let onSave: (String, Data, String, Int?) async throws -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @State private var keyName: String
     @State private var value = ""
@@ -470,7 +474,7 @@ private struct CloudflareKVValueEditor: View {
                 Button("Cancel") { dismiss() }.foregroundStyle(AppTheme.textSecondary)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { validateAndConfirm() }
+                Button("Save") { pro.require { validateAndConfirm() } }
                     .fontWeight(.bold)
                     .foregroundStyle(AppTheme.lineHosting)
                     .disabled(

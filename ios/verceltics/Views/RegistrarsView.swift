@@ -143,7 +143,7 @@ struct RegistrarsView: View {
     }
 }
 
-private enum RegistrarProRoute: Hashable {
+private enum RegistrarRoute: Hashable {
     case domain(String)
     case completeAPI
     case providerDashboard
@@ -157,11 +157,9 @@ struct RegistrarDashboardView: View {
     @State private var viewModel: RegistrarDashboardViewModel
     @State private var searchText = ""
     @State private var isSearching = false
-    @State private var proGate = ProAccessGate<RegistrarProRoute>()
-    @State private var navigationRoute: RegistrarProRoute?
+    @State private var navigationRoute: RegistrarRoute?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(RegistrarStore.self) private var store
-    @Environment(PaywallManager.self) private var paywallManager
 
     init(
         account: RegistrarAccount,
@@ -226,10 +224,6 @@ struct RegistrarDashboardView: View {
             .navigationDestination(item: $navigationRoute) { route in
                 destination(for: route)
             }
-            .proPaywall(
-                isPresented: $proGate.isPaywallPresented,
-                onDismiss: handlePaywallDismiss
-            )
         }
     }
 
@@ -338,7 +332,7 @@ struct RegistrarDashboardView: View {
                             .padding(.bottom, 6)
                         ForEach(domains.dropFirst(column * height).prefix(height)) { domain in
                             Button {
-                                request(.domain(domain.id))
+                                open(.domain(domain.id))
                             } label: {
                                 RunwayRow(domain: domain)
                             }
@@ -353,8 +347,8 @@ struct RegistrarDashboardView: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            Button("Open \(provider.displayName)") { request(.providerDashboard) }
-            Button("Full API") { request(.completeAPI) }
+            Button("Open \(provider.displayName)") { open(.providerDashboard) }
+            Button("Full API") { open(.completeAPI) }
         }
         .buttonStyle(AppSecondaryButtonStyle(fillsWidth: true))
         .lineLimit(1)
@@ -363,7 +357,7 @@ struct RegistrarDashboardView: View {
     }
 
     @ViewBuilder
-    private func destination(for route: RegistrarProRoute) -> some View {
+    private func destination(for route: RegistrarRoute) -> some View {
         switch route {
         case .domain(let domainID):
             if let domain = viewModel.domains.first(where: { $0.id == domainID }) {
@@ -376,24 +370,7 @@ struct RegistrarDashboardView: View {
         }
     }
 
-    private func request(_ route: RegistrarProRoute) {
-        if let route = proGate.request(
-            route,
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func handlePaywallDismiss() {
-        if let route = proGate.resumeAfterDismiss(
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func perform(_ route: RegistrarProRoute) {
+    private func open(_ route: RegistrarRoute) {
         switch route {
         case .domain(let domainID):
             guard viewModel.domains.contains(where: { $0.id == domainID }) else { return }

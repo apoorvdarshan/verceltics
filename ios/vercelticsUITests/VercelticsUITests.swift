@@ -16,6 +16,7 @@ final class VercelticsUITests: XCTestCase {
 
     private let launchTimeout: TimeInterval = 20
     private let stepTimeout: TimeInterval = 10
+    private let paywallTitle = "Do more with Pro."
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -203,7 +204,7 @@ final class VercelticsUITests: XCTestCase {
     }
 
     @MainActor
-    func testSiteDetailsAskForProWithoutAnEntitlement() {
+    func testSiteDetailsOpenWithoutPro() {
         let app = launch(Argument.sampleSite)
         XCTAssertTrue(app.staticTexts["No hosting account"].waitForExistence(timeout: launchTimeout))
         tab("Sites", in: app)
@@ -212,15 +213,58 @@ final class VercelticsUITests: XCTestCase {
         XCTAssertTrue(resource.waitForExistence(timeout: stepTimeout))
         resource.tap()
 
-        // The soft paywall opens instead of the detail; UI tests never load plans.
-        XCTAssertTrue(app.staticTexts["Open the whole stack."].waitForExistence(timeout: stepTimeout))
-        XCTAssertTrue(app.staticTexts["Plans unavailable"].exists)
-        XCTAssertTrue(app.buttons["Restore purchases"].exists)
+        waitUntil(resource, is: "isHittable == false")
+        XCTAssertFalse(app.staticTexts[paywallTitle].exists, "viewing never asks for Pro")
+        XCTAssertTrue(app.navigationBars.buttons.element(boundBy: 0).exists)
+    }
 
+    @MainActor
+    func testASecondSiteAccountAsksForProAndTheConnectedProviderDoesNot() {
+        let app = launch(Argument.sampleSite)
+        XCTAssertTrue(app.staticTexts["No hosting account"].waitForExistence(timeout: launchTimeout))
+        tab("Sites", in: app)
+        XCTAssertTrue(app.buttons["sites.resource.verceltics.com"].waitForExistence(timeout: stepTimeout))
+
+        app.buttons["Switch connected site service"].firstMatch.tap()
+        app.buttons["Add site service"].tap()
+        let connected = app.buttons["connect.site.pageSpeed"]
+        XCTAssertTrue(connected.waitForExistence(timeout: stepTimeout))
+
+        // Another service would be a second account in this workspace.
+        app.buttons["connect.site.bingWebmaster"].tap()
+        XCTAssertTrue(app.staticTexts[paywallTitle].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.staticTexts["Plans unavailable"].exists, "UI tests never load plans")
         app.buttons["Close"].tap()
+        waitUntil(app.staticTexts[paywallTitle], is: "exists == false")
+        XCTAssertTrue(connected.exists, "closing the plans stays on the catalog")
 
-        XCTAssertTrue(resource.waitForExistence(timeout: stepTimeout))
-        waitUntil(app.staticTexts["Open the whole stack."], is: "exists == false")
+        // The connected service opens, because its key may need an update.
+        connected.tap()
+        XCTAssertTrue(app.buttons["connect.back"].waitForExistence(timeout: stepTimeout))
+        XCTAssertFalse(app.staticTexts[paywallTitle].exists)
+        app.buttons["connect.back"].tap()
+
+        // Hosting is still empty, so its first account is free.
+        app.segmentedControls.firstMatch.buttons["Hosting"].tap()
+        XCTAssertTrue(app.buttons["connect.hosting.vercel"].waitForExistence(timeout: stepTimeout))
+        app.buttons["connect.hosting.vercel"].tap()
+        XCTAssertTrue(app.secureTextFields["vercel.token"].waitForExistence(timeout: stepTimeout))
+    }
+
+    @MainActor
+    func testAboutOpensThePlans() {
+        let app = launch(Argument.sampleSite)
+        XCTAssertTrue(app.staticTexts["No hosting account"].waitForExistence(timeout: launchTimeout))
+        tab("About", in: app)
+
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Verceltics Pro")).firstMatch
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+        row.tap()
+
+        XCTAssertTrue(app.staticTexts[paywallTitle].waitForExistence(timeout: stepTimeout))
+        XCTAssertTrue(app.buttons["Restore purchases"].exists)
+        app.buttons["Close"].tap()
+        waitUntil(app.staticTexts[paywallTitle], is: "exists == false")
     }
 
     @MainActor

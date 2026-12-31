@@ -178,6 +178,7 @@ struct CloudflarePagesProjectDetailView: View {
     let accountID: String
     let onProjectChange: (CloudflarePagesProject?) -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: CloudflarePagesProjectDetailViewModel
@@ -429,19 +430,19 @@ struct CloudflarePagesProjectDetailView: View {
                         }
 
                         Button {
-                            pendingAction = .retry(deployment)
+                            pro.require { pendingAction = .retry(deployment) }
                         } label: {
                             Label("Retry deployment", systemImage: "arrow.clockwise")
                         }
 
                         Button {
-                            pendingAction = .rollback(deployment)
+                            pro.require { pendingAction = .rollback(deployment) }
                         } label: {
                             Label("Roll back production", systemImage: "arrow.uturn.backward")
                         }
 
                         Button(role: .destructive) {
-                            pendingAction = .delete(deployment)
+                            pro.require { pendingAction = .delete(deployment) }
                         } label: {
                             Label("Delete deployment", systemImage: "trash")
                         }

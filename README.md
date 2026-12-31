@@ -141,11 +141,14 @@ Read the complete [Privacy Policy](https://verceltics.com/privacy) and [Security
 
 | Plan | Price | Trial |
 |---|---:|---|
-| Monthly | $4.99/month | None |
-| Yearly | $34.99/year | 7 days for eligible first-time subscribers |
-| Lifetime | $59.99 once | Not applicable |
+| Free | $0 | Not needed |
+| Pro Monthly | $2.99/month | None |
+| Pro Yearly | $14.99/year | 7 days for eligible first-time subscribers |
+| Pro Lifetime | $29.99 once | Not applicable |
 
-All paid options unlock the same Verceltics Pro entitlement. App Store pricing can vary by country, currency, and tax. The source is MIT-licensed and may be built or modified for personal use; personal builds require their own provider credentials and any OAuth configuration needed by the selected Google integrations.
+**Free** shows everything you connect: one hosting, one registrar and one site account, with every detail, report and log. **Pro** adds unlimited accounts and lets you make changes, such as redeploying, editing DNS or clearing a cache. The exact rules are in [docs/free-and-pro.md](docs/free-and-pro.md).
+
+All paid options include the same Verceltics Pro. Store prices can vary by country, currency, and tax. The source is MIT-licensed and may be built or modified for personal use; personal builds require their own provider credentials and any OAuth configuration needed by the selected Google integrations.
 
 ## Tech stack
 
@@ -317,7 +320,7 @@ reset; it fails if either test bundle runs zero tests. UI tests launch the Debug
 `-uiTesting`, a Simulator-only test mode compiled only into Debug builds: accounts stay in memory,
 RevenueCat and App Store update checks are never contacted, and UserDefaults start empty. They
 cover the developer welcome, first-run connection welcome, provider catalog, the Vercel token form,
-the Hosting/Registrars/Sites/About tabs, the Search tab, the soft paywall on Pro details, and
+the Hosting/Registrars/Sites/About tabs, the Search tab, free viewing, the limit of one account per workspace, the Pro plans, and
 persistence of the welcome, last workspace, and appearance across relaunches.
 
 Run the native Android checks, then the instrumentation and Compose UI tests on an emulator:

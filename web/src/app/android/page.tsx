@@ -36,9 +36,9 @@ export const metadata: Metadata = {
 };
 
 const plans = [
-  { code: "M", name: "Monthly", price: "$4.99", detail: "per month" },
-  { code: "Y", name: "Yearly", price: "$34.99", detail: "per year · 7-day free trial for new subscribers" },
-  { code: "∞", name: "Lifetime", price: "$59.99", detail: "one-time purchase" },
+  { code: "M", name: "Monthly", price: "$2.99", detail: "per month" },
+  { code: "Y", name: "Yearly", price: "$14.99", detail: "per year · 7-day free trial for new subscribers" },
+  { code: "∞", name: "Lifetime", price: "$29.99", detail: "one-time purchase" },
 ] as const;
 
 const providerNames = (id: string) =>
@@ -57,7 +57,7 @@ const questions = [
   },
   {
     question: "Is Verceltics for Android free?",
-    answer: "Connecting accounts, lists, search and refresh are free. Verceltics Pro unlocks details and provider tools with monthly, yearly or lifetime access. US reference prices are $4.99 a month, $34.99 a year or $59.99 once. Google Play shows the current local price and trial eligibility before purchase.",
+    answer: "Yes, for viewing. You can connect one hosting, one registrar and one site account and see everything in them. Verceltics Pro adds more accounts and lets you make changes, such as redeploying or editing DNS. US reference prices are $2.99 a month, $14.99 a year or $29.99 once. Google Play shows the current local price and trial eligibility before purchase.",
   },
   {
     question: "Can I manage Cloudflare from my Android phone?",
@@ -188,7 +188,7 @@ export default function AndroidPage() {
               <li>
                 <span>3</span>
                 <strong>Add Pro when you need it</strong>
-                <p>Connections, lists, search and refresh stay free. Monthly, yearly and lifetime Pro unlock details and provider tools.</p>
+                <p>Viewing is free with one account in each workspace. Pro lets you make changes and connect as many accounts as you like.</p>
               </li>
             </ol>
             <div className="android-actions">
@@ -210,17 +210,17 @@ export default function AndroidPage() {
             <article><span>01</span><h3>Hosting</h3><p>{providerNames("hosting")}: projects, deployments, logs, DNS and releases.</p></article>
             <article><span>02</span><h3>Domains</h3><p>{providerNames("registrars")}: expiry, auto renew, locks, nameservers and DNS.</p></article>
             <article><span>03</span><h3>Site services</h3><p>{providerNames("sites")}: search, traffic, speed and uptime.</p></article>
-            <article><span>04</span><h3>Sample data</h3><p>Tap Explore sample data on first launch to try every screen, including Pro, with fictional accounts before connecting your own.</p></article>
+            <article><span>04</span><h3>Sample data</h3><p>Tap Explore sample data on first launch to try every screen with fictional accounts before connecting your own.</p></article>
           </div>
         </section>
 
         <section aria-labelledby="android-pricing" className="product-guide" id="pricing">
           <header>
             <p className="instrument-label"><span>03</span> Pricing</p>
-            <h2 id="android-pricing">Free to connect. Pro unlocks the details.</h2>
+            <h2 id="android-pricing">Free to view. Pro makes changes.</h2>
           </header>
           <div className="price-console">
-            <div className="price-console-head"><span>Verceltics Pro</span><span>Google Play Billing</span><span>Details + tools</span></div>
+            <div className="price-console-head"><span>Verceltics Pro</span><span>Google Play Billing</span><span>Changes + unlimited accounts</span></div>
             <div className="price-options">
               {plans.map((plan) => (
                 <div className="price-row" key={plan.name}>
@@ -230,7 +230,7 @@ export default function AndroidPage() {
             </div>
           </div>
           <div className="product-guide-copy">
-            <p>US reference prices. Google Play shows the current local price and trial eligibility at checkout, and that price applies. Connections, lists, search, refresh and account switching stay free.</p>
+            <p>US reference prices. Google Play shows the current local price and trial eligibility at checkout, and that price applies. Free includes one hosting, one registrar and one site account, with every detail, report and log.</p>
           </div>
         </section>
 

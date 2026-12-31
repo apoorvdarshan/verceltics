@@ -458,7 +458,7 @@ final class CloudflareDashboardViewModel {
     }
 }
 
-private enum CloudflareProRoute: Hashable {
+private enum CloudflareRoute: Hashable {
     case account(String)
     case zone(String)
     case pagesProject(accountID: String, projectID: String)
@@ -480,12 +480,10 @@ struct CloudflareDashboardView: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AuthManager.self) private var authManager
-    @Environment(PaywallManager.self) private var paywallManager
     @State private var viewModel: CloudflareDashboardViewModel
     @State private var searchText = ""
     @State private var isSearching = false
-    @State private var proGate = ProAccessGate<CloudflareProRoute>()
-    @State private var navigationRoute: CloudflareProRoute?
+    @State private var navigationRoute: CloudflareRoute?
     @AppStorage("cloudflare.selectedNestedAccountID") private var persistedAccountID = ""
 
     init(
@@ -616,10 +614,6 @@ struct CloudflareDashboardView: View {
             .navigationDestination(item: $navigationRoute) { route in
                 destination(for: route)
             }
-            .proPaywall(
-                isPresented: $proGate.isPaywallPresented,
-                onDismiss: handlePaywallDismiss
-            )
         }
         .tint(AppTheme.lineHosting)
     }
@@ -720,7 +714,7 @@ struct CloudflareDashboardView: View {
         VStack(alignment: .leading, spacing: 22) {
             if viewModel.api != nil {
                 Button {
-                    request(.account(account.id))
+                    open(.account(account.id))
                 } label: {
                     CloudflareEdgeHeader(
                         accountName: account.name,
@@ -762,7 +756,7 @@ struct CloudflareDashboardView: View {
             empty: searchText.isEmpty ? "This Cloudflare user has no zones." : "No zones match."
         ) { zone, position in
             Button {
-                request(.zone(zone.id))
+                open(.zone(zone.id))
             } label: {
                 railRow(
                     title: zone.name,
@@ -783,7 +777,7 @@ struct CloudflareDashboardView: View {
         ) { project, position in
             Button {
                 if let accountID = viewModel.selectedAccountID {
-                    request(.pagesProject(accountID: accountID, projectID: project.id))
+                    open(.pagesProject(accountID: accountID, projectID: project.id))
                 }
             } label: {
                 railRow(
@@ -804,7 +798,7 @@ struct CloudflareDashboardView: View {
         ) { worker, position in
             Button {
                 if let accountID = viewModel.selectedAccountID {
-                    request(.worker(accountID: accountID, workerID: worker.id))
+                    open(.worker(accountID: accountID, workerID: worker.id))
                 }
             } label: {
                 railRow(title: worker.id, subtitle: workerSubtitle(worker), domain: nil, position: position)
@@ -890,13 +884,13 @@ struct CloudflareDashboardView: View {
         }
     }
 
-    private func toolRow(_ title: String, _ subtitle: String, route: CloudflareProRoute) -> some View {
-        Button { request(route) } label: { AppLinkRow(title: title, subtitle: subtitle) }
+    private func toolRow(_ title: String, _ subtitle: String, route: CloudflareRoute) -> some View {
+        Button { open(route) } label: { AppLinkRow(title: title, subtitle: subtitle) }
             .buttonStyle(PressScaleButtonStyle())
     }
 
     @ViewBuilder
-    private func destination(for route: CloudflareProRoute) -> some View {
+    private func destination(for route: CloudflareRoute) -> some View {
         switch route {
         case .account(let accountID):
             if let api = viewModel.api,
@@ -984,29 +978,12 @@ struct CloudflareDashboardView: View {
         }
     }
 
-    private func request(_ route: CloudflareProRoute) {
-        if let route = proGate.request(
-            route,
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func handlePaywallDismiss() {
-        if let route = proGate.resumeAfterDismiss(
-            hasProAccess: paywallManager.hasActiveSubscription
-        ) {
-            perform(route)
-        }
-    }
-
-    private func perform(_ route: CloudflareProRoute) {
+    private func open(_ route: CloudflareRoute) {
         guard destinationStillExists(for: route) else { return }
         navigationRoute = route
     }
 
-    private func destinationStillExists(for route: CloudflareProRoute) -> Bool {
+    private func destinationStillExists(for route: CloudflareRoute) -> Bool {
         guard viewModel.api != nil else { return false }
         switch route {
         case .account(let accountID):

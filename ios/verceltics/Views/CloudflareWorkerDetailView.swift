@@ -212,6 +212,7 @@ struct CloudflareWorkerDetailView: View {
     let accountID: String
     let onWorkerChange: (CloudflareWorkerScript?) -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -469,7 +470,7 @@ struct CloudflareWorkerDetailView: View {
                 } else {
                     Menu {
                         Button(role: .destructive) {
-                            pendingAction = .deleteDeployment(deployment)
+                            pro.require { pendingAction = .deleteDeployment(deployment) }
                         } label: {
                             Label("Delete deployment", systemImage: "trash")
                         }
@@ -503,7 +504,7 @@ struct CloudflareWorkerDetailView: View {
                 role: .destructive,
                 isWorking: viewModel.workingID == viewModel.worker.id
             ) {
-                pendingAction = .deleteWorker
+                pro.require { pendingAction = .deleteWorker }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

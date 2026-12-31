@@ -150,6 +150,7 @@ struct CloudflareD1DatabaseView: View {
     let initialDatabase: CloudflareD1Database
     let onChange: (CloudflareD1Database?) -> Void
 
+    @Environment(ProActions.self) private var pro
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -226,6 +227,15 @@ struct CloudflareD1DatabaseView: View {
         .tint(AppTheme.lineHosting)
     }
 
+    /// Reading is free. Every other statement can change the database.
+    private func runStatement() {
+        if SQLStatement.isReadOnly(sql) {
+            isConfirmingQuery = true
+        } else {
+            pro.require { isConfirmingQuery = true }
+        }
+    }
+
     private var header: some View {
         CloudflareDetailHeader(subtitle: "D1 database", status: "Ready")
     }
@@ -269,7 +279,7 @@ struct CloudflareD1DatabaseView: View {
                     title: "Run SQL",
                     icon: "play.fill",
                     isWorking: viewModel.isRunningQuery,
-                    action: { isConfirmingQuery = true }
+                    action: runStatement
                 )
                 .disabled(sql.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -321,7 +331,7 @@ struct CloudflareD1DatabaseView: View {
                     icon: "trash.fill",
                     role: .destructive,
                     isWorking: viewModel.isDeleting,
-                    action: { isConfirmingDelete = true }
+                    action: { pro.require { isConfirmingDelete = true } }
                 )
             }
             .padding(16)
