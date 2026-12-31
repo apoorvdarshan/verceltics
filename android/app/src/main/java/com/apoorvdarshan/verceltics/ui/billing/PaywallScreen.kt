@@ -499,7 +499,7 @@ private fun PurchaseBar(state: ProAccessUiState, onPurchase: () -> Unit) {
 internal fun subscribeButtonLabel(state: ProAccessUiState): String {
     if (state.isLoadingPlans) return "Loading plans"
     val plan = state.selectedPlan ?: return "Choose a plan"
-    if (plan == state.comebackPlan) return "Get a year for ${plan.comebackPrice}"
+    if (state.isComebackSelected) return "Get a year for ${plan.comebackPrice}"
     return when (plan.kind) {
         ProPlanKind.LIFETIME -> "Buy lifetime access"
         ProPlanKind.YEARLY -> plan.freeTrial?.let { "Start ${it.badgeText}" } ?: "Subscribe yearly"
@@ -510,7 +510,7 @@ internal fun subscribeButtonLabel(state: ProAccessUiState): String {
 internal fun purchaseDisclosure(state: ProAccessUiState): String {
     if (state.isLoadingPlans) return "Loading current prices and eligibility from Google Play."
     val plan = state.selectedPlan ?: return "Choose a plan to make changes and add more accounts."
-    if (plan == state.comebackPlan) {
+    if (state.isComebackSelected) {
         return "${plan.comebackPrice} for the first year, then ${plan.price} per year. Renews annually until canceled."
     }
     return when (plan.kind) {

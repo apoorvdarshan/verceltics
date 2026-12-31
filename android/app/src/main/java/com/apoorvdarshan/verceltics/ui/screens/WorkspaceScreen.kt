@@ -541,7 +541,7 @@ private fun ConnectionProviderRow(
             .semantics {
                 contentDescription = when {
                     !isSupported -> "${provider.displayName}. Planned integration"
-                    isConnected -> "${provider.displayName}. Connected. Open integration"
+                    isConnected -> "${provider.displayName}. Connected. Add an account or update this one"
                     else -> "Connect ${provider.displayName}. ${provider.description}"
                 }
                 if (isConnected) stateDescription = "Connected"

@@ -409,6 +409,8 @@ fun VercelticsApp(
     }
 
     fun closeProvider() {
+        // Hosting shows the same add-account form, so leaving Vercel's page has to end it.
+        if (providerId == VercelAccount.PROVIDER_ID) vercelConnectionViewModel.cancelAddingAccount()
         providerId = null
         cloudflareSearchRequestId = 0
     }

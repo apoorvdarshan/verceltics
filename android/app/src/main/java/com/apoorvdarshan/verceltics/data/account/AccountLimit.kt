@@ -37,6 +37,17 @@ class AccountLimit(
     }
 }
 
+/**
+ * The saved account that takes over the token of [candidate], because there is no room for another
+ * account of the same Vercel user. Null when the token is already saved or can get its own account.
+ */
+internal suspend fun AccountLimit.vercelAccountToReplace(saved: VercelAccounts, candidate: VercelAccount): String? {
+    if (saved.findByToken(candidate.token) != null || hasRoom(Workspace.HOSTING)) return null
+    saved.accounts.firstOrNull { it.vercelUserId == candidate.vercelUserId }?.let { return it.id }
+    requireRoom(Workspace.HOSTING)
+    return null
+}
+
 /** The connection was valid but not saved, because the workspace already has its free account. */
 class AccountLimitException(workspace: Workspace) : Exception(
     "Free includes one ${accountKind(workspace)} account. Get Pro to add another, or remove the one you have.",

@@ -8,6 +8,7 @@ import com.apoorvdarshan.verceltics.data.account.SecretValue
 import com.apoorvdarshan.verceltics.data.account.VercelAccount
 import com.apoorvdarshan.verceltics.data.account.VercelAccountRepository
 import com.apoorvdarshan.verceltics.data.account.VercelAccounts
+import com.apoorvdarshan.verceltics.data.account.vercelAccountToReplace
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
 import com.apoorvdarshan.verceltics.data.vercel.HttpsVercelFaviconTransport
 import com.apoorvdarshan.verceltics.data.vercel.VercelAnalyticsOverview
@@ -96,12 +97,7 @@ class NativeVercelUiGateway private constructor(
         val user = api.newValidatePersonalTokenCall(secret).executeAwait(executor)
         val candidate = api.accountForValidatedUser(user = user, token = secret)
         val connectedDashboard = dashboard(candidate)
-        val current = loadSavedAccounts()
-        var replacedAccountId: String? = null
-        if (current.findByToken(secret) == null && !accountLimit.hasRoom(Workspace.HOSTING)) {
-            replacedAccountId = current.accounts.firstOrNull { it.vercelUserId == candidate.vercelUserId }?.id
-            if (replacedAccountId == null) accountLimit.requireRoom(Workspace.HOSTING)
-        }
+        val replacedAccountId = accountLimit.vercelAccountToReplace(loadSavedAccounts(), candidate)
         val saved = withAccountLock {
             accountRepository.loadAll()
                 .connect(candidate, nowMillis = System.currentTimeMillis(), replacedAccountId = replacedAccountId)

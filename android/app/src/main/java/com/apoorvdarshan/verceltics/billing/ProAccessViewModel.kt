@@ -39,6 +39,9 @@ data class ProAccessUiState(
     val comebackPlan: ProPlan?
         get() = plan(ProPlanKind.YEARLY)?.takeIf { membership == ProMembership.LAPSED && it.comebackPrice != null }
 
+    /** Whether the purchase button buys the comeback offer instead of what everyone else gets. */
+    val isComebackSelected: Boolean get() = comebackPlan?.packageId == selectedPlanId && comebackPlan != null
+
     fun plan(kind: ProPlanKind): ProPlan? = plans.firstOrNull { it.kind == kind }
 }
 
@@ -122,7 +125,7 @@ class ProAccessViewModel(
         val state = _uiState.value
         val plan = state.selectedPlan ?: return
         viewModelScope.launch {
-            runPurchase { gateway.purchasePlan(activity, plan.packageId, isComeback = plan == state.comebackPlan) }
+            runPurchase { gateway.purchasePlan(activity, plan.packageId, isComeback = state.isComebackSelected) }
         }
     }
 

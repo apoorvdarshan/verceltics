@@ -156,7 +156,7 @@ class HostingProviderScreenCallbacks(
     val onRefreshResource: () -> Unit = {},
     /** Provider console link (iOS "Dashboard"). */
     val onOpenDashboard: (url: String) -> Unit = {},
-    /** Ungated links: credential help pages and the resource's own public URL. */
+    /** Credential help pages and the resource's own public URL. */
     val onOpenLink: (url: String) -> Unit = {},
     val onRequestDisconnect: () -> Unit = {},
     val onDismissDisconnect: () -> Unit = {},
