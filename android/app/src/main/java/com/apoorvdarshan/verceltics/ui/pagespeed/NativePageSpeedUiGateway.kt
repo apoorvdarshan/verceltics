@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.pagespeed
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.account.SecretValue
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedApi
@@ -16,6 +18,7 @@ import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedSnapshot
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedSourceState
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedVersionedConnection
 import com.apoorvdarshan.verceltics.data.sites.SiteAccountIndex
+import com.apoorvdarshan.verceltics.domain.Workspace
 import com.apoorvdarshan.verceltics.ui.sites.SiteAccountOptionUi
 import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
 import java.util.concurrent.ExecutorService
@@ -32,6 +35,7 @@ class NativePageSpeedUiGateway internal constructor(
     private val connectionStore: PageSpeedConnectionStore,
     private val api: PageSpeedApi,
     private val executor: ExecutorService,
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : PageSpeedUiGateway {
     override suspend fun restore(): Result<PageSpeedRestoreUi> = capture {
         executeAwait(executor, connectionStore::restore).toUi()
@@ -79,6 +83,9 @@ class NativePageSpeedUiGateway internal constructor(
         }
         val result = api.newSnapshotCall(credentials).executeAwait(executor)
         val snapshot = result.snapshotOrThrow()
+        if (executeAwait(executor) { connectionStore.matchingAccountId(credentials) } == null) {
+            accountLimit.requireRoom(Workspace.SITES)
+        }
         val commit = persistValidatedConnectionAwait(executor, connectionStore, credentials, result)
         connectionStore.acceptValidatedConnection(commit)
         snapshot.toUi(PageSpeedCacheState.LIVE, result.reportOrNull(), commit.connectionId)
@@ -188,7 +195,7 @@ class NativePageSpeedUiGateway internal constructor(
         }
 
     companion object {
-        fun create(context: Context): NativePageSpeedUiGateway = NativePageSpeedUiGateway(
+        fun create(context: Context, accountLimit: AccountLimit): NativePageSpeedUiGateway = NativePageSpeedUiGateway(
             connectionStore = PageSpeedConnectionStore(
                 PageSpeedConnectionRepository.create(context.applicationContext),
             ),
@@ -196,6 +203,7 @@ class NativePageSpeedUiGateway internal constructor(
             executor = Executors.newSingleThreadExecutor { runnable ->
                 Thread(runnable, "verceltics-pagespeed").apply { isDaemon = true }
             },
+            accountLimit = accountLimit,
         )
     }
 }
@@ -275,6 +283,8 @@ private suspend inline fun <T> capture(crossinline block: suspend () -> T): Resu
     throw error
 } catch (error: PageSpeedUiException) {
     Result.failure(error)
+} catch (error: AccountLimitException) {
+    Result.failure(PageSpeedUiException(error.message.orEmpty()))
 } catch (_: SecurityException) {
     Result.failure(PageSpeedUiException("Secure storage is unavailable."))
 } catch (_: Exception) {

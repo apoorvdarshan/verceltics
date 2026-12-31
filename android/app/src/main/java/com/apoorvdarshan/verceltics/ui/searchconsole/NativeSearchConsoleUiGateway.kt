@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.searchconsole
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthCredential
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthException
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthSession
@@ -37,6 +39,7 @@ import com.apoorvdarshan.verceltics.data.searchconsole.toSearchConsoleCredential
 import com.apoorvdarshan.verceltics.data.sites.SiteAccountCommit
 import com.apoorvdarshan.verceltics.data.sites.SiteAccountIds
 import com.apoorvdarshan.verceltics.data.sites.SiteAccountIndex
+import com.apoorvdarshan.verceltics.domain.Workspace
 import com.apoorvdarshan.verceltics.ui.sites.SiteAccountOptionUi
 import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
 import java.time.Clock
@@ -68,6 +71,7 @@ class NativeSearchConsoleUiGateway internal constructor(
     private val clock: Clock = Clock.systemUTC(),
     private val beforeAcceptValidatedConnection: suspend () -> Unit = {},
     private val afterAcceptValidatedConnection: suspend () -> Unit = {},
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : SearchConsoleUiGateway {
     override val oauthReadiness: SearchConsoleOAuthReadinessUi =
         if (authorizer.configuration == null) {
@@ -92,9 +96,11 @@ class NativeSearchConsoleUiGateway internal constructor(
             throw SearchConsoleUiException("Google returned a credential this device cannot save. Try again.")
         }
         // The same Google identity rotates its saved account in place; anyone else is added.
-        val accountId = executeAwait(storageExecutor) {
+        val savedAccountId = executeAwait(storageExecutor) {
             connectionStore.matchingAccountId(credential.subject, credential.email)
-        } ?: SiteAccountIds.newId()
+        }
+        if (savedAccountId == null) accountLimit.requireRoom(Workspace.SITES)
+        val accountId = savedAccountId ?: SiteAccountIds.newId()
         val session = sessionFor(accountId)
         var previousCredential: GoogleOAuthCredential? = null
         var credentialSaved = false
@@ -383,7 +389,7 @@ class NativeSearchConsoleUiGateway internal constructor(
         private const val PAGE_ROWS = 25_000
         private val REQUIRED_SCOPES: Set<String> = SearchConsoleOAuthCredential.REQUIRED_SCOPES.toSet()
 
-        fun create(context: Context): NativeSearchConsoleUiGateway {
+        fun create(context: Context, accountLimit: AccountLimit): NativeSearchConsoleUiGateway {
             val applicationContext = context.applicationContext
             return NativeSearchConsoleUiGateway(
                 connectionStore = SearchConsoleConnectionStore(
@@ -400,6 +406,7 @@ class NativeSearchConsoleUiGateway internal constructor(
                 storageExecutor = Executors.newSingleThreadExecutor { runnable ->
                     Thread(runnable, "verceltics-search-console-storage").apply { isDaemon = true }
                 },
+                accountLimit = accountLimit,
             )
         }
     }
@@ -784,6 +791,8 @@ private suspend inline fun <T> capture(crossinline block: suspend () -> T): Resu
     Result.failure(
         SearchConsoleUiException(error.message ?: "Google Search Console could not complete this request."),
     )
+} catch (error: AccountLimitException) {
+    Result.failure(SearchConsoleUiException(error.message.orEmpty()))
 } catch (_: SecurityException) {
     Result.failure(SearchConsoleUiException("Secure storage is unavailable."))
 } catch (_: Exception) {

@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
                         aboutState = aboutState,
                         onAboutAction = { dispatchAboutAction(it, aboutScope) },
                         proAccessViewModel = proAccessViewModel,
+                        accountLimit = app.accountLimit.takeUnless { showSampleData },
                         tipJarViewModel = tipJarViewModel,
                         onOpenExternalUri = ::openAboutUri,
                         hostingViewModel = if (showSampleData) sampleHostingViewModel else hostingViewModel,

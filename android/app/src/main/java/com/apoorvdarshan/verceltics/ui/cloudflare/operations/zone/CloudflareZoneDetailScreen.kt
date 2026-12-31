@@ -42,6 +42,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareDn
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareZoneAnalyticsBreakdowns
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareZoneAnalyticsSummary
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareZoneResourceIds
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareZoneUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -90,6 +91,7 @@ internal fun CloudflareZoneDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     var search by rememberSaveable { mutableStateOf("") }
     var showingCustomRange by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -178,7 +180,7 @@ internal fun CloudflareZoneDetailScreen(
                     }
                     SecondaryButton(
                         "Purge cache",
-                        onClick = viewModel::openPurge,
+                        onClick = { proAccess.requestPro(viewModel::openPurge) },
                         modifier = button,
                         isBusy = CloudflareZoneResourceIds.CACHE_PURGE in working,
                         isCompact = true,
@@ -253,7 +255,7 @@ internal fun CloudflareZoneDetailScreen(
                 SectionTitle(
                     "DNS records",
                     count = filtered.size.takeIf { it > 0 }?.toString(),
-                    trailing = { TextAction("Add record", viewModel::openNewRecord, testTag = "cloudflare.zone.dns.add") },
+                    trailing = { TextAction("Add record", { proAccess.requestPro(viewModel::openNewRecord) }, testTag = "cloudflare.zone.dns.add") },
                 )
                 ControlSearchField(
                     value = search,
@@ -280,12 +282,12 @@ internal fun CloudflareZoneDetailScreen(
                 DnsRecordRow(
                     record = record,
                     working = record.id in working,
-                    onEdit = { viewModel.openEditRecord(record) },
+                    onEdit = { proAccess.requestPro { viewModel.openEditRecord(record) } },
                     onCopy = {
                         val value = record.content ?: record.name
                         scope.launch { runCatching { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("DNS record", value))) } }
                     },
-                    onDelete = { viewModel.requestDeleteRecord(record) },
+                    onDelete = { proAccess.requestPro { viewModel.requestDeleteRecord(record) } },
                 )
             }
         }

@@ -1,7 +1,10 @@
 package com.apoorvdarshan.verceltics.ui.searchconsole
 
 import com.apoorvdarshan.verceltics.data.account.AccountEnvelopeCodec
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.FREE_SITE_LIMIT
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.googleoauth.EncryptedGoogleOAuthCredentialStore
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthAuthorizer
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthClientConfiguration
@@ -65,7 +68,10 @@ class NativeSearchConsoleAccountsTest {
     private fun slotToken(accountId: String): String? =
         credentialStore(SearchConsoleConnectionRepository.credentialSlot(accountId)).load()?.accessToken?.use { it }
 
-    private fun gateway(beforeAccept: suspend () -> Unit = {}) = NativeSearchConsoleUiGateway(
+    private fun gateway(
+        accountLimit: AccountLimit = AccountLimit.Unlimited,
+        beforeAccept: suspend () -> Unit = {},
+    ) = NativeSearchConsoleUiGateway(
         connectionStore = store,
         dataSource = SearchConsoleDataSource(api) { now },
         authorizer = authorizer,
@@ -79,6 +85,7 @@ class NativeSearchConsoleAccountsTest {
         storageExecutor = storage,
         clock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC),
         beforeAcceptValidatedConnection = beforeAccept,
+        accountLimit = accountLimit,
     )
 
     @After
@@ -107,6 +114,30 @@ class NativeSearchConsoleAccountsTest {
         assertEquals(2, gateway.accounts().getOrThrow().accounts.size)
         assertEquals("token-a2", slotToken(first.account.id))
         assertEquals("token-b1", slotToken(second.account.id))
+    }
+
+    @Test
+    fun freeKeepsOneGoogleAccountAndNoSignInOfAnotherOne() = runBlocking {
+        val limit = freeLimit { store.accounts().accounts.size }
+        val gateway = gateway(limit)
+        authorizer.next = credential("token-a1", "subject-a", "a@example.com")
+        val first = gateway.connect().getOrThrow()
+        authorizer.next = credential("token-a2", "subject-a", "a@example.com")
+        gateway.connect().getOrThrow()
+        assertEquals("token-a2", slotToken(first.account.id))
+
+        authorizer.next = credential("token-b1", "subject-b", "b@example.com")
+        assertEquals(FREE_SITE_LIMIT, gateway.connect().exceptionOrNull()?.message)
+        assertEquals(listOf(first.account.id), gateway.accounts().getOrThrow().accounts.map { it.id })
+        assertEquals(1, slotFiles.values.count { it.bytes != null })
+
+        limit.askForPro = { true }
+        gateway.connect().getOrThrow()
+        limit.askForPro = { false }
+        authorizer.next = credential("token-b2", "subject-b", "b@example.com")
+        val second = gateway.connect().getOrThrow()
+        assertEquals("token-b2", slotToken(second.account.id))
+        assertEquals(2, gateway.accounts().getOrThrow().accounts.size)
     }
 
     @Test

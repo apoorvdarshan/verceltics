@@ -3,7 +3,9 @@ package com.apoorvdarshan.verceltics.ui.pagespeed
 import com.apoorvdarshan.verceltics.data.account.AccountCipher
 import com.apoorvdarshan.verceltics.data.account.AtomicBytesStore
 import com.apoorvdarshan.verceltics.data.account.SealedPayload
+import com.apoorvdarshan.verceltics.data.account.FREE_SITE_LIMIT
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
 import com.apoorvdarshan.verceltics.data.network.HttpResponse
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedApi
@@ -81,6 +83,38 @@ class NativePageSpeedUiGatewayTest {
             assertEquals(originalRecord.credentials.apiKey, repository.load(originalRecord.id)?.credentials?.apiKey)
         } finally {
             files.releaseBlockedWrite()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun freeKeepsOneSiteAndStillUpdatesEverySavedOne() = runBlocking {
+        val repository = PageSpeedConnectionRepository(files::store, TestAccountCipher())
+        val connectionStore = PageSpeedConnectionStore(repository, nowMillis = { 42L })
+        val executor = Executors.newSingleThreadExecutor()
+        val limit = freeLimit { connectionStore.accounts().ids.size }
+        val gateway = NativePageSpeedUiGateway(
+            connectionStore,
+            PageSpeedApi(SuccessTransport(), SuccessParser(), nowMillis = { 42L }),
+            executor,
+            limit,
+        )
+        try {
+            gateway.connect(SecretValue.of("key-1"), "https://one.example").getOrThrow()
+            gateway.connect(SecretValue.of("key-1b"), "https://one.example").getOrThrow()
+
+            val refused = gateway.connect(SecretValue.of("key-2"), "https://two.example").exceptionOrNull()
+            assertEquals(FREE_SITE_LIMIT, refused?.message)
+            assertEquals(1, gateway.accounts().getOrThrow().accounts.size)
+
+            limit.askForPro = { true }
+            gateway.connect(SecretValue.of("key-2"), "https://two.example").getOrThrow()
+
+            // Without Pro again, both sites stay and can be updated.
+            limit.askForPro = { false }
+            gateway.connect(SecretValue.of("key-2b"), "https://two.example").getOrThrow()
+            assertEquals(2, gateway.accounts().getOrThrow().accounts.size)
+        } finally {
             executor.shutdownNow()
         }
     }

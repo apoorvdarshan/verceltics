@@ -240,7 +240,7 @@ fun vercelStaleAnalyticsMessage(error: String, rangeLabel: String?, environmentL
 
 fun shortVercelSha(sha: String?, length: Int = 7): String? = sha?.trim()?.takeIf(String::isNotEmpty)?.take(length)
 
-/** Long-press menu actions on a project card (iOS `projectContextMenu`). All are Pro actions. */
+/** Long-press menu actions on a project card (iOS `projectContextMenu`). */
 sealed interface VercelProjectAction {
     val label: String
     val testTagSuffix: String

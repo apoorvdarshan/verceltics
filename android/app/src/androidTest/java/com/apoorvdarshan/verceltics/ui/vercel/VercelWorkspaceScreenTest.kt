@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.ui.VercelConnectionViewModel
 import com.apoorvdarshan.verceltics.ui.VercelRestoreUi
+import com.apoorvdarshan.verceltics.ui.billing.FreeAccess
 import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.billing.ProAccess
 import com.apoorvdarshan.verceltics.ui.screens.ProviderDetailScreen
@@ -76,10 +77,9 @@ class VercelWorkspaceScreenTest {
     }
 
     @Test
-    fun longPressMenuActionsAreProGated() {
-        var paywallRequests = 0
-        val locked = ProAccess(isUnlocked = false, isConfirmedLocked = true) { paywallRequests += 1 }
-        setWorkspace(FakeVercelGateway(), proAccess = locked)
+    fun longPressMenuOpensTheProjectForFree() {
+        val free = FreeAccess()
+        setWorkspace(FakeVercelGateway(), proAccess = free.access)
 
         composeRule.onNodeWithTag("workspace.hosting.project.prj_fresh").performTouchInput { longClick() }
 
@@ -90,12 +90,12 @@ class VercelWorkspaceScreenTest {
         composeRule.onNodeWithText("View on Vercel").assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.hosting.projectMenu.viewAnalytics").performClick()
 
-        assertEquals(1, paywallRequests)
-        assertEquals(0, composeRule.onAllNodesWithTag("workspace.hosting.analytics").fetchSemanticsNodes().size)
+        waitForTag("workspace.hosting.analytics")
+        assertEquals(0, free.paywalls)
     }
 
     @Test
-    fun unlockedViewAnalyticsMenuOpensTheProject() {
+    fun aProjectWithoutADomainHasNoWebsiteActions() {
         setWorkspace(FakeVercelGateway())
 
         composeRule.onNodeWithTag("workspace.hosting.project.prj_bare").performTouchInput { longClick() }

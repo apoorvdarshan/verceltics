@@ -48,7 +48,6 @@ import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedCruxUnit
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedMetricUnit
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.domain.IntegrationProvider
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
 import com.apoorvdarshan.verceltics.ui.components.AppToolbar
 import com.apoorvdarshan.verceltics.ui.components.BackAction
@@ -72,7 +71,6 @@ import com.apoorvdarshan.verceltics.ui.components.lines.GroupItems
 import com.apoorvdarshan.verceltics.ui.components.lines.LabelValue
 import com.apoorvdarshan.verceltics.ui.components.lines.LinesPage
 import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
-import com.apoorvdarshan.verceltics.ui.components.lines.PointRail
 import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
 import com.apoorvdarshan.verceltics.ui.components.lines.Rail
 import com.apoorvdarshan.verceltics.ui.components.lines.RailPosition
@@ -307,8 +305,7 @@ fun PageSpeedScreen(
                 error = localFormError ?: state.error,
                 siteUrlFocusRequester = siteUrlFocusRequester,
                 onConnect = {
-                    val secret = apiKeyController.consume()
-                    hasApiKey = false
+                    val secret = apiKeyController.read()
                     when {
                         secret == null -> localFormError = "Enter a Google API key."
                         siteUrl.isBlank() -> localFormError = "Enter the full address, starting with https."
@@ -521,10 +518,9 @@ private val MetricGroups = listOf(
 @Composable
 private fun Dashboard(state: PageSpeedUiState, onRefresh: () -> Unit, onDisconnect: () -> Unit) {
     val dashboard = requireNotNull(state.dashboard)
-    val proAccess = LocalProAccess.current
     val reportView = rememberPageSpeedReportViewState()
     val report = dashboard.report
-    if (reportView.showRaw && report != null && proAccess.isUnlocked) {
+    if (reportView.showRaw && report != null) {
         PageSpeedRawExplorerDialog(report, onDismiss = { reportView.showRaw = false })
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -548,23 +544,18 @@ private fun Dashboard(state: PageSpeedUiState, onRefresh: () -> Unit, onDisconne
                 }
             }
             item(key = "hero") { AuditSummary(dashboard) }
-            if (proAccess.isUnlocked) {
-                val groups = MetricGroups.mapNotNull { group ->
-                    // Performance already leads the page.
-                    dashboard.metrics.filter { it.key.startsWith(group.prefix) && !it.key.endsWith(".performance") }
-                        .takeIf { it.isNotEmpty() }?.let { group to it }
-                }
-                adaptiveGridItems(groups, groupColumns, key = { it.first.prefix }, spacing = 28.dp) { (group, metrics) ->
-                    MetricGroup(group, metrics)
-                }
-                if (report == null) {
-                    item(key = "full-report-pending") { FullReportPending(isBusy = state.isBusy, onRunAudit = onRefresh) }
-                } else {
-                    pageSpeedFullReportItems(report, reportView)
-                }
+            val groups = MetricGroups.mapNotNull { group ->
+                // Performance already leads the page.
+                dashboard.metrics.filter { it.key.startsWith(group.prefix) && !it.key.endsWith(".performance") }
+                    .takeIf { it.isNotEmpty() }?.let { group to it }
+            }
+            adaptiveGridItems(groups, groupColumns, key = { it.first.prefix }, spacing = 28.dp) { (group, metrics) ->
+                MetricGroup(group, metrics)
+            }
+            if (report == null) {
+                item(key = "full-report-pending") { FullReportPending(isBusy = state.isBusy, onRunAudit = onRefresh) }
             } else {
-                // The two scores stay free; the full lab and field breakdown is Pro.
-                item(key = "full-audit-locked") { FullAuditLocked(onUnlock = { proAccess.requestPro {} }) }
+                pageSpeedFullReportItems(report, reportView)
             }
             item(key = "actions") {
                 TextAction(
@@ -647,27 +638,6 @@ private val PageSpeedMetricUi.name: String
     get() = (if (key.startsWith("crux.")) key.removePrefix("crux.").replace('_', ' ') else label)
         .replaceFirstChar(Char::uppercaseChar)
         .let { if (it == "Seo") "SEO" else it.quietTitle() }
-
-@Composable
-private fun FullAuditLocked(onUnlock: () -> Unit) {
-    Column(Modifier.padding(top = SectionGap).testTag("pagespeed.fullAudit.locked")) {
-        SectionTitle("The full audit")
-        PointRail(
-            listOf(
-                "Every Lighthouse audit for mobile and desktop",
-                "What real Chrome visitors get, and how it changed over 40 periods",
-                "The complete API response",
-            ),
-            color = Lines.colors.lineSites,
-        )
-        PrimaryButton(
-            "Unlock with Pro",
-            onClick = onUnlock,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            testTag = "pagespeed.fullAudit.unlock",
-        )
-    }
-}
 
 private fun formatMetric(metric: PageSpeedMetricUi): String {
     metric.formattedValue?.takeIf(String::isNotBlank)?.let { return it }

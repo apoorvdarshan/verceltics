@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
 import com.apoorvdarshan.verceltics.ui.components.AppToolbar
 import com.apoorvdarshan.verceltics.ui.components.BackAction
@@ -176,7 +175,6 @@ fun SearchConsoleRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val proAccess = LocalProAccess.current
     val routeBack = {
         if (!viewModel.handleBack()) onBack()
     }
@@ -186,10 +184,6 @@ fun SearchConsoleRoute(
     }
     LaunchedEffect(searchRequestId) {
         viewModel.handleSearchRequest(searchRequestId)
-    }
-    // Property reports are Pro: close a property restored from saved state once access is locked.
-    LaunchedEffect(proAccess.isConfirmedLocked, state.selectedPropertyUrl) {
-        if (proAccess.isConfirmedLocked && state.selectedPropertyUrl != null) viewModel.closeProperty()
     }
     BackHandler(onBack = routeBack)
     val performanceActions = remember(viewModel) {
@@ -212,7 +206,7 @@ fun SearchConsoleRoute(
         onRefresh = viewModel::refresh,
         onCancel = viewModel::cancelOperation,
         onSearchChange = viewModel::updatePropertySearch,
-        onOpenProperty = { siteUrl -> proAccess.requestPro { viewModel.openProperty(siteUrl) } },
+        onOpenProperty = viewModel::openProperty,
         onRequestPropertySwitcher = viewModel::requestPropertySwitcher,
         onDismissPropertySwitcher = viewModel::dismissPropertySwitcher,
         onPropertySearchFocused = viewModel::acknowledgePropertySearchFocus,

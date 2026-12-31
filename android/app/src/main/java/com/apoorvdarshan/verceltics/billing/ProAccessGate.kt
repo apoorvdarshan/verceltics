@@ -1,7 +1,7 @@
 package com.apoorvdarshan.verceltics.billing
 
 /**
- * Keeps the soft paywall's pending intent separate from purchase state.
+ * Keeps the paywall's pending intent separate from purchase state.
  * RevenueCat entitlements remain the only authority for Pro access.
  */
 class ProAccessGate<Route : Any> {

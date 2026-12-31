@@ -46,7 +46,7 @@ import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /**
  * iOS `HostingProviderCredentialView`. Secret fields are native password `EditText`s whose text
- * never enters Compose state, saved instance state or semantics; they are read once on submit.
+ * never enters Compose state, saved instance state or semantics; they are read on submit.
  */
 @Composable
 internal fun HostingConnectionForm(
@@ -111,9 +111,8 @@ internal fun HostingConnectionForm(
                         localError = problem
                         null
                     } ?: run {
-                        val secret = awsSecretController.consume()
-                        val session = sessionTokenController.consume()
-                        hasAwsSecret = false
+                        val secret = awsSecretController.read()
+                        val session = sessionTokenController.read()
                         if (secret == null) {
                             localError = "Enter the AWS secret access key."
                             null
@@ -123,8 +122,7 @@ internal fun HostingConnectionForm(
                     }
                 }
                 else -> {
-                    val token = tokenController.consume()
-                    hasToken = false
+                    val token = tokenController.read()
                     if (token == null) {
                         localError = "Enter the ${credentialLabel(provider).lowercase()}."
                         null

@@ -33,6 +33,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Configur
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2ConfigurationPresets
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Jurisdictions
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Object
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -84,6 +85,7 @@ fun CloudflareR2BucketScreen(viewModel: CloudflareR2BucketViewModel, modifier: M
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     val uriHandler = LocalUriHandler.current
     var pendingDownloadKey by rememberSaveable { mutableStateOf<String?>(null) }
     val uploadPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -216,7 +218,7 @@ fun CloudflareR2BucketScreen(viewModel: CloudflareR2BucketViewModel, modifier: M
                 "Objects",
                 count = state.objects.size,
                 actionText = "Upload",
-                onAction = { uploadPicker.launch(arrayOf("*/*")) },
+                onAction = { proAccess.requestPro { uploadPicker.launch(arrayOf("*/*")) } },
                 actionTestTag = "cloudflare.storage.r2.upload",
                 testTag = "cloudflare.storage.r2.objects",
             ) {
@@ -253,7 +255,7 @@ fun CloudflareR2BucketScreen(viewModel: CloudflareR2BucketViewModel, modifier: M
                                     pendingDownloadKey = item.key
                                     downloadPicker.launch(item.key.substringAfterLast('/'))
                                 },
-                                onDelete = { viewModel.requestDeleteObject(item) },
+                                onDelete = { proAccess.requestPro { viewModel.requestDeleteObject(item) } },
                             )
                         }
                         if (state.nextCursor != null) {
@@ -288,7 +290,7 @@ fun CloudflareR2BucketScreen(viewModel: CloudflareR2BucketViewModel, modifier: M
                                     if (configuration.isEditable) {
                                         TextAction(
                                             "Edit",
-                                            onClick = { viewModel.openRulesEditor(configuration) },
+                                            onClick = { proAccess.requestPro { viewModel.openRulesEditor(configuration) } },
                                             enabled = !isEditing,
                                             testTag = "cloudflare.storage.r2.config.${configuration.name}.edit",
                                         )
@@ -317,7 +319,7 @@ fun CloudflareR2BucketScreen(viewModel: CloudflareR2BucketViewModel, modifier: M
                     trailing = {
                         SecondaryButton(
                             "Delete",
-                            onClick = viewModel::requestDeleteBucket,
+                            onClick = { proAccess.requestPro(viewModel::requestDeleteBucket) },
                             isBusy = CloudflareR2BucketViewModel.DELETE_WORKING_ID in working,
                             isDestructive = true,
                             testTag = "cloudflare.storage.r2.deleteBucket",

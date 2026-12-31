@@ -28,6 +28,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareAc
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflarePrettyJson
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareSecurityItem
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.cloudflareHumanize
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -68,6 +69,7 @@ internal fun CloudflareSecurityCenterScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     LaunchedEffect(context.refreshSignal) { viewModel.onRefreshSignal(context.refreshSignal) }
 
     CloudflareConfirmationHost(viewModel)
@@ -119,8 +121,8 @@ internal fun CloudflareSecurityCenterScreen(
             AccessRulesPanel(
                 rules = snapshot.accessRules,
                 working = working,
-                onAdd = viewModel::openAccessRuleEditor,
-                onDelete = viewModel::requestDeleteAccessRule,
+                onAdd = { proAccess.requestPro(viewModel::openAccessRuleEditor) },
+                onDelete = { rule -> proAccess.requestPro { viewModel.requestDeleteAccessRule(rule) } },
             )
         }
         item("rate") {
@@ -149,6 +151,7 @@ internal fun CloudflareSecurityCenterScreen(
 @Composable
 private fun SecurityLevelPanel(level: String?, working: Boolean, onChange: (String) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
+    val proAccess = LocalProAccess.current
     RowGroup(testTag = "cloudflare.security.level") {
         GroupRow(
             "Security level",
@@ -158,7 +161,7 @@ private fun SecurityLevelPanel(level: String?, working: Boolean, onChange: (Stri
                     LineProgress(color = Lines.colors.lineHosting, contentDescription = "Working")
                 } else {
                     Box {
-                        TextAction("Change", { isOpen = true }, testTag = "cloudflare.security.level.change")
+                        TextAction("Change", { proAccess.requestPro { isOpen = true } }, testTag = "cloudflare.security.level.change")
                         AppMenu(isOpen, onDismissRequest = { isOpen = false }) {
                             CLOUDFLARE_SECURITY_LEVELS.forEach { option ->
                                 AppMenuItem(

@@ -17,7 +17,6 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperation
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsUnavailable
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareUnknownOperationsScreen
 import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
-import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
 import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
 import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 
@@ -101,23 +100,6 @@ fun CloudflareStorageDestination(route: CloudflareOperationsRoute, context: Clou
             }
         }
         else -> CloudflareUnknownOperationsScreen(modifier)
-    }
-}
-
-/**
- * Dashboard entry for Storage and databases (iOS row in the account tools list). Wire it with
- * `onOpen = { proAccess.requestPro { viewModel.openStorage() } }`.
- */
-@Composable
-fun CloudflareStorageEntryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    RowGroup(modifier = modifier, testTag = "cloudflare.storage.entry") {
-        GroupRow(
-            "Storage and databases",
-            subtitle = "D1 SQL, Workers KV and R2 object storage",
-            showsChevron = true,
-            testTag = "cloudflare.storage.open",
-            onClick = onOpen,
-        )
     }
 }
 

@@ -34,6 +34,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.worker.Cloudflare
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.worker.titleCased
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareToolsFormat
 import com.apoorvdarshan.verceltics.data.network.ProviderJsonValue
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.components.SheetPage
@@ -69,6 +70,7 @@ fun CloudflareWorkerOperationsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     var editor by rememberSaveable { mutableStateOf<WorkerEditor?>(null) }
     var warningsExpanded by rememberSaveable { mutableStateOf(false) }
     CloudflareWorkerRefreshEffect(refreshSignal) { viewModel.load(forceRefresh = true) }
@@ -229,7 +231,7 @@ fun CloudflareWorkerOperationsScreen(
             RowSection(
                 "Observability",
                 actionText = if (state.scriptLevelSettings == null) null else "Configure",
-                onAction = { editor = WorkerEditor.OBSERVABILITY },
+                onAction = { proAccess.requestPro { editor = WorkerEditor.OBSERVABILITY } },
                 actionEnabled = CloudflareWorkerOperationsViewModel.OBSERVABILITY !in working,
                 actionTestTag = "cloudflare.worker.observability.configure",
                 testTag = "cloudflare.worker.observability",
@@ -255,7 +257,7 @@ fun CloudflareWorkerOperationsScreen(
             RowSection(
                 "workers.dev",
                 actionText = if (state.subdomain == null) null else "Configure",
-                onAction = { editor = WorkerEditor.SUBDOMAIN },
+                onAction = { proAccess.requestPro { editor = WorkerEditor.SUBDOMAIN } },
                 actionEnabled = CloudflareWorkerOperationsViewModel.SUBDOMAIN !in working,
                 actionTestTag = "cloudflare.worker.subdomain.configure",
                 testTag = "cloudflare.worker.subdomain",
@@ -279,7 +281,7 @@ fun CloudflareWorkerOperationsScreen(
                             version = version,
                             working = CloudflareWorkerOperationsViewModel.deployWorkingId(version.id) in working,
                             onInfo = { onOpenVersion(version) },
-                            onDeploy = { viewModel.requestDeploy(version) },
+                            onDeploy = { proAccess.requestPro { viewModel.requestDeploy(version) } },
                         )
                     }
                 }
@@ -290,7 +292,7 @@ fun CloudflareWorkerOperationsScreen(
                 "Secrets",
                 count = state.secrets.size,
                 actionText = "Add",
-                onAction = { editor = WorkerEditor.SECRET },
+                onAction = { proAccess.requestPro { editor = WorkerEditor.SECRET } },
                 actionEnabled = CloudflareWorkerOperationsViewModel.SECRET_SAVE !in working,
                 actionTestTag = "cloudflare.worker.secrets.add",
                 testTag = "cloudflare.worker.secrets",
@@ -305,7 +307,7 @@ fun CloudflareWorkerOperationsScreen(
                             working = "secret-${secret.name}" in working,
                             deleteDescription = "Delete secret ${secret.name}",
                             testTag = "cloudflare.worker.secret.${secret.name}",
-                            onDelete = { viewModel.requestDeleteSecret(secret) },
+                            onDelete = { proAccess.requestPro { viewModel.requestDeleteSecret(secret) } },
                         )
                     }
                 }
@@ -316,7 +318,7 @@ fun CloudflareWorkerOperationsScreen(
                 "Cron triggers",
                 count = state.schedules.size,
                 actionText = "Add",
-                onAction = { editor = WorkerEditor.SCHEDULE },
+                onAction = { proAccess.requestPro { editor = WorkerEditor.SCHEDULE } },
                 actionEnabled = CloudflareWorkerOperationsViewModel.SCHEDULES !in working,
                 actionTestTag = "cloudflare.worker.schedules.add",
                 testTag = "cloudflare.worker.schedules",
@@ -331,7 +333,7 @@ fun CloudflareWorkerOperationsScreen(
                             working = CloudflareWorkerOperationsViewModel.SCHEDULES in working,
                             deleteDescription = "Delete cron ${schedule.cron}",
                             testTag = "cloudflare.worker.schedule.$index",
-                            onDelete = { viewModel.requestDeleteSchedule(schedule) },
+                            onDelete = { proAccess.requestPro { viewModel.requestDeleteSchedule(schedule) } },
                         )
                     }
                 }
@@ -342,7 +344,7 @@ fun CloudflareWorkerOperationsScreen(
                 "Custom domains",
                 count = state.domains.size,
                 actionText = "Attach",
-                onAction = { editor = WorkerEditor.DOMAIN },
+                onAction = { proAccess.requestPro { editor = WorkerEditor.DOMAIN } },
                 actionEnabled = CloudflareWorkerOperationsViewModel.DOMAIN_ADD !in working,
                 actionTestTag = "cloudflare.worker.domains.attach",
                 testTag = "cloudflare.worker.domains",
@@ -357,7 +359,7 @@ fun CloudflareWorkerOperationsScreen(
                             working = "domain-${domain.id}" in working,
                             deleteDescription = "Detach ${domain.hostname}",
                             testTag = "cloudflare.worker.domain.${domain.id}",
-                            onDelete = { viewModel.requestDetachDomain(domain) },
+                            onDelete = { proAccess.requestPro { viewModel.requestDetachDomain(domain) } },
                         )
                     }
                 }

@@ -1,6 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.hosting
 
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.FREE_HOSTING_LIMIT
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.hosting.AccountVaultLayout
 import com.apoorvdarshan.verceltics.data.hosting.FakeHostingTransport
 import com.apoorvdarshan.verceltics.data.hosting.FirebaseGoogleCredentialSlots
@@ -159,6 +162,33 @@ class NativeHostingProviderUiGatewayAccountsTest {
         }
     }
 
+    @Test
+    fun freeKeepsOneAccountAndStillUpdatesEverySavedOne() = runBlocking {
+        Fixture().use { fixture ->
+            val limit = freeLimit { fixture.gateway.accounts("render").getOrThrow().size }
+            val gateway = fixture.gateway(limit)
+            gateway.connect(HostingCredentials.Render(SecretValue.of("token-alpha"))).getOrThrow()
+            gateway.connect(HostingCredentials.Render(SecretValue.of("token-alpha-rotated"))).getOrThrow()
+
+            val refused = gateway.connect(HostingCredentials.Render(SecretValue.of("token-beta"))).exceptionOrNull()
+            assertEquals(FREE_HOSTING_LIMIT, refused?.message)
+            assertEquals(listOf("Alpha team"), gateway.accounts("render").getOrThrow().map { it.displayName })
+
+            // Another provider is another account too, and its Google sign-in isn't adopted.
+            fixture.tokens[FirebaseGoogleSlots.SIGN_IN] = "ya29.alice"
+            assertEquals(FREE_HOSTING_LIMIT, gateway.connect(HostingCredentials.Firebase("studio-prod")).exceptionOrNull()?.message)
+            assertNull(fixture.tokens[FirebaseGoogleSlots.LEGACY])
+
+            limit.askForPro = { true }
+            gateway.connect(HostingCredentials.Render(SecretValue.of("token-beta"))).getOrThrow()
+
+            // Without Pro again, both accounts stay and can be updated.
+            limit.askForPro = { false }
+            gateway.connect(HostingCredentials.Render(SecretValue.of("token-beta-rotated"))).getOrThrow()
+            assertEquals(listOf("Alpha team", "Beta team"), gateway.accounts("render").getOrThrow().map { it.displayName })
+        }
+    }
+
     /** Google slots held in memory: slot name to access token. */
     private class FakeSlots(private val tokens: MutableMap<String, String>) : FirebaseGoogleCredentialSlots {
         private val previous = mutableMapOf<String, String?>()
@@ -193,13 +223,16 @@ class NativeHostingProviderUiGatewayAccountsTest {
 
             override suspend fun accessToken(slot: String, scopes: Set<String>): String? = tokens[slot]
         }
-        val gateway = NativeHostingProviderUiGateway(
+        val gateway = gateway(AccountLimit.Unlimited)
+
+        fun gateway(accountLimit: AccountLimit) = NativeHostingProviderUiGateway(
             connectionStore = HostingConnectionStore(storage.repository) { 1_000L },
             api = HostingProviderApi(transport, tokenSource),
             storageExecutor = storageExecutor,
             workDispatcher = Dispatchers.Default,
             nowMillis = { 1_000L },
             firebaseSlots = FakeSlots(tokens),
+            accountLimit = accountLimit,
         )
 
         private fun respond(request: HostingHttpRequest): HttpResponse {

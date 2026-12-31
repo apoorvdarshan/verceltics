@@ -89,6 +89,17 @@ class RegistrarConnectionStore(
     internal fun loadForRefresh(provider: RegistrarProvider): RegistrarSavedAccount? =
         repository.load(provider)?.active
 
+    fun isNewAccount(credentials: RegistrarCredentials): Boolean =
+        matchingIndex(repository.load(credentials.provider)?.accounts.orEmpty(), credentials) == null
+
+    private fun matchingIndex(saved: List<RegistrarSavedAccount>, credentials: RegistrarCredentials): Int? =
+        RegistrarAccountMatching.matchingIndex(
+            accounts = saved.map { it.connection.account },
+            provider = credentials.provider,
+            primaryCredential = credentials.primary,
+            metadata = credentials.metadata,
+        )
+
     /**
      * Saves a validated connection as a pending encrypted replacement and makes it the active
      * account. A reconnect of an already-saved identity rotates that account's credentials in place
@@ -102,14 +113,8 @@ class RegistrarConnectionStore(
     ): RegistrarConnectionCommit {
         val provider = credentials.provider
         val now = nowMillis()
-        val existing = repository.load(provider)
-        val saved = existing?.accounts.orEmpty()
-        val matchIndex = RegistrarAccountMatching.matchingIndex(
-            accounts = saved.map { it.connection.account },
-            provider = provider,
-            primaryCredential = credentials.primary,
-            metadata = credentials.metadata,
-        )
+        val saved = repository.load(provider)?.accounts.orEmpty()
+        val matchIndex = matchingIndex(saved, credentials)
         val matched = matchIndex?.let(saved::get)
         if (matched == null && saved.size >= RegistrarAccountSet.MAX_ACCOUNTS) {
             throw RegistrarStoreException(

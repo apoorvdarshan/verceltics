@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareCredential
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.domain.IntegrationProvider
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareReadOnlyPagesDetail
@@ -63,21 +62,13 @@ fun CloudflareRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val operationsStack by viewModel.operationsNavigator.stack.collectAsStateWithLifecycle()
-    val proAccess = LocalProAccess.current
     val tools = toolsViewModel ?: rememberCloudflareToolsViewModel(viewModel)
     val toolsState by tools.uiState.collectAsStateWithLifecycle()
     var lastHandledSearchRequestId by rememberSaveable { mutableIntStateOf(0) }
     val routeBack = {
         if (!viewModel.handleBack()) onBack()
     }
-    // Zone, Pages and Worker details and every operations screen are Pro: close ones restored from
-    // saved state once access is locked.
-    LaunchedEffect(proAccess.isConfirmedLocked, state.selectedResource, operationsStack.isEmpty()) {
-        if (proAccess.isConfirmedLocked && (state.selectedResource != null || operationsStack.isNotEmpty())) {
-            viewModel.closeResource()
-        }
-    }
-    CloudflareToolsRouteEffects(tools, toolsState.isOpen, state, proAccess)
+    CloudflareToolsRouteEffects(tools, toolsState.isOpen, state)
     val detailTitle = operationsStack.lastOrNull()?.title
         ?: state.selectedResource?.let { selection -> resourceDisplayName(state, selection) }
     val showsOperations = detailTitle != null && state.status == CloudflareConnectionStatus.CONNECTED &&
@@ -118,7 +109,7 @@ fun CloudflareRoute(
         },
         onCancel = viewModel::cancelOperation,
         onSelectAccount = viewModel::selectAccount,
-        onOpenResource = { kind, id -> proAccess.requestPro { viewModel.openResource(kind, id) } },
+        onOpenResource = viewModel::openResource,
         onRequestDisconnect = viewModel::requestDisconnectConfirmation,
         onDismissDisconnect = viewModel::dismissDisconnectConfirmation,
         onConfirmDisconnect = viewModel::confirmDisconnect,
@@ -135,7 +126,6 @@ fun CloudflareRoute(
         advancedTools = cloudflareAdvancedTools(
             tools,
             state,
-            proAccess,
             onOpenStorage ?: { _ -> viewModel.openStorage(); Unit },
         ),
         detailTitle = detailTitle,

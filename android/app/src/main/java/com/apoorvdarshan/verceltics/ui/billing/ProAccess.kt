@@ -4,18 +4,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 
 /**
- * Soft-paywall access for screens. Lists, search, refresh and account management stay free;
- * opening an item's details or a provider tool goes through [requestPro].
+ * Pro access for screens. Everything can be viewed for free; anything that changes something at a
+ * provider, and adding another account, goes through [requestPro] before its form or confirmation
+ * opens. `docs/free-and-pro.md` has the full rules.
  */
 @Stable
 class ProAccess(
-    /** True when Pro screens may be shown now (active entitlement or sample-data preview). */
+    /** True with an active entitlement, and in the read-only sample-data preview. */
     val isUnlocked: Boolean,
-    /**
-     * True only once the entitlement check has confirmed the user is not Pro. Screens use it to
-     * close details restored from saved state, so a lapsed subscription can't reopen them.
-     */
-    val isConfirmedLocked: Boolean,
     private val presentPaywall: (onUnlocked: () -> Unit) -> Unit,
 ) {
     /** Runs [onUnlocked] now for Pro users; otherwise shows the paywall and runs it after purchase. */
@@ -25,7 +21,7 @@ class ProAccess(
 
     companion object {
         /** Used by previews and tests that render screens without the app shell. */
-        val Unlocked = ProAccess(isUnlocked = true, isConfirmedLocked = false) { it() }
+        val Unlocked = ProAccess(isUnlocked = true) { it() }
     }
 }
 

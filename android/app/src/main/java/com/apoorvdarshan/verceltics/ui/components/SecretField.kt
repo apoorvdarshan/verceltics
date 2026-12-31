@@ -42,8 +42,9 @@ import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.lang.ref.WeakReference
 
 /**
- * Holds a weak reference to the native password field. The secret is read once by [consume], which
- * clears the field; it never enters Compose state, saved state or semantics.
+ * Holds a weak reference to the native password field, the only place the secret is kept: it never
+ * enters Compose state, saved state or semantics. The text stays after a refused connection and is
+ * cleared when the form closes.
  */
 internal class SecretFieldController {
     private var field = WeakReference<EditText>(null)
@@ -56,12 +57,9 @@ internal class SecretFieldController {
         if (field.get() === editText) field.clear()
     }
 
-    /** Reads the trimmed value once and clears the native field. */
-    fun consume(): SecretValue? {
-        val editable = field.get()?.text ?: return null
-        val value = editable.toString().trim()
-        editable.clear()
-        return runCatching { SecretValue.of(value) }.getOrNull()
+    /** The trimmed value, or null when the field is empty. */
+    fun read(): SecretValue? = field.get()?.text?.let { text ->
+        runCatching { SecretValue.of(text.toString().trim()) }.getOrNull()
     }
 
     fun clear() {
@@ -100,7 +98,7 @@ internal class SecretFieldController {
 
 /**
  * A native password field that looks like [ThemedAuthTextField]. Its value stays out of Compose
- * state, saved instance state, autofill and semantics; [controller] reads it once on submit.
+ * state, saved instance state, autofill and semantics; [controller] reads it on submit.
  */
 @Composable
 internal fun SecretField(

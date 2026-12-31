@@ -349,10 +349,14 @@ class CloudflareToolsViewModel(
         clearResponse()
     }
 
+    /** True when sending would ask for confirmation first, because the request writes. */
+    fun explorerRequiresConfirmation(): Boolean =
+        CloudflareExplorerRequestBuilder.requiresWriteConfirmation(_uiState.value.explorer.draft, attachedBody)
+
     fun requestExecute() {
         val explorer = _uiState.value.explorer
         if (!explorer.canExecute) return
-        if (CloudflareExplorerRequestBuilder.requiresWriteConfirmation(explorer.draft, attachedBody)) {
+        if (explorerRequiresConfirmation()) {
             _uiState.update { it.copy(explorer = it.explorer.copy(showConfirmation = true)) }
         } else {
             execute(confirmed = false)

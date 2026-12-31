@@ -1,6 +1,7 @@
 package com.apoorvdarshan.verceltics.data.cloudflare
 
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.hosting.AccountVaultEntry
 import com.apoorvdarshan.verceltics.data.hosting.AccountVaultRecord
 
 class CloudflareConnectionCommit internal constructor(
@@ -77,10 +78,7 @@ class CloudflareConnectionStore(
             "The Cloudflare validation belongs to a different authentication mode."
         }
         val now = nowMillis()
-        val sameRecord = repository.records()
-            .filterIsInstance<AccountVaultRecord.Readable<CloudflareStoredConnection>>()
-            .map { it.entry }
-            .firstOrNull { it.value.account.isSameIdentity(credential, snapshot.profile) }
+        val sameRecord = savedEntry(credential, snapshot.profile)
         val sameProfile = sameRecord?.value?.takeIf { it.account.profile.id == snapshot.profile.id }
         val candidateCache = snapshot.forOfflineCache()
         val savedCache = if (result is CloudflareFetchResult.Partial) {
@@ -102,6 +100,17 @@ class CloudflareConnectionStore(
             recordCommit = repository.saveWithRevision(sameRecord?.accountId, connection),
         )
     }
+
+    fun isNewAccount(credential: CloudflareCredential, profile: CloudflareProfile): Boolean =
+        savedEntry(credential, profile) == null
+
+    private fun savedEntry(
+        credential: CloudflareCredential,
+        profile: CloudflareProfile,
+    ): AccountVaultEntry<CloudflareStoredConnection>? = repository.records()
+        .filterIsInstance<AccountVaultRecord.Readable<CloudflareStoredConnection>>()
+        .map { it.entry }
+        .firstOrNull { it.value.account.isSameIdentity(credential, profile) }
 
     fun acceptValidatedConnection(commit: CloudflareConnectionCommit) =
         repository.accept(commit.recordCommit)

@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.worker.CloudflareWorkerDeploymentInfo
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.worker.titleCased
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareWorkerUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
@@ -49,6 +50,7 @@ fun CloudflareWorkerDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     val uriHandler = LocalUriHandler.current
     val deleted by rememberUpdatedState(onWorkerDeleted)
     LaunchedEffect(state.didDeleteWorker) { if (state.didDeleteWorker) deleted() }
@@ -162,7 +164,7 @@ fun CloudflareWorkerDetailScreen(
                         DeploymentRow(
                             deployment = deployment,
                             working = deployment.id in working,
-                            onDelete = { viewModel.requestDeleteDeployment(deployment) },
+                            onDelete = { proAccess.requestPro { viewModel.requestDeleteDeployment(deployment) } },
                         )
                     }
                 }
@@ -178,7 +180,7 @@ fun CloudflareWorkerDetailScreen(
                     )
                     SecondaryButton(
                         "Delete Worker",
-                        onClick = viewModel::requestDeleteWorker,
+                        onClick = { proAccess.requestPro(viewModel::requestDeleteWorker) },
                         isBusy = scriptName in working,
                         isDestructive = true,
                         testTag = "cloudflare.worker.delete",

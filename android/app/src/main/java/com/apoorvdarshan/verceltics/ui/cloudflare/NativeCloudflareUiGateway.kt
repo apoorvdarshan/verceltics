@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAccountInventory
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAccountSummary
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareApi
@@ -27,6 +29,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestTra
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.HttpsCloudflareRestTransport
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.cloudflareMutationEventFlow
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
+import com.apoorvdarshan.verceltics.domain.Workspace
 import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -57,6 +60,7 @@ class NativeCloudflareUiGateway internal constructor(
     private val restTransport: CloudflareRestTransport = HttpsCloudflareRestTransport(),
     /** Identity checks for the launch login refresh (iOS `refreshAccountProfiles`). */
     private val profileApi: CloudflareReadApi = CloudflareApi(),
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : CloudflareUiGateway {
     override suspend fun restore(): Result<CloudflareRestoreUi> = capture {
         when (val restored = executeAwait(storageExecutor, connectionStore::restore)) {
@@ -97,6 +101,9 @@ class NativeCloudflareUiGateway internal constructor(
     override suspend fun connect(credential: CloudflareCredential): Result<CloudflareDashboardUi> = capture {
         val result = dataSource.newDashboardCall(credential).executeAwait(networkExecutor)
         val snapshot = result.snapshotOrThrow()
+        if (executeAwait(storageExecutor) { connectionStore.isNewAccount(credential, snapshot.profile) }) {
+            accountLimit.requireRoom(Workspace.HOSTING)
+        }
         var pendingCommit: CloudflareConnectionCommit? = null
         try {
             val commit = persistValidatedConnectionAwait(
@@ -274,7 +281,7 @@ class NativeCloudflareUiGateway internal constructor(
     companion object {
         private const val MAX_PROFILE_NAME_CHARACTERS = 1_024
 
-        fun create(context: Context): NativeCloudflareUiGateway = NativeCloudflareUiGateway(
+        fun create(context: Context, accountLimit: AccountLimit): NativeCloudflareUiGateway = NativeCloudflareUiGateway(
             connectionStore = CloudflareConnectionStore(
                 CloudflareConnectionRepository.create(context.applicationContext),
             ),
@@ -285,6 +292,7 @@ class NativeCloudflareUiGateway internal constructor(
             storageExecutor = Executors.newSingleThreadExecutor { runnable ->
                 Thread(runnable, "verceltics-cloudflare-storage").apply { isDaemon = true }
             },
+            accountLimit = accountLimit,
         )
     }
 }
@@ -402,6 +410,8 @@ private suspend inline fun <T> capture(crossinline block: suspend () -> T): Resu
     throw error
 } catch (error: CloudflareUiException) {
     Result.failure(error)
+} catch (error: AccountLimitException) {
+    Result.failure(CloudflareUiException(error.message.orEmpty()))
 } catch (_: SecurityException) {
     Result.failure(CloudflareUiException("Secure storage is unavailable."))
 } catch (_: Exception) {

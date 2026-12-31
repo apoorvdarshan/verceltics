@@ -112,11 +112,10 @@ internal fun CloudflareConnectionForm(
                 return
             }
         }
-        val secret = controller.consume() ?: run {
+        val secret = controller.read() ?: run {
             localError = CloudflareConnectCopy.missingSecret(mode)
             return
         }
-        hasSecret = false
         onConnect(if (usesGlobalKey) CloudflareCredential.GlobalApiKey(email, secret) else CloudflareCredential.ApiToken(secret))
     }
     ConnectionFormPage(modifier.testTag("cloudflare.connectionForm")) {

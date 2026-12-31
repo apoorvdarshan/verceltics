@@ -17,8 +17,7 @@ import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /**
  * Connected site services as stops on the Sites line: the account, how many resources it holds and
- * up to two headline metrics (iOS `SitesView.serviceOverview`). Opening a service is free; its
- * detail workspace is Pro-gated inside [SiteServiceRoute].
+ * up to two headline metrics (iOS `SitesView.serviceOverview`).
  */
 @Composable
 fun SiteServiceConnectionCards(

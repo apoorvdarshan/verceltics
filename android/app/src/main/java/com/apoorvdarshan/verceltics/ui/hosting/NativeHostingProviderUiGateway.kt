@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.hosting
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalog
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalogException
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiRequestException
@@ -31,6 +33,7 @@ import com.apoorvdarshan.verceltics.data.hosting.HostingRestoreResult
 import com.apoorvdarshan.verceltics.data.hosting.HostingSavedAccount
 import com.apoorvdarshan.verceltics.data.hosting.HostingSnapshot
 import com.apoorvdarshan.verceltics.data.hosting.SecureHostingHttpTransport
+import com.apoorvdarshan.verceltics.domain.Workspace
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -59,6 +62,7 @@ class NativeHostingProviderUiGateway internal constructor(
     private val rawApi: HostingRawApi? = null,
     /** Per-account Google OAuth slots for Firebase Hosting. */
     private val firebaseSlots: FirebaseGoogleCredentialSlots = FirebaseGoogleCredentialSlots.None,
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : HostingProviderUiGateway {
     private class RailwayCatalogEntry(val accountId: String, val catalog: ProviderApiCatalog, val loadedAtMillis: Long)
 
@@ -83,6 +87,9 @@ class NativeHostingProviderUiGateway internal constructor(
                 val profile = api.validateProfile(credentials)
                 val resources = api.fetchResources(credentials)
                 HostingSnapshot(credentials.provider, profile, resources, nowMillis())
+            }
+            if (executeAwait(storageExecutor) { connectionStore.isNewAccount(credentials, snapshot.profile) }) {
+                accountLimit.requireRoom(Workspace.HOSTING)
             }
             val link = HostingLinkContext.of(credentials)
             var pendingCommit: HostingConnectionCommit? = null
@@ -352,7 +359,11 @@ class NativeHostingProviderUiGateway internal constructor(
          * [googleAccessTokenSource] answers slot-less token requests; every Firebase account reads
          * its own Google slot through [AndroidFirebaseGoogleCredentialSlots].
          */
-        fun create(context: Context, googleAccessTokenSource: GoogleAccessTokenSource): NativeHostingProviderUiGateway {
+        fun create(
+            context: Context,
+            googleAccessTokenSource: GoogleAccessTokenSource,
+            accountLimit: AccountLimit,
+        ): NativeHostingProviderUiGateway {
             val networkExecutor = Executors.newFixedThreadPool(8) { runnable ->
                 Thread(runnable, "verceltics-hosting").apply { isDaemon = true }
             }
@@ -375,6 +386,7 @@ class NativeHostingProviderUiGateway internal constructor(
                     Thread(runnable, "verceltics-hosting-storage").apply { isDaemon = true }
                 },
                 rawApi = HostingRawApi(transport, tokens),
+                accountLimit = accountLimit,
                 firebaseSlots = firebaseSlots,
             )
         }
@@ -484,6 +496,8 @@ private suspend inline fun <T> capture(provider: HostingProvider?, crossinline b
             requiresGoogleSignIn = error.failure.kind == HostingFailureKind.GOOGLE_SIGN_IN_REQUIRED,
         ),
     )
+} catch (error: AccountLimitException) {
+    Result.failure(HostingUiException(error.message.orEmpty()))
 } catch (_: SecurityException) {
     Result.failure(HostingUiException("Secure storage is unavailable."))
 } catch (_: Exception) {

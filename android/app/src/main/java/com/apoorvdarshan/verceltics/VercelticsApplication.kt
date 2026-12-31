@@ -3,9 +3,14 @@ package com.apoorvdarshan.verceltics
 import android.app.Application
 import com.apoorvdarshan.verceltics.billing.BillingGateway
 import com.apoorvdarshan.verceltics.billing.RevenueCatBillingGateway
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthSession
 import com.apoorvdarshan.verceltics.data.hosting.FirebaseGoogleSlots
 import com.apoorvdarshan.verceltics.data.hosting.GoogleAccessTokenSource
+import com.apoorvdarshan.verceltics.domain.Workspace
+import com.apoorvdarshan.verceltics.ui.connectedHostingAccounts
+import com.apoorvdarshan.verceltics.ui.connectedRegistrarAccounts
+import com.apoorvdarshan.verceltics.ui.connectedSiteAccounts
 import com.apoorvdarshan.verceltics.ui.hosting.NativeHostingProviderUiGateway
 import com.apoorvdarshan.verceltics.ui.registrar.NativeRegistrarUiGateway
 import com.apoorvdarshan.verceltics.ui.sites.NativeSiteServicesUiGateway
@@ -22,24 +27,38 @@ import com.apoorvdarshan.verceltics.ui.screens.about.currentAndroidAppVersion
 import com.apoorvdarshan.verceltics.ui.searchconsole.NativeSearchConsoleUiGateway
 
 class VercelticsApplication : Application() {
+    /** Each gateway only knows its own accounts, so a whole workspace is counted here. */
+    val accountLimit: AccountLimit by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AccountLimit(
+            hasPro = { billingGateway.fetchMembership().hasPro },
+            countAccounts = { workspace ->
+                when (workspace) {
+                    Workspace.HOSTING -> connectedHostingAccounts(vercelGateway, netlifyGateway, cloudflareGateway, hostingGateway)
+                    Workspace.REGISTRARS -> connectedRegistrarAccounts(registrarGateway)
+                    Workspace.SITES -> connectedSiteAccounts(pageSpeedGateway, searchConsoleGateway, siteServicesGateway)
+                }
+            },
+        )
+    }
+
     val vercelGateway: NativeVercelUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativeVercelUiGateway.create(this)
+        NativeVercelUiGateway.create(this, accountLimit)
     }
 
     val pageSpeedGateway: NativePageSpeedUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativePageSpeedUiGateway.create(this)
+        NativePageSpeedUiGateway.create(this, accountLimit)
     }
 
     val netlifyGateway: NativeNetlifyUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativeNetlifyUiGateway.create(this)
+        NativeNetlifyUiGateway.create(this, accountLimit)
     }
 
     val cloudflareGateway: NativeCloudflareUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativeCloudflareUiGateway.create(this)
+        NativeCloudflareUiGateway.create(this, accountLimit)
     }
 
     val searchConsoleGateway: NativeSearchConsoleUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativeSearchConsoleUiGateway.create(this)
+        NativeSearchConsoleUiGateway.create(this, accountLimit)
     }
 
     /**
@@ -54,15 +73,16 @@ class VercelticsApplication : Application() {
         NativeHostingProviderUiGateway.create(
             this,
             googleAccessTokenSource = GoogleAccessTokenSource { scopes -> firebaseGoogleSession.accessToken(scopes) },
+            accountLimit = accountLimit,
         )
     }
 
     val siteServicesGateway: NativeSiteServicesUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativeSiteServicesUiGateway.create(this)
+        NativeSiteServicesUiGateway.create(this, accountLimit)
     }
 
     val registrarGateway: NativeRegistrarUiGateway by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        NativeRegistrarUiGateway.create(this)
+        NativeRegistrarUiGateway.create(this, accountLimit)
     }
 
     /** Google Play In-App Updates; unconfigured (never calls Play) for sideloaded builds. */

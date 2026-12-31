@@ -41,12 +41,13 @@ class VercelAccounts private constructor(
     /**
      * Saves a freshly validated token and makes its account active (iOS `login(token:)`). When
      * the same token is already saved, that account's profile is updated in place (same position,
-     * same local id); any other token is added as a new account under [account]'s local id.
+     * same local id), as is [replacedAccountId], which gets the new token; any other token is added
+     * as a new account under [account]'s local id.
      */
-    fun connect(account: VercelAccount, nowMillis: Long): VercelAccounts {
-        val existing = findByToken(account.token)
+    fun connect(account: VercelAccount, nowMillis: Long, replacedAccountId: String? = null): VercelAccounts {
+        val existing = findByToken(account.token) ?: replacedAccountId?.let(::find)
         if (existing != null) {
-            val updated = existing.reconnectedWith(account, nowMillis)
+            val updated = existing.withUpdatedToken(account.token, nowMillis).reconnectedWith(account, nowMillis)
             return VercelAccounts(accounts.map { if (it.id == existing.id) updated else it }, existing.id)
         }
         require(find(account.id) == null) { "A new Vercel account needs a new local id." }

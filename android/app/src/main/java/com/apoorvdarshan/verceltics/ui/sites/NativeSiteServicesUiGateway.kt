@@ -1,6 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.sites
 
 import android.content.Context
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.AccountLimitException
 import com.apoorvdarshan.verceltics.data.account.SecretValue
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthClientConfiguration
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthCredential
@@ -29,6 +31,7 @@ import com.apoorvdarshan.verceltics.data.sites.SiteVersionedConnection
 import com.apoorvdarshan.verceltics.data.sites.StoredSiteConnection
 import com.apoorvdarshan.verceltics.data.sites.UmamiAuthentication
 import com.apoorvdarshan.verceltics.data.sites.UmamiSiteAdapter
+import com.apoorvdarshan.verceltics.domain.Workspace
 import java.net.URI
 import java.time.LocalDate
 import java.time.ZoneId
@@ -53,6 +56,7 @@ class NativeSiteServicesUiGateway internal constructor(
     private val workContext: CoroutineContext = Dispatchers.Default,
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val accountLimit: AccountLimit = AccountLimit.Unlimited,
 ) : SiteServicesUiGateway {
     private val detailCache = SiteDetailMemoryCache(maximumEntries = 8)
 
@@ -88,15 +92,20 @@ class NativeSiteServicesUiGateway internal constructor(
         val metadata = cleanedFields(provider, input.fields)
         val account = SiteServiceAccount(provider, input.credential, metadata)
         val validated = withContext(workContext) { api.validatedConnection(account) }
+        val savedMetadata = metadata + validated.connectionMetadata
+        // A same-identity account is rotated in place; anything else is added alongside.
+        val savedAccountId = runOnProviderExecutor(storageExecutor) {
+            store.matchingAccountId(provider, input.credential, savedMetadata)
+        }
+        if (savedAccountId == null) accountLimit.requireRoom(Workspace.SITES)
         val stored = withContext(NonCancellable) {
             runOnProviderExecutor(storageExecutor) {
-                // A same-identity account is rotated in place; anything else is added alongside.
                 store.saveValidatedConnection(
                     provider = provider,
-                    accountId = null,
+                    accountId = savedAccountId,
                     name = validated.name,
                     credential = input.credential,
-                    metadata = metadata + validated.connectionMetadata,
+                    metadata = savedMetadata,
                     snapshot = validated.snapshot,
                 )
             }
@@ -119,11 +128,11 @@ class NativeSiteServicesUiGateway internal constructor(
             credential.subject?.let { put("googleSubject", it) }
             credential.email?.let { put("googleEmail", it) }
         }
+        // Signing in to the same Google account again rotates that account's slot in place.
+        val savedAccountId = runOnProviderExecutor(storageExecutor) { store.matchingAccountId(provider, null, metadata) }
+        if (savedAccountId == null) accountLimit.requireRoom(Workspace.SITES)
         val stored = withContext(NonCancellable) {
-            // Signing in to the same Google account again rotates that account's slot in place.
-            val accountId = runOnProviderExecutor(storageExecutor) {
-                store.matchingAccountId(provider, null, metadata)
-            } ?: SiteAccountIds.newId()
+            val accountId = savedAccountId ?: SiteAccountIds.newId()
             val session = googleSessions.session(provider, accountId)
             val previous = session.save(credential)
             try {
@@ -467,6 +476,8 @@ class NativeSiteServicesUiGateway internal constructor(
         Result.failure(SiteServicesUiException(error.message ?: genericFailure(providerId)))
     } catch (error: GoogleOAuthException) {
         Result.failure(SiteServicesUiException(error.message ?: genericFailure(providerId)))
+    } catch (error: AccountLimitException) {
+        Result.failure(SiteServicesUiException(error.message.orEmpty()))
     } catch (_: SecurityException) {
         Result.failure(SiteServicesUiException("Secure storage is unavailable. Unlock the device and try again."))
     } catch (_: Exception) {
@@ -481,7 +492,7 @@ class NativeSiteServicesUiGateway internal constructor(
     companion object {
         const val MAXIMUM_VISIBLE_RESOURCES: Int = 500
 
-        fun create(context: Context): NativeSiteServicesUiGateway {
+        fun create(context: Context, accountLimit: AccountLimit): NativeSiteServicesUiGateway {
             val applicationContext = context.applicationContext
             val networkExecutor = Executors.newFixedThreadPool(8) { runnable ->
                 Thread(runnable, "verceltics-site-services").apply { isDaemon = true }
@@ -493,6 +504,7 @@ class NativeSiteServicesUiGateway internal constructor(
                 storageExecutor = Executors.newSingleThreadExecutor { runnable ->
                     Thread(runnable, "verceltics-site-services-storage").apply { isDaemon = true }
                 },
+                accountLimit = accountLimit,
             )
         }
     }

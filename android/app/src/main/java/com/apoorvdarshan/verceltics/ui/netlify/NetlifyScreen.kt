@@ -98,15 +98,9 @@ fun NetlifyRoute(
     val routeBack = {
         if (!viewModel.handleBack()) onBack()
     }
-    // Site details are Pro: close a site restored from saved state once access is locked.
-    LaunchedEffect(proAccess.isConfirmedLocked, state.selectedSiteId) {
-        if (proAccess.isConfirmedLocked && state.selectedSiteId != null) viewModel.closeSite()
-    }
-    // Full API is Pro too, and needs a live connection.
-    LaunchedEffect(proAccess.isConfirmedLocked, apiState.isOpen, state.status) {
-        if (apiState.isOpen && (proAccess.isConfirmedLocked || state.status == NetlifyConnectionStatus.DISCONNECTED)) {
-            viewModel.closeApiWorkspace()
-        }
+    // Full API needs a live connection.
+    LaunchedEffect(apiState.isOpen, state.status) {
+        if (apiState.isOpen && state.status == NetlifyConnectionStatus.DISCONNECTED) viewModel.closeApiWorkspace()
     }
     DisposableEffect(viewModel) {
         viewModel.setRouteVisible(true)
@@ -140,19 +134,17 @@ fun NetlifyRoute(
         onConnect = viewModel::connect,
         onRefresh = viewModel::refresh,
         onCancel = viewModel::cancelOperation,
-        onOpenSite = { siteId -> proAccess.requestPro { viewModel.openSite(siteId) } },
+        onOpenSite = viewModel::openSite,
         onRefreshSite = viewModel::refreshSelectedSite,
         onRequestDisconnect = viewModel::requestDisconnectConfirmation,
         onDismissDisconnect = viewModel::dismissDisconnectConfirmation,
         onConfirmDisconnect = viewModel::confirmDisconnect,
         searchFocusRequestId = siteSearchFocusRequestId,
         modifier = modifier,
-        onOpenCompleteApi = { siteId -> proAccess.requestPro { viewModel.openApiWorkspace(siteId) } },
-        // iOS gates provider links (dashboard, site and console) behind Pro like other tools.
-        onOpenExternalLink = { url -> proAccess.requestPro { openLink(url) } },
-        // Token help is needed before connecting, so it is never gated.
+        onOpenCompleteApi = viewModel::openApiWorkspace,
+        onOpenExternalLink = openLink,
         onOpenCredentialsLink = { openLink(NetlifyLinks.CREDENTIALS_URL) },
-        onRequestRedeploy = viewModel::requestRedeployConfirmation,
+        onRequestRedeploy = { proAccess.requestPro(viewModel::requestRedeployConfirmation) },
         onDismissRedeploy = viewModel::dismissRedeployConfirmation,
         onConfirmRedeploy = viewModel::confirmRedeploy,
         accountActions = NetlifyAccountActions(
@@ -190,11 +182,11 @@ fun NetlifyScreen(
     onConfirmDisconnect: () -> Unit,
     searchFocusRequestId: Int = 0,
     modifier: Modifier = Modifier,
-    /** Pro-gated iOS "Complete API": the dashboard passes null, a site detail its id. */
+    /** iOS "Complete API": the dashboard passes null, a site detail its id. */
     onOpenCompleteApi: (siteId: String?) -> Unit = {},
-    /** Pro-gated provider links: the Netlify dashboard, a site's URL and its overview page. */
+    /** Provider links: the Netlify dashboard, a site's URL and its overview page. */
     onOpenExternalLink: (url: String) -> Unit = {},
-    /** Ungated: Netlify's personal access token page, shown while connecting. */
+    /** Netlify's personal access token page, shown while connecting. */
     onOpenCredentialsLink: () -> Unit = {},
     onRequestRedeploy: () -> Unit = {},
     onDismissRedeploy: () -> Unit = {},
@@ -375,11 +367,10 @@ private fun NetlifyConnectionForm(
         }
     }
     fun submit() {
-        val token = controller.consume() ?: run {
+        val token = controller.read() ?: run {
             localError = "Enter a Netlify personal access token."
             return
         }
-        hasToken = false
         onConnect(token)
     }
     ConnectionFormPage(modifier.testTag("netlify.connectionForm")) {

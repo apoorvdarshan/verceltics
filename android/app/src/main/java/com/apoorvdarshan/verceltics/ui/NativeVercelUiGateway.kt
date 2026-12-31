@@ -3,10 +3,12 @@ package com.apoorvdarshan.verceltics.ui
 import android.content.Context
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
 import com.apoorvdarshan.verceltics.data.account.SecretValue
 import com.apoorvdarshan.verceltics.data.account.VercelAccount
 import com.apoorvdarshan.verceltics.data.account.VercelAccountRepository
 import com.apoorvdarshan.verceltics.data.account.VercelAccounts
+import com.apoorvdarshan.verceltics.data.account.vercelAccountToReplace
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
 import com.apoorvdarshan.verceltics.data.vercel.HttpsVercelFaviconTransport
 import com.apoorvdarshan.verceltics.data.vercel.VercelAnalyticsOverview
@@ -25,6 +27,7 @@ import com.apoorvdarshan.verceltics.data.vercel.VercelProject
 import com.apoorvdarshan.verceltics.data.vercel.VercelProjectScope
 import com.apoorvdarshan.verceltics.data.vercel.VercelTeam
 import com.apoorvdarshan.verceltics.data.vercel.VercelUser
+import com.apoorvdarshan.verceltics.domain.Workspace
 import java.time.Instant
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -60,6 +63,7 @@ class NativeVercelUiGateway private constructor(
     private val executor: ExecutorService,
     private val favicons: VercelFaviconLoader<ImageBitmap>,
     private val avatars: VercelAvatarLoader<ImageBitmap>,
+    private val accountLimit: AccountLimit,
 ) : VercelUiGateway {
     private val accountRepository: VercelAccountRepository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         VercelAccountRepository.create(applicationContext)
@@ -85,16 +89,18 @@ class NativeVercelUiGateway private constructor(
     /**
      * Validates the token and loads its dashboard, then saves it as the active account. Other
      * saved accounts stay saved. Like iOS, the same token updates its saved account in place;
-     * any other token, even for the same Vercel user, is saved as a separate account.
+     * any other token, even for the same Vercel user, is saved as a separate account. When the
+     * account limit leaves no room for one, that user's new token replaces the saved token instead.
      */
     override suspend fun connect(personalToken: String): Result<VercelDashboardUi> = capture {
         val secret = SecretValue.of(personalToken.trim())
         val user = api.newValidatePersonalTokenCall(secret).executeAwait(executor)
         val candidate = api.accountForValidatedUser(user = user, token = secret)
         val connectedDashboard = dashboard(candidate)
+        val replacedAccountId = accountLimit.vercelAccountToReplace(loadSavedAccounts(), candidate)
         val saved = withAccountLock {
             accountRepository.loadAll()
-                .connect(candidate, nowMillis = System.currentTimeMillis())
+                .connect(candidate, nowMillis = System.currentTimeMillis(), replacedAccountId = replacedAccountId)
                 .also(accountRepository::saveAll)
         }
         // A reconnected token keeps its local id and what was saved for it (analytics history).
@@ -593,7 +599,7 @@ class NativeVercelUiGateway private constructor(
         private const val MAXIMUM_PAGES = 200
         private const val ENRICHMENT_CONCURRENCY = 6
 
-        fun create(context: Context): NativeVercelUiGateway {
+        fun create(context: Context, accountLimit: AccountLimit): NativeVercelUiGateway {
             val executor = Executors.newFixedThreadPool(6) { work ->
                 Thread(work, "verceltics-provider").apply { isDaemon = true }
             }
@@ -615,6 +621,7 @@ class NativeVercelUiGateway private constructor(
                     executor = faviconExecutor,
                     decode = { bytes -> VercelAvatarBitmapDecoder.decode(bytes)?.asImageBitmap() },
                 ),
+                accountLimit = accountLimit,
             )
         }
     }

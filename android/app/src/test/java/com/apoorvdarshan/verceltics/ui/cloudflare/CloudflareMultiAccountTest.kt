@@ -1,7 +1,10 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare
 
 import com.apoorvdarshan.verceltics.data.account.AccountEnvelopeCodec
+import com.apoorvdarshan.verceltics.data.account.AccountLimit
+import com.apoorvdarshan.verceltics.data.account.FREE_HOSTING_LIMIT
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.data.account.freeLimit
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAccount
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAccountSummary
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAuthMode
@@ -52,14 +55,40 @@ class CloudflareMultiAccountTest {
     private val connectionStore = CloudflareConnectionStore(repository) { 1_000L }
     private val api = IdentityApi()
     private val transport = FakeCloudflareRestTransport()
-    private val gateway = NativeCloudflareUiGateway(
+    private val gateway = gateway(AccountLimit.Unlimited)
+
+    private fun gateway(accountLimit: AccountLimit) = NativeCloudflareUiGateway(
         connectionStore = connectionStore,
         dataSource = CloudflareDataSource(api),
         networkExecutor = Executors.newSingleThreadExecutor(),
         storageExecutor = Executors.newSingleThreadExecutor(),
         restTransport = transport,
         profileApi = api,
+        accountLimit = accountLimit,
     )
+
+    @Test
+    fun freeKeepsOneLoginAndStillUpdatesEverySavedOne() = runTest {
+        val limit = freeLimit { gateway.savedLogins().getOrThrow().size }
+        val free = gateway(limit)
+        free.connect(CloudflareCredential.globalApiKey("owner@example.com", "global-1")).getOrThrow()
+        free.connect(CloudflareCredential.globalApiKey("owner@example.com", "global-2")).getOrThrow()
+        assertEquals("global-2", (free.loadSavedCredentialForTools() as CloudflareCredential.GlobalApiKey).key.use { it })
+
+        val refused = free.connect(CloudflareCredential.apiToken("token-a")).exceptionOrNull()
+        assertEquals(FREE_HOSTING_LIMIT, refused?.message)
+        assertEquals(1, free.savedLogins().getOrThrow().size)
+
+        limit.askForPro = { true }
+        free.connect(CloudflareCredential.apiToken("token-a")).getOrThrow()
+        assertEquals(2, free.savedLogins().getOrThrow().size)
+
+        // Without Pro again, both logins stay and can be updated.
+        limit.askForPro = { false }
+        free.connect(CloudflareCredential.globalApiKey("owner@example.com", "global-3")).getOrThrow()
+        assertTrue(free.connect(CloudflareCredential.apiToken("token-b")).isFailure)
+        assertEquals(2, free.savedLogins().getOrThrow().size)
+    }
 
     @Test
     fun legacyVersionOneTokenRecordIsTheFirstLoginAndAddingAnotherKeepsItsBytes() = runTest {

@@ -129,7 +129,7 @@ fun PaywallScreen(
                 if (wide) {
                     Row(Modifier.widthIn(max = 980.dp), horizontalArrangement = Arrangement.spacedBy(56.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                            PaywallHero()
+                            PaywallHero(state)
                             ProviderLines()
                             ProBenefits()
                         }
@@ -140,7 +140,7 @@ fun PaywallScreen(
                     }
                 } else {
                     Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                        PaywallHero()
+                        PaywallHero(state)
                         ProviderLines()
                         PlansSection(state, onSelectPlan, onRetryPlans)
                         ProBenefits()
@@ -186,16 +186,16 @@ private fun CloseButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PaywallHero() {
+private fun PaywallHero(state: ProAccessUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageTitle("Open the whole stack.")
-        Text(
-            "Verceltics Pro opens every project, domain, report and provider tool behind the lists you already see.",
-            style = Lines.type.body,
-            color = Lines.colors.textSecondary,
-        )
+        PageTitle(if (state.comebackPlan == null) "Do more with Pro." else "Welcome back.")
+        Text(paywallMessage(state), style = Lines.type.body, color = Lines.colors.textSecondary)
     }
 }
+
+internal fun paywallMessage(state: ProAccessUiState): String = state.comebackPlan?.let { yearly ->
+    "Your first year of Pro is ${yearly.comebackPrice}, then ${yearly.price} a year."
+} ?: "Everything you connect is free to view. Pro lets you make changes and connect as many accounts as you like."
 
 /** Every service the app connects to, as stops on its workspace's line. */
 @Composable
@@ -207,7 +207,7 @@ private fun ProviderLines() {
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(900, easing = EaseInOut)) }
     Column(
         modifier = Modifier.clearAndSetSemantics {
-            contentDescription = "Pro includes ${counts.sum()} integrations: ${counts[0]} hosting platforms, " +
+            contentDescription = "Works with ${counts.sum()} integrations: ${counts[0]} hosting platforms, " +
                 "${counts[1]} registrars, and ${counts[2]} site services"
         },
         verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -270,8 +270,12 @@ private val Workspace.laneDetail: String
 private fun ProBenefits() {
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Benefit(
-            "The full tools of every provider",
-            "Dashboards, reports, API catalogs and actions that ask before they change anything.",
+            "Make changes from your phone",
+            "Redeploy, roll back, edit DNS, clear caches and send API requests that write.",
+        )
+        Benefit(
+            "Unlimited accounts",
+            "Free includes one hosting, one registrar and one site account. Pro has no limit.",
         )
         Benefit(
             "Your credentials stay with you",
@@ -319,11 +323,12 @@ private fun PlansSection(
 
             else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 state.plan(ProPlanKind.YEARLY)?.let { yearly ->
+                    val comebackPrice = state.comebackPlan?.comebackPrice
                     PlanCard(
-                        plan = yearly,
+                        plan = if (comebackPrice == null) yearly else yearly.copy(price = comebackPrice, freeTrial = null),
                         label = "Yearly",
-                        detail = "per year",
-                        badge = yearly.freeTrial?.badgeText ?: "Best value",
+                        detail = if (comebackPrice == null) "per year" else "first year, then ${yearly.price} per year",
+                        badge = if (comebackPrice == null) yearly.freeTrial?.badgeText ?: "Best value" else "Welcome back offer",
                         isSelected = state.selectedPlanId == yearly.packageId,
                         enabled = !state.isTransactionInFlight,
                         onSelect = onSelectPlan,
@@ -494,6 +499,7 @@ private fun PurchaseBar(state: ProAccessUiState, onPurchase: () -> Unit) {
 internal fun subscribeButtonLabel(state: ProAccessUiState): String {
     if (state.isLoadingPlans) return "Loading plans"
     val plan = state.selectedPlan ?: return "Choose a plan"
+    if (state.isComebackSelected) return "Get a year for ${plan.comebackPrice}"
     return when (plan.kind) {
         ProPlanKind.LIFETIME -> "Buy lifetime access"
         ProPlanKind.YEARLY -> plan.freeTrial?.let { "Start ${it.badgeText}" } ?: "Subscribe yearly"
@@ -503,7 +509,10 @@ internal fun subscribeButtonLabel(state: ProAccessUiState): String {
 
 internal fun purchaseDisclosure(state: ProAccessUiState): String {
     if (state.isLoadingPlans) return "Loading current prices and eligibility from Google Play."
-    val plan = state.selectedPlan ?: return "Choose a plan to open Pro details and tools across every workspace."
+    val plan = state.selectedPlan ?: return "Choose a plan to make changes and add more accounts."
+    if (state.isComebackSelected) {
+        return "${plan.comebackPrice} for the first year, then ${plan.price} per year. Renews annually until canceled."
+    }
     return when (plan.kind) {
         ProPlanKind.LIFETIME -> "${plan.price} one-time purchase. No renewal."
         ProPlanKind.YEARLY -> plan.freeTrial?.let { trial ->

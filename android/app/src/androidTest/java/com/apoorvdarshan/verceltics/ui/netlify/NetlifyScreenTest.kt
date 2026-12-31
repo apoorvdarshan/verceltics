@@ -1,11 +1,8 @@
 package com.apoorvdarshan.verceltics.ui.netlify
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -25,12 +22,10 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyLinks
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
-import com.apoorvdarshan.verceltics.ui.billing.ProAccess
+import com.apoorvdarshan.verceltics.ui.billing.FreeAccess
 import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -224,43 +219,30 @@ class NetlifyScreenTest {
     }
 
     @Test
-    fun routeGatesDashboardLinkBehindProAndOpensItForPro() {
-        val opened = mutableListOf<String>()
-        val uriHandler = object : UriHandler {
-            override fun openUri(uri: String) {
-                opened += uri
-            }
-        }
-        var paywallRequests = 0
-        var unlocked = false
-        val access = ProAccess(isUnlocked = false, isConfirmedLocked = false) { onUnlocked ->
-            paywallRequests += 1
-            if (unlocked) onUnlocked()
-        }
+    fun routeOpensNetlifyAndSitesForFreeAndAsksForProBeforeRedeploying() {
+        val free = FreeAccess()
         val viewModel = NetlifyViewModel(RouteGateway, SavedStateHandle())
         composeRule.setContent {
-            VercelticsTheme {
-                CompositionLocalProvider(LocalProAccess provides access, LocalUriHandler provides uriHandler) {
-                    NetlifyRoute(viewModel = viewModel, onBack = {})
-                }
-            }
+            VercelticsTheme { free.Provide { NetlifyRoute(viewModel = viewModel, onBack = {}) } }
         }
         composeRule.waitUntil(5_000) { viewModel.uiState.value.status == NetlifyConnectionStatus.CONNECTED }
-        val dashboard = composeRule.onNodeWithTag("netlify.dashboard")
-        dashboard.performScrollToNode(hasTestTag("netlify.openDashboard"))
+        composeRule.onNodeWithTag("netlify.dashboard").performScrollToNode(hasTestTag("netlify.openDashboard"))
         composeRule.onNodeWithTag("netlify.openDashboard").performClick()
         composeRule.runOnIdle {
-            assertEquals(1, paywallRequests)
-            assertTrue(opened.isEmpty())
+            assertEquals(listOf(NetlifyLinks.DASHBOARD_URL), free.openedLinks)
+            viewModel.openSite(SITE.id)
         }
+        composeRule.waitUntil(5_000) { viewModel.uiState.value.selectedSiteWorkspace != null }
+        composeRule.onNodeWithTag("netlify.siteDetail").performScrollToNode(hasTestTag("netlify.redeploy"))
+        assertEquals("Viewing is free.", 0, free.paywalls)
 
-        // Completing the purchase resumes the tap and opens Netlify's dashboard.
-        unlocked = true
-        composeRule.onNodeWithTag("netlify.openDashboard").performClick()
+        composeRule.onNodeWithTag("netlify.redeploy").performClick()
+        composeRule.onNodeWithTag("netlify.redeployDialog").assertDoesNotExist()
         composeRule.runOnIdle {
-            assertEquals(2, paywallRequests)
-            assertEquals(listOf(NetlifyLinks.DASHBOARD_URL), opened)
+            assertEquals(1, free.paywalls)
+            free.buyPro()
         }
+        composeRule.onNodeWithTag("netlify.redeployDialog").assertIsDisplayed()
     }
 
     private object RouteGateway : NetlifyUiGateway {

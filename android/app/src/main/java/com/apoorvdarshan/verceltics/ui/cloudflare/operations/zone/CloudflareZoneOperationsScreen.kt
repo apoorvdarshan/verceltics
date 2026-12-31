@@ -26,6 +26,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareZo
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareZoneSetting
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.zone.CloudflareZoneSettingEditing
 import com.apoorvdarshan.verceltics.data.network.ProviderJsonValue
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -70,6 +71,7 @@ internal fun CloudflareZoneOperationsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     LaunchedEffect(context.refreshSignal) { viewModel.onRefreshSignal(context.refreshSignal) }
 
     CloudflareConfirmationHost(viewModel)
@@ -112,7 +114,7 @@ internal fun CloudflareZoneOperationsScreen(
             ) {
                 SecondaryButton(
                     "Activation check",
-                    onClick = viewModel::requestActivationCheck,
+                    onClick = { proAccess.requestPro(viewModel::requestActivationCheck) },
                     isBusy = CloudflareZoneOperationsViewModel.WORKING_ACTIVATION in working,
                     testTag = "cloudflare.zoneOps.activation",
                 )
@@ -130,14 +132,25 @@ internal fun CloudflareZoneOperationsScreen(
                 isLoading = state.isLoading,
                 error = state.dnssecError,
                 working = CloudflareZoneOperationsViewModel.WORKING_DNSSEC in working,
-                onToggle = viewModel::requestDnssec,
+                onToggle = { enabled -> proAccess.requestPro { viewModel.requestDnssec(enabled) } },
             )
         }
         item("dns-settings") {
-            DnsSettingsPanel(state.dnsSettings, state.isLoading, state.dnsSettingsError, onEdit = viewModel::openDnsSettingsEditor)
+            DnsSettingsPanel(
+                state.dnsSettings,
+                state.isLoading,
+                state.dnsSettingsError,
+                onEdit = { proAccess.requestPro(viewModel::openDnsSettingsEditor) },
+            )
         }
         item("zone-settings") {
-            ZoneSettingsPanel(state.settings, state.isLoading, state.settingsError, working, onEdit = viewModel::openSettingEditor)
+            ZoneSettingsPanel(
+                state.settings,
+                state.isLoading,
+                state.settingsError,
+                working,
+                onEdit = { setting -> proAccess.requestPro { viewModel.openSettingEditor(setting) } },
+            )
         }
         if (zone != null) {
             item("identity") { MetadataPanel("Identity and ownership", identityRows(zone)) }
