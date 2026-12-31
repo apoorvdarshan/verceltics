@@ -8,6 +8,22 @@ heading, quote, bold and code markers are dropped; App Store: 4000 characters at
 Google Play: 500). A tag without a section gets generated GitHub release notes, and a
 What's New upload for it fails. Each tag may have only one section.
 
+## ios-v2.2
+
+Viewing is now free. Connect one hosting, one registrar and one site account and open every project, dashboard, report and log without paying.
+
+- **Verceltics Pro** is for making changes, such as redeploying, editing DNS and clearing caches, and for connecting as many accounts as you like.
+- **Lower prices** in every plan: Monthly, Yearly and Lifetime.
+- **New look** across iPhone, iPad and iPhone Duo, with clearer lists, charts and domain renewals in light and dark.
+
+## android-v1.1.0
+
+Viewing is now free. Connect one hosting, one registrar and one site account and open every project, dashboard, report and log without paying.
+
+- Verceltics Pro is for making changes, such as redeploying and editing DNS, and for connecting as many accounts as you like.
+- Lower prices for Monthly, Yearly and Lifetime.
+- A new look across the whole app, in light and dark.
+
 ## ios-v2.1.3
 
 Explore a fictional workspace without connecting an account. Try project analytics, deployment logs, domain details, sample DNS edits and a mobile performance report. The About screen now links to the Verceltics LinkedIn company page.

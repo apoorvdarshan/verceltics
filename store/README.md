@@ -212,8 +212,8 @@ store/app-store/screenshots/iphone/      App Store iPhone 6.7" screenshots (1290
 store/app-store/screenshots/ipad/        App Store iPad 13" screenshots (2048×2732)
 store/app-store/screenshots/iphone-duo/  optional: iPhone Duo screenshots, outer screen 1398×2034
 store/app-store/screenshots/watch/       optional: Apple Watch screenshots, by frame size
-store/creative/ios/header/               one product page header PNG, exactly 3840×1646 (empty for now)
-store/creative/ios/search-results/       one search results PNG or JPEG, 3:2, 1920 to 3840 wide (empty for now)
+store/creative/ios/header/               one product page header PNG, exactly 3840×1646 (street-toys.png)
+store/creative/ios/search-results/       one search results PNG or JPEG, 3:2, 1920 to 3840 wide (street-toys.png)
 store/google-play/screenshots/phone/     Play phone screenshots (1080×1920), uploaded as they are
 RELEASE_NOTES.md            ## ios-vX.Y / ## android-vX.Y → GitHub Release + What's New
 ```
@@ -230,9 +230,7 @@ only read, never rewritten or resized. A screenshot upload replaces that store's
 one image at a time, so a failed run can leave a mixed set: inspect App Store Connect
 before rerunning.
 
-Both header and search results image folders are empty (each holds only a README),
-so keep `IOS_UPLOAD_CREATIVE_ASSETS` off until an image is committed. To change an
-image later, commit it under a new file name: App Store Connect matches Asset Library
+To change the header or search results image, commit it under a new file name: App Store Connect matches Asset Library
 images by file name and size.
 
 ## Verifying Android downloads

@@ -66,8 +66,8 @@ android {
         applicationId = "com.apoorvdarshan.verceltics"
         minSdk = 28
         targetSdk = 36
-        versionCode = 48
-        versionName = "1.0.4"
+        versionCode = 49
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

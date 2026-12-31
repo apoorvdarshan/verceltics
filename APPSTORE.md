@@ -40,7 +40,7 @@ https://verceltics.com/terms
 This app uses provider API credentials or Google OAuth and does not ask for provider account passwords. Credentials and OAuth tokens are stored locally with device-only Keychain protection and are not sent to Verceltics infrastructure.
 
 To test:
-1. On the first 2.1 launch, tap "Close" on the optional developer/community introduction to enter the app. The introduction stays pending until explicitly closed. On a clean install, then tap "Choose what to connect" on the connection welcome screen and choose Hosting, Registrars, or Sites. Existing connected users skip the connection welcome.
+1. On the first launch, tap "Close" on the optional developer/community introduction to enter the app. The introduction stays pending until explicitly closed. On a clean install, then tap "Choose what to connect" on the connection welcome screen and choose Hosting, Registrars, or Sites. Existing connected users skip the connection welcome.
 2. Select Vercel and paste a personal access token from https://vercel.com/account/tokens, or choose another provider and follow its on-screen credential instructions.
 3. Google Search Console, Google Analytics, and Firebase Hosting use Google's OAuth authorization flow instead of a pasted password.
 4. Hosting accounts appear in Hosting, registrar accounts in Registrars, and site-service accounts in Sites. After connecting an account, use that workspace's top-left account menu to add or switch accounts.
