@@ -1,10 +1,10 @@
 # Street toys store artwork · en-US
 
-Approved source assets for the App Store: 4 iPhone, 4 iPad and 2 iPhone Duo screenshots, and 2 separate listing graphics. Every placement has its own composition. This inventory records upload inputs, not publication status or the sizes Apple scales by itself.
+Approved source assets for 19 placements: 4 iPhone, 4 iPad, 2 iPhone Duo and 6 Android phone screenshots, and 3 separate listing graphics. Every placement has its own composition. This inventory records upload inputs, not publication status or the sizes Apple scales by itself.
 
 Export paths are relative to `store/`. The working files are in `~/Downloads/Verceltics-street-store-art-2026-12-31/`: `Working/art.html` holds every layout, `node Working/export.mjs [set]` renders them, `Working/shots/` has the dark simulator captures (sample data) and `Working/cut/` the AI-made toy cut-outs.
 
-Google Play still uses the Ivory set until its new artwork is approved: 6 phone screenshots and 1 feature graphic. No Android tablet, foldable, Chromebook or Watch gallery is configured.
+No Android tablet, foldable, Chromebook or Watch gallery is configured.
 
 | Destination | Order | Headline / subject | Pixels | Source capture | Upload asset |
 |---|---:|---|---|---|---|
@@ -20,3 +20,10 @@ Google Play still uses the Ivory set until its new artwork is approved: 6 phone 
 | App Store · iPhone Duo | 02 | Inner display / Unfold the whole picture (landscape screen on portrait canvas) | 2007 × 2853 | `shots/duo-inner-analytics-dark.png` | `app-store/screenshots/iphone-duo/02-inner.png` |
 | App Store · product-page header | 01 | Verceltics wordmark, three phones and toys | 3840 × 1646 | `shots/iphone-{hosting,analytics,registrars}-dark.png` | `creative/ios/header/street-toys.png` |
 | App Store · search results | 01 | Know your traffic | 1920 × 1280 | `shots/iphone-analytics-dark.png` | `creative/ios/search-results/street-toys.png` |
+| Google Play · phone | 01 | 27 services. One app. | 1080 × 1920 | `shots/android-welcome-dark.png` | `google-play/screenshots/phone/01-welcome.png` |
+| Google Play · phone | 02 | Every project on one line | 1080 × 1920 | `shots/android-hosting-dark.png` | `google-play/screenshots/phone/02-hosting.png` |
+| Google Play · phone | 03 | Know your traffic | 1080 × 1920 | `shots/android-analytics-dark.png` | `google-play/screenshots/phone/03-analytics.png` |
+| Google Play · phone | 04 | Keep an eye on your sites | 1080 × 1920 | `shots/android-sites-dark.png` | `google-play/screenshots/phone/04-sites.png` |
+| Google Play · phone | 05 | See what they search | 1080 × 1920 | `shots/android-search-console-dark.png` | `google-play/screenshots/phone/05-search-console.png` |
+| Google Play · phone | 06 | What’s expiring? | 1080 × 1920 | `shots/android-registrar-dark.png` | `google-play/screenshots/phone/06-registrar.png` |
+| Google Play · feature graphic | 01 | Know your traffic | 1024 × 500 | `shots/android-analytics-dark.png` | `google-play/feature-graphic.jpg` |
