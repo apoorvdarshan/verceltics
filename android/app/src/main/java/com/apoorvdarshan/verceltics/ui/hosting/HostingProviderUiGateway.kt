@@ -65,7 +65,7 @@ interface HostingProviderUiGateway {
     suspend fun refreshAccountProfiles(providerId: String): Result<List<ProviderAccountUi>> = accounts(providerId)
 
     /**
-     * Complete API catalog for [providerId]. [bundled] loads this build's catalog; Railway's live
+     * Full API catalog for [providerId]. [bundled] loads this build's catalog; Railway's live
      * gateway replaces it with operations discovered from the authenticated GraphQL schema.
      */
     suspend fun loadApiCatalog(
@@ -81,7 +81,7 @@ interface HostingProviderUiGateway {
     }
 
     /**
-     * Sends one Complete API raw request with the saved credentials. HTTP errors are returned as
+     * Sends one full API raw request with the saved credentials. HTTP errors are returned as
      * responses; only validation, transport and credential problems fail.
      */
     suspend fun sendApiRequest(providerId: String, request: ProviderRawRequest): Result<ProviderRawResponse> =
@@ -89,7 +89,7 @@ interface HostingProviderUiGateway {
 
     companion object {
         const val SAMPLE_API_UNAVAILABLE: String =
-            "Sample data can’t send live API requests. Connect an account to use the Complete API."
+            "Sample data can’t send live API requests. Connect an account to use the full API."
     }
 }
 
@@ -133,7 +133,7 @@ data class HostingResourceUi(
     val dashboardUrl: String,
     /** Non-secret provider hints the adapters need (Fly app name, Amplify branch, …). */
     val metadata: Map<String, String> = emptyMap(),
-    /** Where the Complete API manual request starts for this resource (iOS `defaultPath`). */
+    /** Where the full API manual request starts for this resource (iOS `defaultPath`). */
     val apiExplorerPath: String? = null,
 )
 
@@ -148,7 +148,7 @@ data class HostingDashboardUi(
     val cacheState: HostingCacheState,
     /** Provider console home (iOS "Dashboard" action, Pro). */
     val dashboardUrl: String,
-    /** Where the Complete API manual request starts (iOS `defaultPath`). */
+    /** Where the full API manual request starts (iOS `defaultPath`). */
     val apiExplorerPath: String? = null,
 )
 

@@ -108,7 +108,7 @@ class CloudflareRestClientTest {
         transport.enqueueJson(CloudflareHttpMethod.GET, "/zones/c", "[1,2]")
         val api = errorFor("a")
         assertEquals(CloudflareOperationException.Kind.API, api.kind)
-        assertEquals("Invalid [code 9000 · /name]", api.userMessage)
+        assertEquals("Invalid [code 9000, /name]", api.userMessage)
         assertEquals("Cloudflare request failed (200): Cloudflare reported an unsuccessful request.", errorFor("b").userMessage)
         assertEquals("Cloudflare returned data the app could not parse.", errorFor("c").userMessage)
     }

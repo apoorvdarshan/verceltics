@@ -41,14 +41,11 @@ class VercelWorkspaceScreenTest {
     }
 
     @Test
-    fun cardsShowDomainRepositoryFrameworkAndTeamNewestDeployFirst() {
+    fun rowsShowDomainAndLatestCommitNewestDeployFirst() {
         setWorkspace(FakeVercelGateway())
 
         composeRule.onNodeWithTag("workspace.hosting.project.prj_fresh").assertIsDisplayed()
         composeRule.onNodeWithText("studio.example", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("acme/web", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Next.js", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Studio", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Ship the pricing refresh", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("vercel.project.freshDeploy", useUnmergedTree = true).assertIsDisplayed()
 
@@ -237,13 +234,13 @@ class VercelWorkspaceScreenTest {
         composeRule.onNodeWithText("How to get your token").assertIsDisplayed()
         listOf(
             "Go to vercel.com/account/tokens",
-            "Tap \"Create Token\"",
-            "Name it anything (e.g. Verceltics)",
-            "Set scope to your account",
-            "Copy and paste below",
+            "Tap Create Token",
+            "Give it any name, for example Verceltics",
+            "Set its scope to your account",
+            "Copy it and paste it below",
         ).forEach { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
         composeRule.onNodeWithTag("vercel.openTokensPage").assertIsDisplayed()
-        composeRule.onNodeWithText("Open Vercel Tokens Page").assertIsDisplayed()
+        composeRule.onNodeWithText("Open Vercel tokens page").assertIsDisplayed()
     }
 
     private fun setWorkspace(

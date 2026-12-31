@@ -1,24 +1,25 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare
 
 import androidx.compose.ui.test.assertCountEquals
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTextInput
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAuthMode
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareCredential
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -118,7 +119,7 @@ class CloudflareScreenTest {
 
         compose.onNodeWithTag("cloudflare.removeAllDialog").assertIsDisplayed()
         compose.onNodeWithText("Remove all Cloudflare accounts?").assertIsDisplayed()
-        compose.onNodeWithText("REMOVE ALL ACCOUNTS").performClick()
+        compose.onNodeWithText("Remove all accounts").performClick()
 
         compose.runOnIdle { assertEquals(1, confirmed) }
     }
@@ -147,8 +148,8 @@ class CloudflareScreenTest {
         compose.onNodeWithTag("cloudflare.dashboard").performScrollToNode(hasTestTag("cloudflare.search"))
         compose.onNodeWithTag("cloudflare.search").performTextInput("missing")
         compose.onAllNodesWithTag("cloudflare.zone.zone-one").assertCountEquals(0)
-        compose.onNodeWithTag("cloudflare.dashboard").performScrollToNode(hasText("No zones match “missing”."))
-        compose.onNodeWithText("No zones match “missing”.").assertIsDisplayed()
+        compose.onNodeWithTag("cloudflare.dashboard").performScrollToNode(hasTestTag("cloudflare.noMatches"))
+        compose.onNodeWithText("Nothing in this Cloudflare account matches “missing”.").assertIsDisplayed()
 
         compose.onNodeWithTag("cloudflare.dashboard").performScrollToNode(hasTestTag("cloudflare.search.clear"))
         compose.onNodeWithTag("cloudflare.search.clear").performClick()
@@ -218,12 +219,9 @@ class CloudflareScreenTest {
 
         compose.onNodeWithTag("cloudflare.resourceDetail").assertIsDisplayed()
         compose.onNodeWithText("verceltics.app").assertIsDisplayed()
-        compose.onNodeWithText("Pro").assertIsDisplayed()
-        compose.onNodeWithTag("cloudflare.resourceDetail").performScrollToNode(
-            hasText("Read-only Cloudflare data fetched for Production. No mutation controls are available."),
-        )
-        compose.onNodeWithText("Read-only Cloudflare data fetched for Production. No mutation controls are available.")
-            .assertIsDisplayed()
+        compose.onAllNodesWithText("Pro").onFirst().assertIsDisplayed()
+        compose.onNodeWithTag("cloudflare.resourceDetail").performScrollToNode(hasTestTag("cloudflare.operationsUnavailable"))
+        compose.onNodeWithText("Sample data is read-only").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.back").performClick()
         compose.runOnIdle { assertEquals(true, backed) }
     }
@@ -254,9 +252,9 @@ class CloudflareScreenTest {
         compose.onNodeWithTag("cloudflare.connectionForm").assertIsDisplayed()
         compose.runOnIdle { assertNull(connected) }
         compose.onNodeWithTag("cloudflare.authMode.apiToken").performClick()
-        compose.onNodeWithText("Connect with scoped API token").assertIsDisplayed()
+        compose.onNodeWithText("Use a scoped API token").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.token").performTextInput("scoped-token")
-        compose.onNodeWithTag("cloudflare.connectionForm").performScrollToNode(hasTestTag("cloudflare.connect"))
+        compose.onNodeWithTag("cloudflare.connect").performScrollTo()
         compose.onNodeWithTag("cloudflare.connect").performClick()
         compose.runOnIdle {
             val token = connected as CloudflareCredential.ApiToken
@@ -294,20 +292,20 @@ class CloudflareScreenTest {
         }
 
         compose.onNodeWithTag("cloudflare.authMode.globalKey").assertIsSelected()
-        compose.onNodeWithText("Connect with Global API Key").assertIsDisplayed()
-        compose.onNodeWithText("In API Keys, tap View beside Global API Key").assertIsDisplayed()
-        compose.onNodeWithTag("cloudflare.connectionForm").performScrollToNode(hasTestTag("cloudflare.openApiTokens"))
+        compose.onNodeWithText("Use your Global API Key").assertIsDisplayed()
+        compose.onNodeWithText("Tap View beside Global API Key and confirm it’s you").assertIsDisplayed()
+        compose.onNodeWithTag("cloudflare.openApiTokens").performScrollTo()
         compose.onNodeWithTag("cloudflare.openApiTokens").performClick()
         compose.runOnIdle { assertEquals("https://dash.cloudflare.com/profile/api-tokens", opened) }
 
-        compose.onNodeWithTag("cloudflare.connectionForm").performScrollToNode(hasTestTag("cloudflare.globalKey"))
+        compose.onNodeWithTag("cloudflare.globalKey").performScrollTo()
         compose.onNodeWithTag("cloudflare.globalKey").performTextInput("global-key-123")
-        compose.onNodeWithTag("cloudflare.connectionForm").performScrollToNode(hasTestTag("cloudflare.connect"))
+        compose.onNodeWithTag("cloudflare.connect").performScrollTo()
         // The key alone is not enough: iOS requires the login email too.
         compose.onNodeWithTag("cloudflare.connect").assertIsNotEnabled()
-        compose.onNodeWithTag("cloudflare.connectionForm").performScrollToNode(hasTestTag("cloudflare.email"))
+        compose.onNodeWithTag("cloudflare.email").performScrollTo()
         compose.onNodeWithTag("cloudflare.email").performTextInput("Owner@Example.com")
-        compose.onNodeWithTag("cloudflare.connectionForm").performScrollToNode(hasTestTag("cloudflare.connect"))
+        compose.onNodeWithTag("cloudflare.connect").performScrollTo()
         compose.onNodeWithTag("cloudflare.connect").assertIsEnabled().performClick()
 
         compose.runOnIdle {
@@ -347,10 +345,8 @@ class CloudflareScreenTest {
             }
         }
 
-        compose.onNodeWithText("owner@example.com · Global API Key · writes confirmed").assertIsDisplayed()
+        compose.onNodeWithText("owner@example.com").assertIsDisplayed()
         compose.onAllNodesWithText("read-only", substring = true, ignoreCase = true).assertCountEquals(0)
-        compose.onNodeWithTag("cloudflare.dashboard").performScrollToNode(hasTestTag("cloudflare.writeNotice"))
-        compose.onNodeWithText("Write access is guarded").assertIsDisplayed()
 
         compose.onNodeWithTag("cloudflare.dashboard").performScrollToNode(hasTestTag("cloudflare.search"))
         compose.onNodeWithTag("cloudflare.search").performTextInput("shop.verceltics.app")

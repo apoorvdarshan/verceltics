@@ -85,7 +85,7 @@ object SampleSiteServicesUiGateway : SiteServicesUiGateway {
         val now = System.currentTimeMillis()
         val (name, detail, status, resources, metrics) = when (providerId) {
             "googleAnalytics" -> Quintuple(
-                "Google Analytics · 2 properties", "apoorv@example.com", "Connected",
+                "Google Analytics, 2 properties", "apoorv@example.com", "Connected",
                 listOf(
                     resource(
                         "properties/100200300", "Studio website", "https://studio.example", "Reporting",
@@ -94,7 +94,7 @@ object SampleSiteServicesUiGateway : SiteServicesUiGateway {
                         metadata = mapOf("propertyID" to "100200300"),
                     ),
                     resource(
-                        "properties/100200301", "Docs portal", "2 web streams · Studio", "Reporting · Property-wide",
+                        "properties/100200301", "Docs portal", "2 web streams, Studio", "Reporting, property-wide",
                         metric("ga4.activeUsers", "Active Users", 6_210.0, SiteMetricUnit.COUNT),
                         metric("ga4.engagementRate", "Engagement Rate", 63.4, SiteMetricUnit.PERCENT),
                         metadata = mapOf("propertyID" to "100200301"),
@@ -108,23 +108,23 @@ object SampleSiteServicesUiGateway : SiteServicesUiGateway {
                 ),
             )
             "bingWebmaster" -> Quintuple(
-                "Bing Webmaster · 2 sites", null, "Connected",
+                "Bing Webmaster, 2 sites", null, "Connected",
                 listOf(
                     resource(
                         "https://studio.example/", "studio.example", "https://studio.example/", "Verified",
-                        metric("bing.clicks", "Clicks · 30d", 1_284.0, SiteMetricUnit.COUNT),
-                        metric("bing.impressions", "Impressions · 30d", 41_900.0, SiteMetricUnit.COUNT),
+                        metric("bing.clicks", "Clicks, 30 days", 1_284.0, SiteMetricUnit.COUNT),
+                        metric("bing.impressions", "Impressions, 30 days", 41_900.0, SiteMetricUnit.COUNT),
                     ),
                     resource(
                         "https://docs.studio.example/", "docs.studio.example", "https://docs.studio.example/", "Verified",
-                        metric("bing.clicks", "Clicks · 30d", 312.0, SiteMetricUnit.COUNT),
-                        metric("bing.impressions", "Impressions · 30d", 9_870.0, SiteMetricUnit.COUNT),
+                        metric("bing.clicks", "Clicks, 30 days", 312.0, SiteMetricUnit.COUNT),
+                        metric("bing.impressions", "Impressions, 30 days", 9_870.0, SiteMetricUnit.COUNT),
                     ),
                 ),
                 listOf(count("bing.sites", "Sites", 2.0), count("bing.verified", "Verified", 2.0), count("bing.clicks", "Clicks", 1_596.0)),
             )
             "clarity" -> Quintuple(
-                "Studio website", null, "Live insights · 3d",
+                "Studio website", null, "Live insights, 3 days",
                 listOf(
                     resource(
                         "https://studio.example", "Studio website", "https://studio.example", "Connected",
@@ -185,7 +185,7 @@ object SampleSiteServicesUiGateway : SiteServicesUiGateway {
                 listOf(count("umami.pageviews", "Page Views", 29_778.0), count("umami.visitors", "Visitors", 12_507.0)),
             )
             "uptimeRobot" -> Quintuple(
-                "UptimeRobot · 3 monitors", null, "All operational",
+                "UptimeRobot, 3 monitors", null, "All operational",
                 listOf(
                     resource(
                         "790001", "Studio homepage", "https://studio.example", "Up",
@@ -210,7 +210,7 @@ object SampleSiteServicesUiGateway : SiteServicesUiGateway {
                 ),
             )
             else -> Quintuple(
-                "Better Stack · 2 monitors", null, "All operational",
+                "Better Stack, 2 monitors", null, "All operational",
                 listOf(
                     resource(
                         "2450001", "Studio website", "https://studio.example", "Up",
@@ -282,7 +282,7 @@ object SampleSiteServicesUiGateway : SiteServicesUiGateway {
         )
         val overview = SiteDetailSection(
             id = "${request.providerId}.overview",
-            title = "Overview · ${dates.first()} – ${dates.last()}",
+            title = "Overview, ${dates.first()} – ${dates.last()}",
             fields = resource.metrics.map { SiteDetailField(it.key.substringAfterLast('.'), it.label, ProviderJsonValue.Num.of(it.value)) } +
                 SiteDetailField("status", "Status", ProviderJsonValue.Str(resource.status ?: "Connected")),
         )

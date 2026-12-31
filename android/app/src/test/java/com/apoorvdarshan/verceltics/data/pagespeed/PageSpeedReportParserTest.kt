@@ -143,7 +143,7 @@ class PageSpeedReportParserTest {
         assertEquals("120 ms", formatCruxValue(120.0, PageSpeedCruxUnit.MILLISECONDS, Locale.US))
         assertEquals("0.05", formatCruxValue(0.05, PageSpeedCruxUnit.UNITLESS, Locale.US))
         assertTrue(cruxBinLabel(0.0, 2_500.0, PageSpeedCruxUnit.MILLISECONDS, 0, 3).startsWith("Good"))
-        assertTrue(cruxBinLabel(4_000.0, null, PageSpeedCruxUnit.MILLISECONDS, 2, 3).startsWith("Poor · ≥"))
+        assertTrue(cruxBinLabel(4_000.0, null, PageSpeedCruxUnit.MILLISECONDS, 2, 3).startsWith("Poor, over "))
     }
 
     companion object {

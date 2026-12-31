@@ -1,6 +1,7 @@
 package com.apoorvdarshan.verceltics.ui.registrar
 
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarProvider
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,48 +22,45 @@ class RegistrarPresentationTest {
         val summary = RegistrarPortfolioSummary.of(domains, NOW)
 
         assertEquals(4, summary.domainCount)
-        assertEquals(2, summary.attentionCount)
+        assertEquals(1, summary.expiredCount)
+        assertEquals(1, summary.expiringCount)
         assertEquals(2, summary.autoRenewCount)
         assertEquals(1, summary.unknownExpiryCount)
-        assertEquals(0.5f, summary.healthFraction)
-        assertEquals("2 need attention", summary.healthLabel)
-        assertEquals(RegistrarTone.WARNING, summary.healthTone)
+        assertEquals(30, summary.nextExpiryDays)
+        assertEquals("1 domain has expired, and 1 more will within 30 days.", summary.headline)
+        assertEquals("4 domains, 2 on auto-renew", summary.description)
 
-        val unknownOnly = RegistrarPortfolioSummary.of(listOf(domain("a", 90), domain("b", null)), NOW)
-        assertEquals("1 unknown", unknownOnly.healthLabel)
-        assertEquals(RegistrarTone.NEUTRAL, unknownOnly.healthTone)
-        val clear = RegistrarPortfolioSummary.of(listOf(domain("a", 90)), NOW)
-        assertEquals("Clear", clear.healthLabel)
-        assertEquals(RegistrarTone.SUCCESS, clear.healthTone)
-        assertEquals(1f, clear.healthFraction)
-        val empty = RegistrarPortfolioSummary.of(emptyList(), NOW)
-        assertEquals("No data", empty.healthLabel)
-        assertEquals(0f, empty.healthFraction)
+        fun headline(vararg days: Int?) =
+            RegistrarPortfolioSummary.of(days.mapIndexed { index, it -> domain("$index.example", it) }, NOW).headline
+        assertEquals("2 domains have expired.", headline(-3, -40, 90))
+        assertEquals("1 domain expires in the next 30 days.", headline(18, 90))
+        assertEquals("Nothing expires in the next 30 days.", headline(90, null))
+        assertEquals("No expiry dates came back for these domains.", headline(null, null))
+        assertEquals("No domains here yet.", headline())
     }
 
     @Test
-    fun expiryTilesAndTonesMatchIosRows() {
-        assertEquals("18" to "DAYS", registrarExpiryValue(expires(18), NOW))
-        assertEquals("3" to "EXPIRED", registrarExpiryValue(expires(-3), NOW))
-        assertEquals("—" to "UNKNOWN", registrarExpiryValue(null, NOW))
-        assertEquals(RegistrarTone.SUCCESS, registrarExpiryTone(expires(31), NOW))
-        assertEquals(RegistrarTone.WARNING, registrarExpiryTone(expires(30), NOW))
-        assertEquals(RegistrarTone.WARNING, registrarExpiryTone(expires(0), NOW))
-        assertEquals(RegistrarTone.DANGER, registrarExpiryTone(expires(-1), NOW))
-        assertEquals(RegistrarTone.NEUTRAL, registrarExpiryTone(null, NOW))
+    fun expiryLabelsSayHowLongIsLeft() {
+        assertEquals("18 days", registrarExpiryLabel(18))
+        assertEquals("1 day", registrarExpiryLabel(1))
+        assertEquals("Today", registrarExpiryLabel(0))
+        assertEquals("Expired 3 days ago", registrarExpiryLabel(-3))
+        assertEquals("No expiry date", registrarExpiryLabel(null))
+        val sorted = listOf(domain("later", 90), domain("unknown", null), domain("soon", 3)).bySoonestExpiry()
+        assertEquals(listOf("soon", "later", "unknown"), sorted.map { it.name })
     }
 
     @Test
     fun statusToneFollowsIosAppStatusTone() {
-        assertEquals(RegistrarTone.SUCCESS, registrarStatusTone("ACTIVE"))
-        assertEquals(RegistrarTone.NEUTRAL, registrarStatusTone("registered"))
-        assertEquals(RegistrarTone.DANGER, registrarStatusTone("Expired"))
-        assertEquals(RegistrarTone.DANGER, registrarStatusTone("clientHold, suspended"))
-        assertEquals(RegistrarTone.DANGER, registrarStatusTone("inactive"))
-        assertEquals(RegistrarTone.WARNING, registrarStatusTone("pendingTransfer"))
-        assertEquals(RegistrarTone.PROGRESS, registrarStatusTone("in progress"))
-        assertEquals(RegistrarTone.NEUTRAL, registrarStatusTone("clientTransferProhibited"))
-        assertEquals(RegistrarTone.NEUTRAL, registrarStatusTone(""))
+        assertEquals(StatusTone.HEALTHY, registrarStatusTone("ACTIVE"))
+        assertEquals(StatusTone.NEUTRAL, registrarStatusTone("registered"))
+        assertEquals(StatusTone.DANGER, registrarStatusTone("Expired"))
+        assertEquals(StatusTone.DANGER, registrarStatusTone("clientHold, suspended"))
+        assertEquals(StatusTone.DANGER, registrarStatusTone("inactive"))
+        assertEquals(StatusTone.WARNING, registrarStatusTone("pendingTransfer"))
+        assertEquals(StatusTone.PROGRESS, registrarStatusTone("in progress"))
+        assertEquals(StatusTone.NEUTRAL, registrarStatusTone("clientTransferProhibited"))
+        assertEquals(StatusTone.NEUTRAL, registrarStatusTone(""))
     }
 
     @Test
@@ -118,32 +116,23 @@ class RegistrarPresentationTest {
     @Test
     fun connectionCopyIsPortedFromIos() {
         assertTrue(registrarConnectionNote(RegistrarProvider.NAME_DOT_COM).startsWith("Use a CORE API username"))
-        assertTrue(registrarConnectionNote(RegistrarProvider.NAMECHEAP).contains("whitelist the same public IPv4"))
+        assertTrue(registrarConnectionNote(RegistrarProvider.NAMECHEAP).contains("allow the public IPv4 address"))
         assertTrue(registrarConnectionNote(RegistrarProvider.GO_DADDY).contains("Discount Domain Club"))
         assertTrue(registrarConnectionNote(RegistrarProvider.GANDI).contains("scoped personal access token"))
         assertTrue(registrarConnectionNote(RegistrarProvider.PORKBUN).startsWith("Create a key with read access"))
         assertEquals("API token", registrarPrimaryCredentialLabel(RegistrarProvider.NAME_DOT_COM))
         assertEquals("Personal access token", registrarPrimaryCredentialLabel(RegistrarProvider.GANDI))
         assertEquals("API key", registrarPrimaryCredentialLabel(RegistrarProvider.DYNADOT))
-        assertEquals("Namecheap username / API user", registrarUsernameLabel(RegistrarProvider.NAMECHEAP))
+        assertEquals("Namecheap username", registrarUsernameLabel(RegistrarProvider.NAMECHEAP))
         assertEquals("API username", registrarUsernameLabel(RegistrarProvider.NAME_DOT_COM))
-        assertTrue(registrarPublicIpv4Explanation(RegistrarProvider.NAMECHEAP).contains("Use this IP"))
-        assertTrue(registrarPublicIpv4Explanation(RegistrarProvider.NAME_DOT_COM).contains("optional IP allowlist"))
+        assertTrue(registrarPublicIpv4Explanation(RegistrarProvider.NAMECHEAP).contains("Use this address"))
+        assertTrue(registrarPublicIpv4Explanation(RegistrarProvider.NAME_DOT_COM).contains("only if you turn on its IP allowlist"))
         assertEquals("On", registrarBooleanText(true))
         assertEquals("Off", registrarBooleanText(false))
-        assertEquals("Not returned", registrarBooleanText(null))
-        assertEquals("Live", registrarCacheLabel(RegistrarCacheState.LIVE))
-        assertEquals("Saved", registrarCacheLabel(RegistrarCacheState.CACHED_FRESH))
-        assertEquals("Stale", registrarCacheLabel(RegistrarCacheState.CACHED_STALE))
-    }
-
-    @Test
-    fun layoutsStackForNarrowWidthsAndLargeFonts() {
-        assertFalse(shouldStackRegistrarConnectionCard(1f))
-        assertTrue(shouldStackRegistrarConnectionCard(1.3f))
-        assertFalse(shouldStackRegistrarStats(360f, 1f))
-        assertTrue(shouldStackRegistrarStats(280f, 1f))
-        assertTrue(shouldStackRegistrarStats(400f, 1.5f))
+        assertEquals("Unknown", registrarBooleanText(null))
+        assertTrue(registrarUpdatedLabel(RegistrarCacheState.LIVE, NOW).startsWith("Updated "))
+        assertTrue(registrarUpdatedLabel(RegistrarCacheState.CACHED_FRESH, NOW).startsWith("Saved copy from "))
+        assertTrue(registrarUpdatedLabel(RegistrarCacheState.CACHED_STALE, NOW).startsWith("Older saved copy from "))
     }
 
     @Test
@@ -158,7 +147,7 @@ class RegistrarPresentationTest {
             assertEquals(available.dashboard.domains.sortedBy { it.name.lowercase() }, available.dashboard.domains)
         }
         val nameDotCom = (restored.getValue("nameDotCom") as RegistrarProviderRestoreUi.Available).dashboard
-        assertEquals("Studio · Name.com", nameDotCom.account.displayName)
+        assertEquals("Studio", nameDotCom.account.displayName)
         val soon = nameDotCom.domains.first { it.name == "studio-design.example" }
         assertEquals(18, ((soon.expiresAtMillis!! - System.currentTimeMillis()) / 86_400_000L).toInt())
         assertEquals(
@@ -175,14 +164,14 @@ class RegistrarPresentationTest {
     @Test
     fun phonesKeepTheSingleColumnLayout() {
         listOf(320f, 411f, 599f).forEach { width ->
-            assertEquals(RegistrarScreenLayout(isRegular = false, sidePaddingDp = 18f, columns = 1), RegistrarLayout.dashboard(width))
-            assertEquals(RegistrarScreenLayout(isRegular = false, sidePaddingDp = 18f, columns = 1), RegistrarLayout.detail(width))
+            assertEquals(RegistrarScreenLayout(isRegular = false, sidePaddingDp = 20f, columns = 1), RegistrarLayout.dashboard(width))
+            assertEquals(RegistrarScreenLayout(isRegular = false, sidePaddingDp = 20f, columns = 1), RegistrarLayout.detail(width))
         }
     }
 
     @Test
     fun regularWidthsUseIosAdaptiveColumnsAndContentWidths() {
-        // 600 dp: regular padding, but two 340 dp columns do not fit yet.
+        // 600 dp: regular padding, but two 320 dp columns do not fit yet.
         assertEquals(RegistrarScreenLayout(isRegular = true, sidePaddingDp = 24f, columns = 1), RegistrarLayout.dashboard(600f))
         assertEquals(1, RegistrarLayout.detail(600f).columns)
         // iPad mini width: two columns.
@@ -201,10 +190,10 @@ class RegistrarPresentationTest {
     }
 
     @Test
-    fun emptyNameserverHintPointsToTheCompleteApiExplorer() {
+    fun emptyNameserverHintPointsToTheFullApi() {
         assertEquals(
-            "The list endpoint did not include nameservers. Open the Complete API explorer for the domain detail or DNS route.",
-            REGISTRAR_EMPTY_NAMESERVERS_HINT,
+            "Gandi didn’t include nameservers in its list. The full API has them.",
+            registrarMissingNameserversHint(RegistrarProvider.GANDI),
         )
         assertTrue(registrarAddAccountExplanation(RegistrarProvider.GANDI).startsWith("Your saved Gandi accounts stay connected."))
     }

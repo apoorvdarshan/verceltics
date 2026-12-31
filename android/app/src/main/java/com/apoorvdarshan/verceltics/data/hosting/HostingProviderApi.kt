@@ -250,7 +250,7 @@ private class RailwayAdapter(
                     graphql(DEPLOYMENTS_QUERY, pageVariables(cursor, "input" to input), "load Railway deployments")
                         .data()["deployments"].asObject()
                 }
-                val title = "${cleanName(service.string("name")) ?: "Service"} · " +
+                val title = "${cleanName(service.string("name")) ?: "Service"}, " +
                     (cleanName(environment.string("name")) ?: "Environment")
                 nodes.forEach { node ->
                     val meta = node["meta"]
@@ -681,7 +681,7 @@ private class FlyAdapter(
             HostingResource(
                 id = id,
                 name = name,
-                subtitle = "$machineCount Machines · $volumeCount volumes",
+                subtitle = "$machineCount Machines, $volumeCount volumes",
                 url = "https://$name.fly.dev".takeIf { FLY_APP_NAME.matches(name) },
                 status = HostingProviderApi.flyAppStatus(snapshot?.states),
                 region = null,

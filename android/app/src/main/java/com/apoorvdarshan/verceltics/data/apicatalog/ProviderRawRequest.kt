@@ -13,7 +13,7 @@ import java.util.Base64
 import java.util.Locale
 
 /**
- * One Complete API request typed into an explorer (iOS `rawRequest` arguments). The path is
+ * One full API request typed into an explorer (iOS `rawRequest` arguments). The path is
  * provider-relative; the provider adapter attaches authentication and fixes the API host.
  * The body is either UTF-8 text or a binary payload (file or multipart upload), never both.
  */
@@ -160,7 +160,7 @@ object ProviderRequestSecurity {
         return trimmed.ifEmpty { null }
     }
 
-    /** iOS `parseHeaders`: the "Custom headers · JSON object" editor. */
+    /** iOS `parseHeaders`: the "Custom headers, JSON object" editor. */
     fun parseHeaderJson(text: String): Map<String, String> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return emptyMap()

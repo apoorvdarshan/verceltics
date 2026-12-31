@@ -10,9 +10,9 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareWorkerUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsRoute
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsUnavailable
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareReadOnlyWorkerDetail
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareUnknownOperationsScreen
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 
 /** Root Worker detail (iOS `CloudflareWorkerDetailView`). */
 @Composable
@@ -45,7 +45,7 @@ fun CloudflareWorkerDetailDestination(worker: CloudflareWorkerUi, context: Cloud
 fun CloudflareWorkerDestination(route: CloudflareOperationsRoute, context: CloudflareOperationsContext, modifier: Modifier = Modifier) {
     val client = context.client
     if (client == null) {
-        CloudflareOpsScreen("cloudflare.worker.unavailable", modifier) { item { CloudflareOperationsUnavailable() } }
+        ProviderListPage("cloudflare.worker.unavailable", modifier) { item { CloudflareOperationsUnavailable() } }
         return
     }
     val accountId = route.arg(0)

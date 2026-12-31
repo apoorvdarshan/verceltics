@@ -73,11 +73,11 @@ class CloudflarePagesDirectUploadTest {
     @Test
     fun progressMessagesIncludeLiveCounts() {
         assertEquals(
-            "Preparing files · 3 of 9",
+            "Preparing files, 3 of 9",
             CloudflarePagesDirectUploadProgress(CloudflarePagesDirectUploadProgress.Stage.HASHING, 3, 9).message,
         )
         assertEquals(
-            "Uploading assets · 6 of 9",
+            "Uploading assets, 6 of 9",
             CloudflarePagesDirectUploadProgress(CloudflarePagesDirectUploadProgress.Stage.UPLOADING, 6, 9).message,
         )
         assertEquals(

@@ -12,10 +12,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -56,16 +59,16 @@ class RegistrarScreenTest {
         }
 
         composeRule.onNodeWithTag("registrar.connectionForm").assertIsDisplayed()
-        composeRule.onNodeWithText("Connect Namecheap").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Connect Namecheap").onFirst().assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.security").performScrollTo()
         composeRule.onNodeWithTag("registrar.security").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.credentialLink").performScrollTo()
         composeRule.onNodeWithTag("registrar.credentialLink").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.publicIpv4").performScrollTo()
-        composeRule.onNodeWithText("Required by Namecheap").assertIsDisplayed()
+        composeRule.onNodeWithText("Namecheap needs this address").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.publicIpv4.address").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.publicIpv4.use").performClick()
-        composeRule.onNodeWithText("Using this IP").assertIsDisplayed()
+        composeRule.onNodeWithText("Filled in below").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.field.username").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.field.apiKey").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.field.clientIp").performScrollTo().assertIsDisplayed()
@@ -114,7 +117,7 @@ class RegistrarScreenTest {
         }
 
         composeRule.onNodeWithTag("registrar.connectError").performScrollTo()
-        composeRule.onNodeWithText("Connection failed").assertIsDisplayed()
+        composeRule.onNodeWithText("Couldn’t connect").assertIsDisplayed()
         composeRule.onNodeWithText("Request failed (HTTP 401): Unauthorized").assertIsDisplayed()
         state = state.withProvider("gandi") { it.copy(error = null, operation = RegistrarOperation.CONNECTING) }
         composeRule.onNodeWithTag("registrar.cancel").performScrollTo()
@@ -124,21 +127,17 @@ class RegistrarScreenTest {
     }
 
     @Test
-    fun dashboardShowsPortfolioHealthStatsAndDomainRows() {
+    fun dashboardLeadsWithExpiryAndListsDomains() {
         composeRule.setContent {
             VercelticsTheme { Screen(state = connected(), providerId = "nameDotCom") }
         }
 
         composeRule.onNodeWithTag("registrar.dashboard").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.portfolio").assertIsDisplayed()
-        composeRule.onNodeWithText("Studio · Name.com").assertIsDisplayed()
-        composeRule.onNodeWithText("EXPIRY HEALTH").assertIsDisplayed()
-        composeRule.onNodeWithText("1 need attention").assertIsDisplayed()
+        composeRule.onNodeWithText("Studio").assertIsDisplayed()
+        composeRule.onNodeWithTag("registrar.expiryHealth").assertTextContains("1 domain expires in the next 30 days.")
+        composeRule.onNodeWithText("3 domains, 2 on auto-renew").assertIsDisplayed()
         val dashboard = composeRule.onNodeWithTag("registrar.dashboard")
-        dashboard.performScrollToNode(hasTestTag("registrar.stats"))
-        composeRule.onNodeWithContentDescription("Domains: 3").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Attention: 1").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Auto renew: 2").assertIsDisplayed()
         dashboard.performScrollToNode(hasTestTag("registrar.domain.studio.example"))
         composeRule.onNodeWithTag("registrar.domain.studio.example").assertIsDisplayed()
         dashboard.performScrollToNode(hasTestTag("registrar.disconnect"))
@@ -165,7 +164,7 @@ class RegistrarScreenTest {
 
         composeRule.onNodeWithTag("registrar.search").performTextInput("zzz")
         dashboard.performScrollToNode(hasTestTag("registrar.empty"))
-        composeRule.onNodeWithText("No matching domains").assertIsDisplayed()
+        composeRule.onNodeWithText("No matches").assertIsDisplayed()
     }
 
     @Test
@@ -190,7 +189,7 @@ class RegistrarScreenTest {
         composeRule.onNodeWithTag("registrar.detail.openRegistrar").performClick()
         assertTrue(dashboardOpened)
         val detail = composeRule.onNodeWithTag("registrar.domainDetail")
-        detail.performScrollToNode(hasText("Auto renewal"))
+        detail.performScrollToNode(hasText("Auto-renew"))
         composeRule.onNodeWithText("Transfer lock").assertIsDisplayed()
         composeRule.onNodeWithText("WHOIS privacy").assertIsDisplayed()
         detail.performScrollToNode(hasTestTag("registrar.detail.nameservers"))
@@ -239,7 +238,7 @@ class RegistrarScreenTest {
 
         composeRule.onNodeWithTag("registrar.accountMenu.button").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("registrar.accountMenu").assertIsDisplayed()
-        composeRule.onNodeWithText("NAME.COM ACCOUNTS").assertIsDisplayed()
+        composeRule.onNodeWithText("Name.com accounts").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.accountMenu.account.studio-id").assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithTag("registrar.accountMenu.account.personal-id").assertIsDisplayed().assertIsNotSelected()
         composeRule.onNodeWithTag("registrar.accountMenu.account.personal-id").performClick()
@@ -298,7 +297,7 @@ class RegistrarScreenTest {
                     providerId = "nameDotCom",
                     scope = RegistrarRemovalScope.CURRENT_ACCOUNT,
                     accountId = "studio-id",
-                    accountName = "Studio · Name.com",
+                    accountName = "Studio",
                     accountCount = 2,
                 ),
             ),
@@ -310,24 +309,24 @@ class RegistrarScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Remove Studio · Name.com?").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ACCOUNT").assertIsDisplayed()
-        composeRule.onNodeWithText("KEEP ACCOUNT").assertIsDisplayed()
+        composeRule.onNodeWithText("Remove Studio?").assertIsDisplayed()
+        composeRule.onNodeWithText("Remove account").assertIsDisplayed()
+        composeRule.onNodeWithText("Keep account").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.dashboard")
             .performScrollToNode(hasTestTag("registrar.disconnect"))
-        composeRule.onNodeWithText("REMOVE CURRENT ACCOUNT").assertExists()
+        composeRule.onNodeWithText("Remove current account").assertExists()
 
         state = state.copy(
             removalConfirmation = RegistrarRemovalConfirmation(
                 providerId = "nameDotCom",
                 scope = RegistrarRemovalScope.ALL_ACCOUNTS,
                 accountId = "studio-id",
-                accountName = "Studio · Name.com",
+                accountName = "Studio",
                 accountCount = 2,
             ),
         )
         composeRule.onNodeWithText("Remove all Name.com accounts?").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ALL").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Remove all").assertIsDisplayed().performClick()
         assertEquals(1, confirmed)
     }
 
@@ -350,7 +349,7 @@ class RegistrarScreenTest {
         composeRule.onNodeWithTag("registrar.dashboard").assertDoesNotExist()
         composeRule.onNodeWithTag("registrar.accountMenu.button").assertDoesNotExist()
         composeRule.onNodeWithTag("registrar.connect").performScrollTo()
-        composeRule.onNodeWithText("ADD ACCOUNT").assertIsDisplayed()
+        composeRule.onNodeWithText("Add account").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.addAccount.cancel").performScrollTo().performClick()
         assertEquals(1, cancelled)
     }
@@ -429,13 +428,11 @@ class RegistrarScreenTest {
         assertEquals(1, refreshes)
         composeRule.onNodeWithTag("registrar.domainDetail")
             .performScrollToNode(hasTestTag("registrar.detail.nameservers.empty"))
-        composeRule.onNodeWithText(
-            "The list endpoint did not include nameservers. Open the Complete API explorer for the domain detail or DNS route.",
-        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("registrar.detail.nameservers.empty").assertIsDisplayed()
     }
 
     @Test
-    fun tabletDashboardUsesADomainGridAndThreeStatColumns() {
+    fun tabletDashboardUsesADomainGrid() {
         composeRule.setContent {
             VercelticsTheme {
                 DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(1000.dp, 1400.dp))) {
@@ -445,16 +442,11 @@ class RegistrarScreenTest {
         }
 
         val dashboard = composeRule.onNodeWithTag("registrar.dashboard")
-        dashboard.performScrollToNode(hasTestTag("registrar.stats"))
-        val domains = composeRule.onNodeWithTag("registrar.stat.domains").fetchSemanticsNode().boundsInRoot
-        val autoRenew = composeRule.onNodeWithTag("registrar.stat.autoRenew").fetchSemanticsNode().boundsInRoot
-        assertEquals(domains.top, autoRenew.top, 1f)
-        assertTrue(autoRenew.left > domains.right)
-
         dashboard.performScrollToNode(hasTestTag("registrar.domain.edge-tools.example"))
         composeRule.onAllNodesWithTag("registrar.domainGridRow").assertCountEquals(2)
-        val first = composeRule.onNodeWithTag("registrar.domain.edge-tools.example").fetchSemanticsNode().boundsInRoot
-        val second = composeRule.onNodeWithTag("registrar.domain.studio-design.example").fetchSemanticsNode().boundsInRoot
+        // The next domain to expire comes first.
+        val first = composeRule.onNodeWithTag("registrar.domain.studio-design.example").fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag("registrar.domain.edge-tools.example").fetchSemanticsNode().boundsInRoot
         assertEquals(first.top, second.top, 1f)
         assertTrue(second.left > first.right)
     }
@@ -472,8 +464,8 @@ class RegistrarScreenTest {
         composeRule.onNodeWithTag("registrar.dashboard")
             .performScrollToNode(hasTestTag("registrar.domain.studio-design.example"))
         composeRule.onAllNodesWithTag("registrar.domainGridRow").assertCountEquals(0)
-        val first = composeRule.onNodeWithTag("registrar.domain.edge-tools.example").fetchSemanticsNode().boundsInRoot
-        val second = composeRule.onNodeWithTag("registrar.domain.studio-design.example").fetchSemanticsNode().boundsInRoot
+        val first = composeRule.onNodeWithTag("registrar.domain.studio-design.example").fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag("registrar.domain.edge-tools.example").fetchSemanticsNode().boundsInRoot
         assertTrue(second.top >= first.bottom)
     }
 
@@ -665,7 +657,7 @@ class RegistrarScreenTest {
         const val DAY = 86_400_000L
 
         val DASHBOARD = RegistrarDashboardUi(
-            account = RegistrarAccountUi("nameDotCom", "Studio · Name.com"),
+            account = RegistrarAccountUi("nameDotCom", "Studio"),
             domains = listOf(
                 domain("edge-tools.example", 92, autoRenew = false),
                 domain("studio-design.example", 18, autoRenew = true),
@@ -697,8 +689,8 @@ class RegistrarScreenTest {
             it.copy(status = RegistrarConnectionStatus.CONNECTED, dashboard = DASHBOARD, savedAccount = DASHBOARD.account)
         }
 
-        val STUDIO = RegistrarAccountUi("nameDotCom", "Studio · Name.com", "studio-id")
-        val PERSONAL = RegistrarAccountUi("nameDotCom", "Personal · Name.com", "personal-id")
+        val STUDIO = RegistrarAccountUi("nameDotCom", "Studio", "studio-id")
+        val PERSONAL = RegistrarAccountUi("nameDotCom", "Personal", "personal-id")
 
         /** Name.com with two saved accounts; Studio is active. */
         fun twoAccounts(): RegistrarUiState {

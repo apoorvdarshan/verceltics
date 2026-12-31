@@ -34,24 +34,6 @@ fun prettyVercelFrameworkName(framework: String): String = when (framework.lower
     else -> framework.replaceFirstChar { it.titlecase(Locale.ROOT) }
 }
 
-/**
- * The framework dot color as ARGB, or null when the dot should use the primary text color
- * (Next.js, like iOS). Unknown frameworks use the default green.
- */
-fun vercelFrameworkColorArgb(framework: String): Long? = when (framework.lowercase(Locale.ROOT)) {
-    "nextjs", "next.js" -> null
-    "astro", "sveltekit", "svelte" -> 0xFFFF734DL
-    "vite" -> 0xFF9980F2L
-    "gatsby" -> 0xFFD966F2L
-    "remix", "create-react-app" -> 0xFF4DBFF2L
-    "angular" -> 0xFFF24D66L
-    "hugo" -> 0xFFF273F2L
-    "blitzjs" -> 0xFF8C80F2L
-    "eleventy" -> 0xFFFFD94DL
-    else -> DEFAULT_FRAMEWORK_ARGB
-}
-
-private const val DEFAULT_FRAMEWORK_ARGB = 0xFF4DD98CL
 private const val FRESH_DEPLOY_WINDOW_MILLIS = 30 * 60 * 1_000L
 
 /** A deployment younger than 30 minutes gets the pulsing dot on its card. */
@@ -167,9 +149,6 @@ fun vercelEventTone(type: String, statusCode: String?): VercelStatusTone {
     }
 }
 
-fun capitalizedVercelState(state: String): String =
-    state.lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) }
-
 enum class VercelDeltaTone {
     /** A good change: green. */
     GOOD,
@@ -211,6 +190,10 @@ fun formatVercelMetric(value: Long): String = when {
     else -> value.toString()
 }
 
+/** `12,463` while it fits a metric column, then compact. */
+fun formatVercelCount(value: Long): String =
+    if (abs(value) < 100_000L) String.format(Locale.US, "%,d", value) else formatVercelMetric(value)
+
 fun formatVercelBounceRate(value: Double?): String = value?.let { "${it.roundToLong()}%" } ?: "—"
 
 /** Regional-indicator flag for a two-letter ISO country code, or an empty string. */
@@ -243,16 +226,16 @@ fun vercelBreakdownLabel(
     else -> key
 }
 
-/** Locked-card wording for the UTM breakdown: Plus upsell once long history is proven. */
-fun vercelUtmLockedTitle(hasLongAnalyticsHistory: Boolean): String =
-    if (hasLongAnalyticsHistory) "Upgrade to Web Analytics Plus" else "Requires Pro + Web Analytics Plus"
+/** Why the UTM breakdown is empty: only the Plus add-on is missing once long history is proven. */
+fun vercelUtmRequirement(hasLongAnalyticsHistory: Boolean): String =
+    if (hasLongAnalyticsHistory) "Needs Web Analytics Plus" else "Needs Vercel Pro and Web Analytics Plus"
 
-/** `{error} Showing the last successful 7d · Production result.` */
+/** `{error} Showing the last 7 days of production data that loaded.` */
 fun vercelStaleAnalyticsMessage(error: String, rangeLabel: String?, environmentLabel: String?): String =
     if (rangeLabel == null || environmentLabel == null) {
         error
     } else {
-        "$error Showing the last successful $rangeLabel · $environmentLabel result."
+        "$error Showing the last ${rangeLabel.lowercase(Locale.ROOT)} of ${environmentLabel.lowercase(Locale.ROOT)} data that loaded."
     }
 
 fun shortVercelSha(sha: String?, length: Int = 7): String? = sha?.trim()?.takeIf(String::isNotEmpty)?.take(length)

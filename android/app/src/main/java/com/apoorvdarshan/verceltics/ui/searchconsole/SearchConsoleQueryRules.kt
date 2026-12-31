@@ -245,7 +245,7 @@ internal fun formatSearchConsoleTimelineLabel(
     return DateTimeFormatter.ofPattern("MMM d, h a", locale).withZone(zone).format(instant)
 }
 
-/** iOS `dimensionValue(for:)`: each key formatted for its dimension, joined with " · ". */
+/** iOS `dimensionValue(for:)`: each key formatted for its dimension, joined with ", ". */
 internal fun searchConsoleDimensionValue(
     keys: List<String>,
     dimensions: List<SearchConsoleDimensionUi>,
@@ -270,7 +270,7 @@ internal fun searchConsoleDimensionValue(
             null,
             -> raw
         }
-    }.joinToString(" · ")
+    }.joinToString(", ")
 }
 
 /** iOS `sortedBreakdownRows`: metric or dimension order, ties broken by dimension text. */

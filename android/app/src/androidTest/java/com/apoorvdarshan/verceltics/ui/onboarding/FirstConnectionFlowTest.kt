@@ -7,6 +7,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,26 +27,18 @@ class FirstConnectionFlowTest {
     val compose = createComposeRule()
 
     @Test
-    fun welcomeShowsPromisePrivacyAndTheIntegrationMarquee() {
+    fun welcomeShowsThePromisePrivacyAndTheRouteMap() {
         compose.setContent {
             VercelticsTheme { FirstConnectionWelcomeScreen(onContinue = {}) }
         }
 
         compose.onNodeWithText("Check your whole stack. Close the laptop.").assertIsDisplayed()
-        compose.onNodeWithText("OPEN SOURCE").assertIsDisplayed()
-        compose.onNodeWithText(
-            "Credentials are encrypted on this device with Android Keystore. Requests go directly to provider APIs.",
-        ).assertExists()
-        compose.onNodeWithText("No Verceltics account required.").assertIsDisplayed()
         compose.onNodeWithText("Choose what to connect").assertIsDisplayed()
+        compose.onNodeWithTag("firstLaunch.routeMap")
+            .assert(hasContentDescription("Hosting, domain and site services joining into one app"))
         compose.onNodeWithTag("firstLaunch.integrationCount").performScrollTo()
-        compose.onNodeWithText("27 INTEGRATIONS").assertIsDisplayed()
-        compose.onNodeWithTag("firstLaunch.lane.hosting")
-            .assert(laneDescriptionContains("Hosting, 10 integrations: Vercel, Cloudflare"))
-        compose.onNodeWithTag("firstLaunch.lane.domains")
-            .assert(laneDescriptionContains("Domains, 8 integrations:"))
-        compose.onNodeWithTag("firstLaunch.lane.sites")
-            .assert(laneDescriptionContains("Site services, 9 integrations:"))
+            .assertTextContains("Hosting, domains and site analytics from 27 services, in one app.")
+        compose.onNodeWithTag("firstLaunch.privacy").performScrollTo().assertTextContains(PRIVACY)
     }
 
     @Test
@@ -58,7 +52,7 @@ class FirstConnectionFlowTest {
         }
 
         compose.onNodeWithText("Connect services").assertIsDisplayed()
-        compose.onNodeWithText("No Verceltics account required.").assertExists()
+        compose.onNodeWithTag("firstLaunch.privacy").performScrollTo().assertTextContains(PRIVACY)
     }
 
     @Test
@@ -123,10 +117,6 @@ class FirstConnectionFlowTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Loading workspace")))
     }
 
-    private fun laneDescriptionContains(text: String) = SemanticsMatcher("content description contains '$text'") { node ->
-        node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.any { it.contains(text) }
-    }
-
     private class MemoryPreferences : FirstLaunchPreferences {
         private var completed = false
 
@@ -135,5 +125,10 @@ class FirstConnectionFlowTest {
         override fun markWelcomeCompleted() {
             completed = true
         }
+    }
+
+    private companion object {
+        const val PRIVACY = "Your credentials are encrypted on this device with Android Keystore and go only to the services you connect. " +
+            "No Verceltics account needed."
     }
 }

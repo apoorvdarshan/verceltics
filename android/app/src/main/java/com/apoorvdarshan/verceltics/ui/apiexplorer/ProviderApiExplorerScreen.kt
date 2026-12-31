@@ -1,84 +1,66 @@
 package com.apoorvdarshan.verceltics.ui.apiexplorer
 
-import android.content.ClipData
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AttachFile
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiMethods
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiMultipart
-import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiMultipartPart
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
 import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
 import com.apoorvdarshan.verceltics.ui.components.ThemedAlertDialog
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceChips
+import com.apoorvdarshan.verceltics.ui.components.lines.FormField
+import com.apoorvdarshan.verceltics.ui.components.lines.FormPartFields
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.ResponseSection
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.RowIconAction
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.TextAction
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderAdaptivePage
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderContentMetrics
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderLayout
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -111,7 +93,6 @@ fun ProviderApiExplorerScreen(
     showWriteConfirmation: Boolean,
     response: ProviderApiResponseUi?,
     requestError: String?,
-    accent: Color,
     callbacks: ProviderApiExplorerCallbacks,
     modifier: Modifier = Modifier,
 ) {
@@ -128,9 +109,9 @@ fun ProviderApiExplorerScreen(
             } else {
                 "This is a real write request to ${profile.displayName}. Confirm the path and JSON body first."
             },
-            confirmText = "SEND $method",
+            confirmText = "Send $method",
             confirmTone = if (isDelete) ThemedActionTone.DESTRUCTIVE else ThemedActionTone.PRIMARY,
-            dismissText = "CANCEL",
+            dismissText = "Cancel",
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 callbacks.onConfirmSend()
@@ -141,9 +122,10 @@ fun ProviderApiExplorerScreen(
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val twoPane = maxWidth >= 840.dp
+        val page = ProviderContentMetrics.of(maxWidth, ProviderLayout.DetailMaxWidth, Rail.PageMargin)
+        val twoPane = page.isExpanded
         val composer: @Composable (Modifier) -> Unit = { paneModifier ->
-            RequestComposer(profile, explorer, isSending, requiresConfirmation, accent, callbacks, paneModifier)
+            RequestComposer(profile, explorer, isSending, requiresConfirmation, callbacks, paneModifier)
         }
         val result: @Composable (Modifier) -> Unit = { paneModifier ->
             ResultPane(response, requestError, showPlaceholder = twoPane, paneModifier)
@@ -152,13 +134,23 @@ fun ProviderApiExplorerScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, top = 6.dp, end = 18.dp, bottom = 32.dp)
+                .padding(page.contentPadding(top = 4.dp, bottom = 40.dp))
                 .testTag("providerApi.explorer"),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SafetyCard(profile, accent)
+            Text(
+                if (profile.kind == ProviderApiKind.REGISTRAR) {
+                    "Your credential is added for you. Paths can’t leave ${profile.displayName}’s API host, and anything that writes " +
+                        "or buys asks you to confirm first."
+                } else {
+                    "Your credential is added for you. Paths can’t leave ${profile.displayName}’s API host, and writes ask you to confirm first."
+                },
+                modifier = Modifier.testTag("providerApi.safety"),
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
+            )
             if (twoPane) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Top) {
                     composer(Modifier.weight(1f))
                     result(Modifier.weight(1f))
                 }
@@ -171,40 +163,11 @@ fun ProviderApiExplorerScreen(
 }
 
 @Composable
-private fun SafetyCard(profile: ProviderApiProfile, accent: Color) {
-    val registrar = profile.kind == ProviderApiKind.REGISTRAR
-    ApiPanel(testTag = "providerApi.safety") {
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(if (registrar) Icons.Rounded.Lock else Icons.Rounded.Terminal, contentDescription = null, tint = accent)
-            Spacer(Modifier.width(11.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    if (registrar) "Full official registrar API" else "Full official API access",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    if (registrar) {
-                        "Authentication is attached privately. Paths cannot leave ${profile.displayName}’s API host, " +
-                            "and detected write or purchase commands require confirmation."
-                    } else {
-                        "Paths stay locked to ${profile.displayName}’s API host. Write requests require confirmation."
-                    },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun RequestComposer(
     profile: ProviderApiProfile,
     explorer: ProviderApiExplorerDraft,
     isSending: Boolean,
     requiresConfirmation: Boolean,
-    accent: Color,
     callbacks: ProviderApiExplorerCallbacks,
     modifier: Modifier,
 ) {
@@ -220,314 +183,162 @@ private fun RequestComposer(
     val canSend = explorer.path.isNotBlank() && !isSending
     val pickFile = rememberApiFilePicker(onPicked = { file -> callbacks.onFilePicked(file.name, file.bytes) }, onError = callbacks.onFileError)
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ApiPanel(testTag = "providerApi.target") {
-            EditorLabel("Method")
-            if (profile.forcedMethod != null) {
-                ApiChipRow(
-                    items = listOf(profile.forcedMethod),
-                    selected = profile.forcedMethod,
-                    onSelect = {},
-                    testTagPrefix = "providerApi.method",
-                    enabled = false,
-                )
-                Text(
-                    "${profile.displayName}’s GraphQL API is always called with POST.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            } else {
-                ApiChipRow(
-                    items = ProviderApiMethods.ALL,
-                    selected = method,
-                    onSelect = callbacks.onMethodChange,
-                    testTagPrefix = "providerApi.method",
-                    monospace = true,
-                    color = { if (ProviderApiMethods.isWrite(it)) ApiWriteColor else null },
-                )
-            }
-            EditorLabel("Request path")
-            ApiTextField(
-                value = explorer.path,
-                onValueChange = callbacks.onPathChange,
-                placeholder = profile.pathPlaceholder,
-                accessibilityLabel = "Request path",
-                singleLine = false,
-                maxLines = 4,
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
-                testTag = "providerApi.path",
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        ChoiceChips(
+            choices = (profile.forcedMethod?.let(::listOf) ?: ProviderApiMethods.ALL)
+                .map { Choice(it, it, testTag = "providerApi.method.$it") },
+            selected = profile.forcedMethod ?: method,
+            onSelected = callbacks.onMethodChange,
+            enabled = profile.forcedMethod == null,
+        )
+        if (profile.forcedMethod != null) {
+            Text(
+                "${profile.displayName}’s GraphQL API is always called with POST.",
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
             )
         }
+        FormField(
+            value = explorer.path,
+            onValueChange = callbacks.onPathChange,
+            label = "Path",
+            placeholder = profile.pathPlaceholder,
+            singleLine = false,
+            maxLines = 4,
+            isCode = true,
+            keyboardType = KeyboardType.Uri,
+            testTag = "providerApi.path",
+        )
 
         when {
-            explorer.attachment != null -> AttachmentCard(explorer.attachment, accent, callbacks.onRemoveAttachment)
-            showsBodyEditor -> ApiPanel(testTag = "providerApi.bodyPanel") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    EditorLabel(if (profile.isGraphQL) "GraphQL JSON body" else "Request body", Modifier.weight(1f))
-                    if (bodyAllowed && profile.bodyIsOptional(method) && !hasBody) {
-                        Surface(
-                            onClick = { callbacks.onShowOptionalBody(false) },
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 44.dp)
-                                .testTag("providerApi.hideBody"),
-                            color = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
-                                Text("Hide", style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                    }
-                }
-                ApiTextField(
+            explorer.attachment != null -> RowGroup(testTag = "providerApi.attachment") {
+                GroupRow(
+                    explorer.attachment.name,
+                    subtitle = listOf(
+                        if (explorer.attachment.isMultipart) "Encoded multipart body" else "Binary request body",
+                        formatBytes(explorer.attachment.byteCount),
+                    ).joinToString(", "),
+                    trailing = {
+                        RowIconAction(
+                            Icons.Rounded.Delete,
+                            "Remove binary body",
+                            callbacks.onRemoveAttachment,
+                            testTag = "providerApi.removeAttachment",
+                        )
+                    },
+                )
+            }
+            showsBodyEditor -> Column(Modifier.testTag("providerApi.bodyPanel")) {
+                FormField(
                     value = explorer.body,
                     onValueChange = callbacks.onBodyChange,
-                    accessibilityLabel = "Request body",
+                    label = if (profile.isGraphQL) "GraphQL JSON body" else "Request body",
+                    singleLine = false,
                     minLines = 5,
                     maxLines = 18,
+                    isCode = true,
+                    isError = !bodyAllowed,
+                    supportingText = if (bodyAllowed) null else "$method requests can’t include a body on Android. Clear it or choose another method.",
                     testTag = "providerApi.body",
                 )
-                if (!bodyAllowed) {
-                    Text(
-                        "$method requests can't include a body on Android. Clear it or choose another method.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                if (bodyAllowed && profile.bodyIsOptional(method) && !hasBody) {
+                    TextAction("Remove body", { callbacks.onShowOptionalBody(false) }, testTag = "providerApi.hideBody")
                 }
             }
-            bodyAllowed -> Surface(
-                onClick = { callbacks.onShowOptionalBody(true) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .testTag("providerApi.addBody"),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            ) {
-                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Add optional request body", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            bodyAllowed -> TextAction("Add a request body", { callbacks.onShowOptionalBody(true) }, testTag = "providerApi.addBody")
         }
 
         if (bodyAllowed && isMultipart && (showsBodyEditor || explorer.attachment != null)) {
-            ThemedActionButton(
-                if (explorer.attachment?.isMultipart == true) "EDIT ENCODED MULTIPART UPLOAD" else "BUILD MULTIPART UPLOAD",
+            SecondaryButton(
+                if (explorer.attachment?.isMultipart == true) "Edit encoded multipart upload" else "Build multipart upload",
                 onClick = callbacks.onBuildMultipart,
-                tone = ThemedActionTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "providerApi.buildMultipart",
             )
         }
         if (bodyAllowed && isOctetStream && (showsBodyEditor || explorer.attachment != null)) {
-            ThemedActionButton(
-                if (explorer.attachment != null) "REPLACE BINARY FILE" else "CHOOSE BINARY FILE",
+            SecondaryButton(
+                if (explorer.attachment != null) "Replace binary file" else "Choose binary file",
                 onClick = pickFile,
-                tone = ThemedActionTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "providerApi.chooseFile",
             )
         }
 
-        ApiPanel(testTag = "providerApi.headersPanel") {
-            EditorLabel("Content type")
-            ApiTextField(
+        Column(Modifier.testTag("providerApi.headersPanel"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FormField(
                 value = explorer.contentType,
                 onValueChange = callbacks.onContentTypeChange,
+                label = "Content type",
                 placeholder = "application/json",
-                accessibilityLabel = "Content type",
-                singleLine = true,
+                isCode = true,
                 testTag = "providerApi.contentTypeField",
             )
-            EditorLabel("Custom headers · JSON object")
-            ApiTextField(
+            FormField(
                 value = explorer.headersText,
                 onValueChange = callbacks.onHeadersChange,
-                placeholder = "{\n  \"X-Request-Id\": \"…\"\n}",
-                accessibilityLabel = "Custom headers JSON object",
+                label = "Custom headers, as a JSON object",
+                singleLine = false,
                 minLines = 3,
                 maxLines = 10,
+                isCode = true,
+                supportingText = "Authentication, Host, Content-Length and Content-Type are set for you.",
                 testTag = "providerApi.headers",
-            )
-            Text(
-                "Authentication, Host, Content-Length and Content-Type are attached by Verceltics; matching custom headers are ignored.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
             )
         }
 
-        ThemedActionButton(
+        PrimaryButton(
             text = when {
-                !requiresConfirmation -> "SEND REQUEST"
-                profile.kind == ProviderApiKind.REGISTRAR -> "REVIEW REQUEST"
-                else -> "REVIEW WRITE REQUEST"
+                !requiresConfirmation -> "Send request"
+                profile.kind == ProviderApiKind.REGISTRAR -> "Review request"
+                else -> "Review write request"
             },
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 callbacks.onSend()
             },
+            modifier = Modifier.fillMaxWidth(),
             enabled = canSend,
             isBusy = isSending,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 50.dp),
             testTag = "providerApi.send",
         )
     }
 }
 
 @Composable
-private fun AttachmentCard(attachment: ProviderApiAttachmentUi, accent: Color, onRemove: () -> Unit) {
-    ApiPanel(accent = accent, testTag = "providerApi.attachment") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (attachment.isMultipart) Icons.Rounded.Inventory2 else Icons.Rounded.AttachFile,
-                contentDescription = null,
-                tint = accent,
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                EditorLabel(if (attachment.isMultipart) "Encoded multipart body" else "Binary request body")
-                Text(attachment.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(formatBytes(attachment.byteCount), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            IconButton(onClick = onRemove, modifier = Modifier.testTag("providerApi.removeAttachment")) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove binary body")
-            }
-        }
-    }
-}
-
-@Composable
 private fun ResultPane(response: ProviderApiResponseUi?, requestError: String?, showPlaceholder: Boolean, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        requestError?.let { ApiFeedbackBanner("Request failed", it, isError = true, testTag = "providerApi.requestError") }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        requestError?.let {
+            Banner(it, title = "Request failed", tone = StatusTone.DANGER, testTag = "providerApi.requestError", isAssertive = true)
+        }
         when {
             response != null -> ProviderApiResponsePane(response)
-            requestError == null && showPlaceholder -> ApiEmptyState(
-                Icons.Rounded.Terminal,
-                "Response workspace",
-                "Send a request to inspect its status, headers, and body beside the request editor.",
+            requestError == null && showPlaceholder -> Text(
+                "The response appears here. It is never saved.",
+                style = Lines.type.supporting,
+                color = Lines.colors.textTertiary,
             )
         }
     }
 }
 
-private enum class ResponseSection(val title: String) {
-    BODY("Body"),
-    HEADERS("Headers"),
-}
-
-/** iOS `AppAPIResponsePane`: status, Body/Headers, selectable monospaced text and copy. */
 @Composable
 fun ProviderApiResponsePane(response: ProviderApiResponseUi, modifier: Modifier = Modifier) {
-    val haptic = LocalHapticFeedback.current
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    var section by rememberSaveable(response.statusCode, response.byteCount) { mutableStateOf(ResponseSection.BODY) }
-    var copied by remember(response) { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(1_400)
-            copied = false
-        }
-    }
-    val selectedText = when (section) {
-        ResponseSection.BODY -> response.bodyText
-        ResponseSection.HEADERS -> response.headersText
-    }
-    val statusColor = if (response.isSuccess) ApiReadColor else MaterialTheme.colorScheme.error
-    OffsetPanel(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        testTag = "providerApi.response",
-    ) {
-        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Response", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                StatusPill("HTTP ${response.statusCode}", statusColor, Modifier.testTag("providerApi.responseStatus"))
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        scope.launch {
-                            runCatching {
-                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Response ${section.title.lowercase()}", selectedText)))
-                            }
-                        }
-                        copied = true
-                    },
-                    modifier = Modifier.testTag("providerApi.copy"),
-                ) {
-                    Icon(
-                        if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
-                        contentDescription = if (copied) "Copied" else "Copy ${section.title.lowercase()}",
-                    )
-                }
-            }
-            if (response.headerCount > 0) {
-                ApiSegmentedControl(
-                    options = ResponseSection.entries,
-                    selected = section,
-                    label = ResponseSection::title,
-                    onSelect = { section = it },
-                    testTag = { "providerApi.responseSection.${it.title}" },
-                )
-            }
-            if (section == ResponseSection.BODY && response.isBinary) {
-                Text(
-                    "Binary response · ${formatBytes(response.byteCount)} · shown as Base64",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 190.dp, max = 360.dp)
-                    .padding(0.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(13.dp),
-                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.72f).compositeOver(MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                ) {
-                    Box(
-                        Modifier
-                            .heightIn(min = 190.dp, max = 360.dp)
-                            .verticalScroll(rememberScrollState())
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        SelectionContainer {
-                            Text(
-                                selectedText.ifEmpty { "No response content" },
-                                modifier = Modifier
-                                    .padding(12.dp)
-                                    .testTag("providerApi.responseBody")
-                                    .semantics { contentDescription = "Response ${section.title.lowercase()}" },
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = if (selectedText.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                                softWrap = false,
-                            )
-                        }
-                    }
-                }
-            }
-            if (section == ResponseSection.BODY && response.bodyTruncated) {
-                Text(
-                    "Showing the first ${formatCount(response.bodyText.length)} characters of ${formatBytes(response.byteCount)}.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
+    ResponseSection(
+        statusCode = response.statusCode,
+        isSuccess = response.isSuccess,
+        body = response.bodyText,
+        headers = if (response.headerCount > 0) response.headersText else "",
+        tag = "providerApi",
+        modifier = modifier,
+        detail = formatBytes(response.byteCount),
+        bodyNote = when {
+            response.bodyTruncated ->
+                "Showing the first ${formatCount(response.bodyText.length)} characters of ${formatBytes(response.byteCount)}."
+            response.isBinary -> "Binary response, shown as Base64."
+            else -> null
+        },
+    )
 }
 
 // region Multipart composer
@@ -536,7 +347,6 @@ fun ProviderApiResponsePane(response: ProviderApiResponseUi, modifier: Modifier 
 @Composable
 fun ProviderApiMultipartScreen(
     draft: ProviderApiMultipartDraft,
-    accent: Color,
     onNameChange: (partId: String, name: String) -> Unit,
     onValueChange: (partId: String, value: String) -> Unit,
     onFilePicked: (partId: String, name: String, mimeType: String?, bytes: ByteArray) -> Unit,
@@ -551,139 +361,53 @@ fun ProviderApiMultipartScreen(
         onPicked = { file -> pickingPartId?.let { onFilePicked(it, file.name, file.mimeType, file.bytes) } },
         onError = onFileError,
     )
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, top = 6.dp, end = 18.dp, bottom = 32.dp)
-            .testTag("providerApi.multipart"),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        ApiPanel(accent = accent) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = accent)
-                Spacer(Modifier.width(12.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Build the upload on-device", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Files are read locally, encoded into the request, and never stored by the app.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
+    ProviderAdaptivePage(maximumContentWidth = ProviderLayout.DetailMaxWidth, modifier = modifier.fillMaxSize()) { page ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(page.contentPadding(top = 4.dp, bottom = 40.dp))
+                .testTag("providerApi.multipart"),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                "Files are read on this device, encoded into the request and never stored by the app.",
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
+            )
+            draft.error?.let { Banner(it, tone = StatusTone.DANGER, testTag = "providerApi.multipart.error", isAssertive = true) }
+            RowSection("Fields", count = draft.parts.size) {
+                if (draft.parts.isEmpty()) GroupNote(null, "Add a field to start the form.")
+                draft.parts.forEachIndexed { index, part ->
+                    FormPartFields(
+                        name = part.name,
+                        onNameChange = { onNameChange(part.id, it) },
+                        isRequired = part.isRequired,
+                        onRemove = { onRemove(part.id) },
+                        tag = { "providerApi.multipart.$it.$index" },
+                        isFile = part.isFile,
+                        file = part.fileName?.let { name -> listOfNotNull(name, part.fileByteCount?.let(::formatBytes)).joinToString(", ") },
+                        onChooseFile = {
+                            pickingPartId = part.id
+                            pickFile()
+                        },
+                        value = part.value,
+                        onValueChange = { onValueChange(part.id, it) },
                     )
                 }
             }
-        }
-        draft.error?.let { ApiFeedbackBanner(null, it, isError = true, testTag = "providerApi.multipart.error") }
-        ApiPanel {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Form Fields", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(formatCount(draft.parts.size), color = accent, style = MaterialTheme.typography.labelLarge)
-            }
-            if (draft.parts.isEmpty()) {
-                Text("Add a custom field to start the form.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            draft.parts.forEachIndexed { index, part ->
-                MultipartPartEditor(
-                    index = index,
-                    part = part,
-                    accent = accent,
-                    onNameChange = { onNameChange(part.id, it) },
-                    onValueChange = { onValueChange(part.id, it) },
-                    onChooseFile = {
-                        pickingPartId = part.id
-                        pickFile()
-                    },
-                    onRemove = { onRemove(part.id) },
-                )
-            }
-        }
-        ThemedActionButton(
-            "ADD CUSTOM FIELD",
-            onClick = onAddField,
-            enabled = draft.parts.size < ProviderApiMultipart.PART_LIMIT,
-            tone = ThemedActionTone.NEUTRAL,
-            modifier = Modifier.fillMaxWidth(),
-            testTag = "providerApi.multipart.add",
-        )
-        ThemedActionButton(
-            "USE MULTIPART BODY",
-            onClick = onCompose,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 50.dp),
-            testTag = "providerApi.multipart.compose",
-        )
-    }
-}
-
-@Composable
-private fun MultipartPartEditor(
-    index: Int,
-    part: ProviderApiMultipartPart,
-    accent: Color,
-    onNameChange: (String) -> Unit,
-    onValueChange: (String) -> Unit,
-    onChooseFile: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .testTag("providerApi.multipart.part.$index"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (part.isFile) Icons.Rounded.Description else Icons.Rounded.TextFields, contentDescription = null, tint = accent)
-            Spacer(Modifier.width(8.dp))
-            ApiTextField(
-                value = part.name,
-                onValueChange = onNameChange,
-                placeholder = "Field name",
-                accessibilityLabel = "Field name",
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-                testTag = "providerApi.multipart.name.$index",
+            SecondaryButton(
+                "Add a field",
+                onClick = onAddField,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = draft.parts.size < ProviderApiMultipart.PART_LIMIT,
+                testTag = "providerApi.multipart.add",
             )
-            if (part.isRequired) {
-                Spacer(Modifier.width(8.dp))
-                Text("REQUIRED", color = ApiWarningColor, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-            } else {
-                IconButton(onClick = onRemove, modifier = Modifier.testTag("providerApi.multipart.remove.$index")) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove field")
-                }
-            }
-        }
-        if (part.isFile) {
-            Surface(
-                onClick = onChooseFile,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .testTag("providerApi.multipart.file.$index"),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (part.hasFile) ApiReadColor else accent,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (part.hasFile) Icons.Rounded.Check else Icons.Rounded.AttachFile, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(part.fileName ?: "Choose file", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        part.fileByteCount?.let {
-                            Text(formatBytes(it), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        } else {
-            ApiTextField(
-                value = part.value,
-                onValueChange = onValueChange,
-                placeholder = "Field value",
-                accessibilityLabel = "Field value",
-                maxLines = 6,
-                testTag = "providerApi.multipart.value.$index",
+            PrimaryButton(
+                "Use multipart body",
+                onClick = onCompose,
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "providerApi.multipart.compose",
             )
         }
     }

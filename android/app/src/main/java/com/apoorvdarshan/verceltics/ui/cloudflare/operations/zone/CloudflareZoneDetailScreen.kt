@@ -2,74 +2,35 @@ package com.apoorvdarshan.verceltics.ui.cloudflare.operations.zone
 
 import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.GppMaybe
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Numbers
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Router
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.automirrored.rounded.ShowChart
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material.icons.rounded.Web
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,25 +46,37 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareZoneUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsActionButton
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsChoiceRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsColors
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDetailRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDivider
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsEmptySection
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsHero
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsLoading
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsMetric
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsMetricGrid
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsPanel
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsResourceRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsSectionHeader
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareWriteNotice
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.ButtonPair
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceChips
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailHeader
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupLoading
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LineProgress
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.Metric
+import com.apoorvdarshan.verceltics.ui.components.lines.MetricTrio
+import com.apoorvdarshan.verceltics.ui.components.lines.RowAction
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.RowMenu
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.Share
+import com.apoorvdarshan.verceltics.ui.components.lines.ShareRows
+import com.apoorvdarshan.verceltics.ui.components.lines.TextAction
+import com.apoorvdarshan.verceltics.ui.components.lines.ValueRow
+import com.apoorvdarshan.verceltics.ui.components.lines.groupItems
+import com.apoorvdarshan.verceltics.ui.components.lines.sentenceCase
 import com.apoorvdarshan.verceltics.ui.hosting.ProviderGridRow
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderLayout
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 import com.apoorvdarshan.verceltics.ui.hosting.adaptiveRows
+import com.apoorvdarshan.verceltics.ui.pagespeed.matches
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import kotlinx.coroutines.launch
 
 /** Port of iOS `CloudflareZoneDetailView`. */
@@ -172,159 +145,138 @@ internal fun CloudflareZoneDetailScreen(
     val status = loaded?.status ?: zone.status
     val filtered = state.dnsRecords.filter { it.matches(search) }
 
-    CloudflareOpsScreen(
+    ProviderListPage(
         "cloudflare.zoneDetail",
         modifier,
-        maximumContentWidth = ProviderLayout.CatalogMaxWidth,
         isRefreshing = state.isZoneLoading || state.isAnalyticsLoading || state.isDnsLoading,
         onRefresh = { viewModel.load(force = true) },
     ) { page ->
         item("hero") {
-            CloudflareOpsHero(
-                title = name,
-                subtitle = loaded?.plan?.name ?: zone.planName ?: (loaded?.type ?: zone.type)?.replaceFirstChar { it.uppercase() }
-                    ?: "Cloudflare zone",
-                icon = Icons.Rounded.Public,
-                status = if (paused == true) "PAUSED" else status?.uppercase() ?: "UNKNOWN",
-                statusColor = if (isActive) CloudflareOpsColors.Green else CloudflareOpsColors.Amber,
+            DetailHeader(
+                loaded?.plan?.name ?: zone.planName ?: (loaded?.type ?: zone.type)?.replaceFirstChar { it.uppercase() }
+                ?: "Cloudflare zone",
+                status = if (paused == true) "Paused" else status?.sentenceCase() ?: "Unknown",
+                statusColor = if (isActive) Lines.colors.success else Lines.colors.warning,
                 testTag = "cloudflare.zone.hero",
             ) {
-                CloudflareOpsActionButton(
-                    "Open site",
-                    Icons.AutoMirrored.Rounded.OpenInNew,
-                    onClick = { runCatching { uriHandler.openUri("https://$name") } },
-                    testTag = "cloudflare.zone.openSite",
-                )
-                if (!accountId.isNullOrEmpty()) {
-                    CloudflareOpsActionButton(
-                        "Dashboard",
-                        Icons.Rounded.Dashboard,
-                        onClick = { runCatching { uriHandler.openUri("https://dash.cloudflare.com/$accountId/$name") } },
-                        testTag = "cloudflare.zone.dashboard",
+                ButtonPair(Modifier.widthIn(max = 560.dp)) { button ->
+                    SecondaryButton(
+                        "Open site",
+                        onClick = { runCatching { uriHandler.openUri("https://$name") } },
+                        modifier = button,
+                        isCompact = true,
+                        testTag = "cloudflare.zone.openSite",
+                    )
+                    if (!accountId.isNullOrEmpty()) {
+                        SecondaryButton(
+                            "Dashboard",
+                            onClick = { runCatching { uriHandler.openUri("https://dash.cloudflare.com/$accountId/$name") } },
+                            modifier = button,
+                            isCompact = true,
+                            testTag = "cloudflare.zone.dashboard",
+                        )
+                    }
+                    SecondaryButton(
+                        "Purge cache",
+                        onClick = viewModel::openPurge,
+                        modifier = button,
+                        isBusy = CloudflareZoneResourceIds.CACHE_PURGE in working,
+                        isCompact = true,
+                        testTag = "cloudflare.zone.purge",
                     )
                 }
-                CloudflareOpsActionButton(
-                    "Purge cache",
-                    Icons.Rounded.Autorenew,
-                    onClick = viewModel::openPurge,
-                    working = CloudflareZoneResourceIds.CACHE_PURGE in working,
-                    testTag = "cloudflare.zone.purge",
-                )
             }
         }
         state.zoneError?.let { error ->
-            item("zone-error") { UnavailableCard("Zone details could not refresh", error) }
-        }
-        item("links") {
-            CloudflareOpsPanel(accent = 0.07f) {
-                CloudflareOpsResourceRow(
-                    icon = Icons.Rounded.Tune,
-                    title = "Zone & DNS operations",
-                    subtitle = "DNSSEC, settings, activation, quotas and DNS analytics",
-                    onClick = { context.navigate(CloudflareZoneRoutes.operations(zone.id, name)) },
-                    testTag = "cloudflare.zone.operationsLink",
-                )
-                CloudflareOpsDivider(inset = true)
-                CloudflareOpsResourceRow(
-                    icon = Icons.Rounded.Security,
-                    title = "Security center",
-                    subtitle = "WAF, firewall, rate limits, certificates, bots and API Shield",
-                    tint = CloudflareOpsColors.Amber,
-                    onClick = { context.navigate(CloudflareZoneRoutes.security(zone.id, name)) },
-                    testTag = "cloudflare.zone.securityLink",
-                )
-            }
+            item("zone-error") { Banner(error, title = "Zone details could not refresh") }
         }
         item("range") {
-            AnalyticsRangeRail(
-                selected = state.range,
-                loading = state.isAnalyticsLoading,
-                onSelect = { range ->
-                    if (range == CloudflareAnalyticsRange.CUSTOM) showingCustomRange = true else viewModel.selectRange(range)
-                },
-            )
+            Column(Modifier.padding(top = 18.dp)) {
+                SectionTitle("Traffic", trailing = if (state.isAnalyticsLoading) ({ LineProgress(color = Lines.colors.lineHosting) }) else null)
+                ChoiceChips(
+                    choices = CloudflareAnalyticsRange.entries.map { Choice(it, it.displayName, testTag = "cloudflare.zone.range.${it.displayName}") },
+                    selected = state.range,
+                    onSelected = { range -> if (range == CloudflareAnalyticsRange.CUSTOM) showingCustomRange = true else viewModel.selectRange(range) },
+                    modifier = Modifier.testTag("cloudflare.zone.rangeRail"),
+                )
+            }
         }
         val analytics = state.analytics
         if (analytics != null) {
-            item("analytics") { AnalyticsSection(analytics) }
-            val breakdowns = state.breakdowns
-            if (breakdowns != null) {
-                breakdownSections(breakdowns).takeIf { it.isNotEmpty() || breakdowns.encryptedBytes > 0 }?.let { sections ->
-                    item("breakdowns-header") { BreakdownHeader(breakdowns.encryptedBytes) }
-                    // iOS `breakdownColumns`: adaptiveColumns(regularMinimum: 360, regularMaximum: 520).
-                    val columns = page.columns(minimumCellWidth = 360.dp, spacing = 12.dp, maximumColumns = 3)
-                    items(sections.adaptiveRows(columns), key = { row -> "breakdown-${row.joinToString("+") { it.title }}" }) { row ->
-                        ProviderGridRow(row, columns, spacing = 12.dp) { section -> BreakdownPanel(section) }
-                    }
-                }
-            } else {
-                state.breakdownError?.let { error -> item("breakdown-error") { UnavailableCard("Analytics breakdowns unavailable", error) } }
+            item("analytics") { AnalyticsSection(analytics, state.breakdowns?.encryptedBytes ?: 0) }
+            val sections = state.breakdowns?.let(::breakdownSections).orEmpty()
+            val columns = page.columns(minimumCellWidth = 360.dp, spacing = 40.dp, maximumColumns = 3)
+            items(sections.adaptiveRows(columns), key = { row -> "breakdown-${row.first().title}" }) { row ->
+                ProviderGridRow(row, columns, spacing = 40.dp) { section -> BreakdownPanel(section) }
+            }
+            state.breakdownError?.takeIf { state.breakdowns == null }?.let { error ->
+                item("breakdown-error") { Banner(error, title = "Breakdowns didn’t load") }
             }
         } else if (state.analyticsError != null) {
-            item("analytics-error") { UnavailableCard("Analytics unavailable", state.analyticsError.orEmpty()) }
+            item("analytics-error") { Banner(state.analyticsError.orEmpty(), title = "Traffic didn’t load") }
         } else if (state.isAnalyticsLoading) {
-            item("analytics-loading") { CloudflareOpsPanel { CloudflareOpsLoading("Loading traffic…") } }
+            item("analytics-loading") { LoadingRail(rows = 3, contentDescription = "Loading traffic") }
+        }
+        item("links") {
+            RowGroup(Modifier.padding(top = 18.dp)) {
+                GroupRow(
+                    "Zone and DNS settings",
+                    subtitle = "DNSSEC, zone settings, quotas and DNS queries",
+                    icon = Icons.Rounded.Tune,
+                    showsChevron = true,
+                    testTag = "cloudflare.zone.operationsLink",
+                    onClick = { context.navigate(CloudflareZoneRoutes.operations(zone.id, name)) },
+                )
+                GroupRow(
+                    "Security",
+                    subtitle = "Firewall, rate limits, certificates and bots",
+                    icon = Icons.Rounded.Shield,
+                    showsChevron = true,
+                    testTag = "cloudflare.zone.securityLink",
+                    onClick = { context.navigate(CloudflareZoneRoutes.security(zone.id, name)) },
+                )
+            }
         }
         item("details") {
-            CloudflareOpsPanel {
-                CloudflareOpsSectionHeader("Zone", Icons.Rounded.Info)
-                CloudflareOpsDivider()
-                CloudflareOpsDetailRow("Zone ID", zone.id, icon = Icons.Rounded.Numbers, monospace = true, copyable = true)
-                CloudflareOpsDetailRow("Account", loaded?.accountName ?: zone.accountName ?: "Unknown", icon = Icons.Rounded.Business)
-                CloudflareOpsDetailRow("Registrar", loaded?.originalRegistrar ?: "Unknown", icon = Icons.Rounded.AccountBalance)
-                CloudflareOpsDetailRow(
-                    "Name servers",
-                    loaded?.nameServers?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "None returned",
-                    icon = Icons.Rounded.Dns,
-                )
-                CloudflareOpsDetailRow(
-                    "Development mode",
-                    if ((loaded?.developmentMode ?: 0) > 0) "Active" else "Off",
-                    icon = Icons.Rounded.Build,
-                )
+            RowSection("Zone") {
+                ValueRow("Zone ID", zone.id, isCode = true, isCopyable = true)
+                ValueRow("Account", loaded?.accountName ?: zone.accountName ?: "Unknown")
+                ValueRow("Registrar", loaded?.originalRegistrar ?: "Unknown")
+                ValueRow("Name servers", loaded?.nameServers?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "None returned")
+                ValueRow("Development mode", if ((loaded?.developmentMode ?: 0) > 0) "Active" else "Off")
             }
         }
         item("write-notice") { CloudflareWriteNotice() }
         banner?.let { value -> item("banner") { CloudflareActionResultBanner(value, viewModel::dismissBanner) } }
         item("dns-header") {
-            CloudflareOpsPanel(testTag = "cloudflare.zone.dnsSection") {
-                CloudflareOpsSectionHeader(
-                    title = "DNS records",
-                    icon = Icons.Rounded.Dns,
-                    count = filtered.size,
-                    actionTitle = "Add record",
-                    actionTestTag = "cloudflare.zone.dns.add",
-                    onAction = viewModel::openNewRecord,
+            Column(Modifier.padding(top = 18.dp).testTag("cloudflare.zone.dnsSection")) {
+                SectionTitle(
+                    "DNS records",
+                    count = filtered.size.takeIf { it > 0 }?.toString(),
+                    trailing = { TextAction("Add record", viewModel::openNewRecord, testTag = "cloudflare.zone.dns.add") },
                 )
-                CloudflareOpsDivider()
                 ControlSearchField(
                     value = search,
                     onValueChange = { search = it },
                     placeholder = "Search DNS records",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     testTag = "cloudflare.zone.dnsSearch",
                 )
             }
         }
-        when {
-            state.isDnsLoading -> item("dns-loading") { CloudflareOpsPanel { CloudflareOpsLoading("Loading DNS records…") } }
-            state.dnsError != null && state.dnsRecords.isEmpty() -> item("dns-error") {
-                CloudflareOpsPanel {
-                    CloudflareOpsEmptySection(Icons.Rounded.WarningAmber, "DNS unavailable", state.dnsError.orEmpty())
-                }
-            }
-            filtered.isEmpty() -> item("dns-empty") {
-                CloudflareOpsPanel {
-                    if (search.isEmpty()) {
-                        CloudflareOpsEmptySection(Icons.Rounded.Dns, "No DNS records", "Create a DNS record to begin routing this zone.")
-                    } else {
-                        CloudflareOpsEmptySection(Icons.Rounded.Search, "No matches", "No DNS records match “$search”.")
+        if (filtered.isEmpty() || state.isDnsLoading) {
+            item("dns-empty") {
+                RowGroup {
+                    when {
+                        state.isDnsLoading -> GroupLoading("Loading DNS records")
+                        state.dnsError != null && state.dnsRecords.isEmpty() -> GroupNote("DNS unavailable", state.dnsError)
+                        search.isEmpty() -> GroupNote("No DNS records", "Create a DNS record to begin routing this zone.")
+                        else -> GroupNote("No matches", "No DNS records match “$search”.")
                     }
                 }
             }
-            else -> items(filtered, key = { "dns-${it.id}" }) { record ->
+        } else {
+            groupItems(filtered, key = { "dns-${it.id}" }) { record ->
                 DnsRecordRow(
                     record = record,
                     working = record.id in working,
@@ -341,149 +293,66 @@ internal fun CloudflareZoneDetailScreen(
 }
 
 @Composable
-private fun UnavailableCard(title: String, message: String) {
-    CloudflareOpsPanel { CloudflareOpsEmptySection(Icons.AutoMirrored.Rounded.ShowChart, title, message) }
-}
-
-@Composable
-private fun AnalyticsRangeRail(selected: CloudflareAnalyticsRange, loading: Boolean, onSelect: (CloudflareAnalyticsRange) -> Unit) {
-    CloudflareOpsPanel(accent = 0.045f, testTag = "cloudflare.zone.rangeRail") {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "Traffic interval",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = CloudflareOpsColors.Orange)
-            }
-            CloudflareOpsChoiceRow(
-                options = CloudflareAnalyticsRange.entries,
-                selected = selected,
-                label = CloudflareAnalyticsRange::displayName,
-                onSelect = onSelect,
-                testTagPrefix = "cloudflare.zone.range",
-            )
-            Text(
-                "Cloudflare automatically applies this zone’s retention and query-width limits.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AnalyticsSection(analytics: CloudflareZoneAnalyticsSummary) {
+private fun AnalyticsSection(analytics: CloudflareZoneAnalyticsSummary, encryptedBytes: Long) {
     val totals = analytics.totals
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("cloudflare.zone.analytics")) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                analytics.chartTitle,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Surface(shape = RoundedCornerShape(50), color = CloudflareOpsColors.Orange.copy(alpha = 0.1f)) {
-                Text(
-                    analytics.granularity.displayName,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = CloudflareOpsColors.Orange,
-                )
-            }
-        }
+    Column(Modifier.testTag("cloudflare.zone.analytics").padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (analytics.isWindowLimited) {
             Text(
-                "Cloudflare shortened this range to fit the zone's analytics limit",
-                modifier = Modifier.padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = CloudflareOpsColors.Amber,
+                "This plan keeps less history, so these figures cover the ${analytics.windowLabel}.",
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
             )
         }
-        CloudflareOpsMetricGrid(
+        MetricTrio(
             listOf(
-                CloudflareOpsMetric("Requests", CloudflareFormat.compact(totals.requests), Icons.Rounded.SwapHoriz),
-                CloudflareOpsMetric("Visitors", CloudflareFormat.compact(totals.uniqueVisitors), Icons.Rounded.Group, CloudflareOpsColors.Amber),
-                CloudflareOpsMetric("Bandwidth", CloudflareFormat.bytes(totals.bytes), Icons.Rounded.Language),
-                CloudflareOpsMetric("Cache hit", totals.cacheHitRate?.let { CloudflareFormat.percent(it) } ?: "—", Icons.Rounded.Bolt, CloudflareOpsColors.Green),
-                CloudflareOpsMetric("Page views", CloudflareFormat.compact(totals.pageViews), Icons.Rounded.Visibility, CloudflareOpsColors.Amber),
-                CloudflareOpsMetric("Cached bytes", CloudflareFormat.bytes(totals.cachedBytes), Icons.Rounded.Storage, CloudflareOpsColors.Green),
-                CloudflareOpsMetric(
-                    "Threats",
-                    CloudflareFormat.compact(totals.threats),
-                    Icons.Rounded.Shield,
-                    if (totals.threats > 0) MaterialTheme.colorScheme.error else CloudflareOpsColors.Green,
-                ),
-                CloudflareOpsMetric("HTTPS", totals.encryptedRequestRate?.let { CloudflareFormat.percent(it) } ?: "—", Icons.Rounded.Lock, CloudflareOpsColors.Green),
+                Metric("Requests", CloudflareFormat.compact(totals.requests)),
+                Metric("Visitors", CloudflareFormat.compact(totals.uniqueVisitors)),
+                Metric("Cache hit", totals.cacheHitRate?.let { CloudflareFormat.percent(it) } ?: "None"),
             ),
         )
-        if (analytics.series.isNotEmpty()) {
-            CloudflareOpsPanel(accent = 0.055f) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("TRAFFIC TREND", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            "${CloudflareFormat.grouped(totals.pageViews)} page views",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    CloudflareZoneTrafficChart(analytics.series, analytics.granularity)
-                }
-            }
+        CloudflareZoneTrafficChart(analytics.series, analytics.granularity)
+        RowGroup {
+            ValueRow("Bandwidth", CloudflareFormat.bytes(totals.bytes))
+            ValueRow("Served from cache", CloudflareFormat.bytes(totals.cachedBytes))
+            ValueRow("Page views", CloudflareFormat.grouped(totals.pageViews))
+            ValueRow("HTTPS requests", totals.encryptedRequestRate?.let { CloudflareFormat.percent(it) } ?: "None")
+            if (encryptedBytes > 0) ValueRow("Encrypted traffic", CloudflareFormat.bytes(encryptedBytes))
+            ValueRow("Threats", CloudflareFormat.grouped(totals.threats))
         }
     }
 }
 
-private data class BreakdownSection(val title: String, val icon: ImageVector, val items: List<CloudflareAnalyticsBreakdownItem>)
+private data class BreakdownSection(val title: String, val items: List<CloudflareAnalyticsBreakdownItem>)
 
 private fun breakdownSections(breakdowns: CloudflareZoneAnalyticsBreakdowns): List<BreakdownSection> = listOf(
-    BreakdownSection("Countries", Icons.Rounded.Public, breakdowns.countries),
-    BreakdownSection("Status codes", Icons.Rounded.Numbers, breakdowns.statusCodes),
-    BreakdownSection("Content types", Icons.Rounded.Description, breakdowns.contentTypes),
-    BreakdownSection("TLS protocols", Icons.Rounded.Lock, breakdowns.tlsProtocols),
-    BreakdownSection("Browsers", Icons.Rounded.Web, breakdowns.browsers),
-    BreakdownSection("IP classes", Icons.Rounded.Router, breakdowns.ipClasses),
-    BreakdownSection("Threat paths", Icons.Rounded.GppMaybe, breakdowns.threatTypes),
+    BreakdownSection("Countries", breakdowns.countries),
+    BreakdownSection("Status codes", breakdowns.statusCodes),
+    BreakdownSection("Content types", breakdowns.contentTypes),
+    BreakdownSection("Browsers", breakdowns.browsers),
+    BreakdownSection("TLS versions", breakdowns.tlsProtocols),
+    BreakdownSection("IP classes", breakdowns.ipClasses),
+    BreakdownSection("Threat paths", breakdowns.threatTypes),
 ).filter { it.items.isNotEmpty() }
 
 @Composable
-private fun BreakdownHeader(encryptedBytes: Long) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("TRAFFIC BREAKDOWNS", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (encryptedBytes > 0) {
-            Text("${CloudflareFormat.bytes(encryptedBytes)} encrypted", style = MaterialTheme.typography.labelSmall, color = CloudflareOpsColors.Green)
-        }
-    }
-}
-
-@Composable
 private fun BreakdownPanel(section: BreakdownSection) {
-    val visible = section.items.take(12)
-    CloudflareOpsPanel(testTag = "cloudflare.zone.breakdown.${section.title}") {
-        CloudflareOpsSectionHeader(section.title, section.icon, count = section.items.size)
-        CloudflareOpsDivider()
-        visible.forEachIndexed { index, item ->
-            CloudflareOpsResourceRow(
-                icon = section.icon,
-                title = item.label,
-                subtitle = breakdownSubtitle(item),
-                tint = if (item.threats > 0) MaterialTheme.colorScheme.error else CloudflareOpsColors.Orange,
-            ) {
-                Text(
-                    CloudflareFormat.compact(if (item.requests > 0) item.requests else item.pageViews),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+    fun count(item: CloudflareAnalyticsBreakdownItem) = if (item.requests > 0) item.requests else item.pageViews
+    val largest = section.items.maxOf(::count).coerceAtLeast(1)
+    Column(Modifier.padding(top = 18.dp).testTag("cloudflare.zone.breakdown.${section.title}")) {
+        SectionTitle(section.title)
+        ShareRows(
+            section.items.map { item ->
+                Share(
+                    item.label,
+                    CloudflareFormat.compact(count(item)),
+                    count(item) / largest.toFloat(),
+                    contentDescription = listOfNotNull(item.label, "${CloudflareFormat.grouped(count(item))} requests", breakdownSubtitle(item))
+                        .joinToString(", "),
                 )
-            }
-            if (index < visible.lastIndex) CloudflareOpsDivider(inset = true)
-        }
+            },
+            color = Lines.colors.lineHosting,
+            key = section.title,
+        )
     }
 }
 
@@ -491,7 +360,7 @@ private fun breakdownSubtitle(item: CloudflareAnalyticsBreakdownItem): String? =
     if (item.bytes > 0) add(CloudflareFormat.bytes(item.bytes))
     if (item.threats > 0) add("${CloudflareFormat.grouped(item.threats)} threats")
     if (item.pageViews > 0) add("${CloudflareFormat.grouped(item.pageViews)} page views")
-}.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}.takeIf { it.isNotEmpty() }?.joinToString(", ")
 
 @Composable
 private fun DnsRecordRow(
@@ -501,87 +370,53 @@ private fun DnsRecordRow(
     onCopy: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val proxied = record.proxied == true
-    CloudflareOpsPanel(testTag = "cloudflare.zone.dns.${record.id}") {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                shape = RoundedCornerShape(9.dp),
-                color = if (proxied) CloudflareOpsColors.Orange.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (proxied) CloudflareOpsColors.Orange else MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                Box(Modifier.width(52.dp).padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(record.type, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        record.name,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
-                    )
-                    if (record.locked == true) {
-                        Icon(Icons.Rounded.Lock, contentDescription = "Managed by Cloudflare", modifier = Modifier.size(12.dp))
-                    }
-                }
+    val tag = "cloudflare.zone.dns.${record.id}"
+    val isProxied = record.proxied == true
+    Row(
+        Modifier.fillMaxWidth().testTag(tag).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            record.type,
+            modifier = Modifier.widthIn(min = 52.dp).align(Alignment.Top).padding(top = 1.dp),
+            style = Lines.type.code.copy(fontWeight = FontWeight.SemiBold),
+            color = if (isProxied) Lines.colors.lineHosting else Lines.colors.textSecondary,
+            maxLines = 1,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    record.content ?: "Structured record data",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    record.name,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = Lines.type.body,
+                    color = Lines.colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.MiddleEllipsis,
                 )
-            }
-            if (working) {
-                CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp, color = CloudflareOpsColors.Orange)
-            } else {
-                Box {
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("cloudflare.zone.dns.${record.id}.menu")) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "Actions for ${record.name}")
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Edit record") },
-                            leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                onEdit()
-                            },
-                            modifier = Modifier.testTag("cloudflare.zone.dns.${record.id}.edit"),
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Copy value") },
-                            leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                onCopy()
-                            },
-                            modifier = Modifier.testTag("cloudflare.zone.dns.${record.id}.copy"),
-                        )
-                        if (record.locked != true) {
-                            DropdownMenuItem(
-                                text = { Text("Delete record", color = MaterialTheme.colorScheme.error) },
-                                leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    menuOpen = false
-                                    onDelete()
-                                },
-                                modifier = Modifier.testTag("cloudflare.zone.dns.${record.id}.delete"),
-                            )
-                        }
-                    }
+                if (record.locked == true) {
+                    Icon(Icons.Rounded.Lock, "Managed by Cloudflare", Modifier.size(14.dp), tint = Lines.colors.textTertiary)
                 }
             }
+            Text(
+                record.content ?: "Structured record data",
+                style = Lines.type.code,
+                color = Lines.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+            if (isProxied) Text("Proxied", style = Lines.type.small, color = Lines.colors.textSecondary)
         }
+        RowMenu(
+            contentDescription = "Actions for ${record.name}",
+            actions = listOfNotNull(
+                RowAction("Edit record", Icons.Rounded.Edit, testTag = "$tag.edit", onClick = onEdit),
+                RowAction("Copy value", Icons.Rounded.ContentCopy, testTag = "$tag.copy", onClick = onCopy),
+                RowAction("Delete record", Icons.Rounded.Delete, isDestructive = true, testTag = "$tag.delete", onClick = onDelete)
+                    .takeIf { record.locked != true },
+            ),
+            isWorking = working,
+            testTag = "$tag.menu",
+        )
     }
 }

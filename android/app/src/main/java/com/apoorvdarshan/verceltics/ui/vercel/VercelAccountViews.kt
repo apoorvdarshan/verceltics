@@ -9,38 +9,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,7 +33,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -63,10 +41,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -74,19 +49,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.ui.VercelAccountUi
+import com.apoorvdarshan.verceltics.ui.components.AppMenuDivider
+import com.apoorvdarshan.verceltics.ui.components.AppMenuHeading
+import com.apoorvdarshan.verceltics.ui.components.AppMenuItem
 import com.apoorvdarshan.verceltics.ui.components.AppToolbar
-import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
+import com.apoorvdarshan.verceltics.ui.components.BackAction
+import com.apoorvdarshan.verceltics.ui.components.ConnectionFormHeader
+import com.apoorvdarshan.verceltics.ui.components.ConnectionFormPage
+import com.apoorvdarshan.verceltics.ui.components.ConnectionPrivacyNote
+import com.apoorvdarshan.verceltics.ui.components.ConnectionSteps
+import com.apoorvdarshan.verceltics.ui.components.CredentialPageButton
+import com.apoorvdarshan.verceltics.ui.components.RevealAction
 import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
 import com.apoorvdarshan.verceltics.ui.components.ThemedAlertDialog
 import com.apoorvdarshan.verceltics.ui.components.ThemedAuthTextField
-import com.apoorvdarshan.verceltics.ui.components.ThemedGlassControl
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.FilledGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupItems
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /** Loads Vercel profile avatars. Absent (tests, previews) means initials only. */
 fun interface VercelAvatarSource {
@@ -100,7 +88,7 @@ val LocalVercelAvatarSource = staticCompositionLocalOf<VercelAvatarSource?> { nu
 
 /**
  * A round Vercel profile avatar (iOS `ProviderAccountMenu.providerBadge`). Until the image loads,
- * or when there is none, [fallback] is shown, or else the account initial on a colored disc.
+ * or when there is none, [fallback] is shown, or else the account initial on a raised disc.
  */
 @Composable
 internal fun VercelAccountAvatar(
@@ -139,15 +127,15 @@ internal fun VercelAccountAvatar(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(Color(VERCEL_LETTER_TILE_COLORS[vercelLetterTileColorIndex(account.displayName)]))
+                    .background(Lines.colors.surfaceRaised)
                     .testTag("vercel.accountAvatar.initial"),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     vercelProjectInitial(account.displayName),
                     modifier = Modifier.clearAndSetSemantics { },
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
+                    color = Lines.colors.textPrimary,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = with(density) { (size * 0.44f).toSp() },
                 )
             }
@@ -167,84 +155,29 @@ internal fun VercelAccountMenuSection(
     onSwitch: (VercelAccountUi) -> Unit,
     onAddAccount: () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    Text(
-        "VERCEL",
-        modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
-            .semantics { heading() }
-            .testTag("workspace.hosting.accountMenu.vercelSection"),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    AppMenuHeading("Vercel", Modifier.testTag("workspace.hosting.accountMenu.vercelSection"))
     accounts.forEach { account ->
         val isActive = account.id == activeAccountId
-        DropdownMenuItem(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 54.dp)
-                .background(
-                    if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                )
-                .testTag("workspace.hosting.accountMenu.account.${account.id}")
-                .semantics {
-                    selected = isActive
-                    stateDescription = if (isActive) "Active account" else "Switch to this account"
-                },
+        AppMenuItem(
+            text = account.displayName,
+            supporting = account.email,
+            leading = { VercelAccountAvatar(account, size = 28.dp) },
+            isSelected = isActive,
             enabled = enabled || isActive,
-            text = {
-                Column {
-                    Text(
-                        account.displayName,
-                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    account.email?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+            modifier = Modifier.semantics {
+                selected = isActive
+                stateDescription = if (isActive) "Active account" else "Switch to this account"
             },
-            leadingIcon = { VercelAccountAvatar(account, size = 30.dp) },
-            trailingIcon = if (isActive) {
-                {
-                    Icon(
-                        Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-            } else {
-                null
-            },
-            colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onSwitch(account)
-            },
+            testTag = "workspace.hosting.accountMenu.account.${account.id}",
+            onClick = { onSwitch(account) },
         )
     }
-    DropdownMenuItem(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .testTag("workspace.hosting.accountMenu.addVercel"),
+    AppMenuItem(
+        text = "Add Vercel account",
+        icon = Icons.Rounded.Add,
         enabled = enabled,
-        text = { Text("Add Vercel account") },
-        leadingIcon = {
-            Icon(Icons.Rounded.AddCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        },
-        colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface),
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onAddAccount()
-        },
+        testTag = "workspace.hosting.accountMenu.addVercel",
+        onClick = onAddAccount,
     )
 }
 
@@ -256,44 +189,23 @@ internal fun VercelAccountRemovalMenuItems(
     onRemoveCurrent: () -> Unit,
     onRemoveAll: () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    DropdownMenuItem(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
-            .testTag("workspace.hosting.accountMenu.removeCurrent"),
+    AppMenuDivider()
+    AppMenuItem(
+        text = "Remove current account",
+        icon = Icons.AutoMirrored.Rounded.Logout,
+        isDestructive = true,
         enabled = enabled,
-        text = { Text("Remove current account") },
-        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null) },
-        colors = MenuDefaults.itemColors(
-            textColor = MaterialTheme.colorScheme.error,
-            leadingIconColor = MaterialTheme.colorScheme.error,
-        ),
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onRemoveCurrent()
-        },
+        testTag = "workspace.hosting.accountMenu.removeCurrent",
+        onClick = onRemoveCurrent,
     )
     if (accountCount > 1) {
-        DropdownMenuItem(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
-                .testTag("workspace.hosting.accountMenu.removeAll"),
+        AppMenuItem(
+            text = "Remove all Vercel accounts",
+            icon = Icons.Rounded.DeleteForever,
+            isDestructive = true,
             enabled = enabled,
-            text = { Text("Remove all Vercel accounts") },
-            leadingIcon = { Icon(Icons.Rounded.DeleteForever, contentDescription = null) },
-            colors = MenuDefaults.itemColors(
-                textColor = MaterialTheme.colorScheme.error,
-                leadingIconColor = MaterialTheme.colorScheme.error,
-            ),
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onRemoveAll()
-            },
+            testTag = "workspace.hosting.accountMenu.removeAll",
+            onClick = onRemoveAll,
         )
     }
 }
@@ -350,9 +262,9 @@ internal fun VercelAccountRemovalDialog(
             VercelAccountRemoval.All -> "Every saved Vercel token is removed from this device only."
             is VercelAccountRemoval.One -> "Credentials are removed from this device only."
         },
-        confirmText = if (removal == VercelAccountRemoval.All) "REMOVE ALL ACCOUNTS" else "REMOVE ACCOUNT",
+        confirmText = if (removal == VercelAccountRemoval.All) "Remove all accounts" else "Remove account",
         confirmTone = ThemedActionTone.DESTRUCTIVE,
-        dismissText = "CANCEL",
+        dismissText = "Cancel",
         onConfirm = {
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onConfirm(removal)
@@ -378,75 +290,30 @@ internal fun VercelSavedAccountsList(
     onSwitch: (VercelAccountUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
-    Column(
-        modifier = modifier.testTag("vercel.savedAccounts"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            "SAVED ACCOUNTS",
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        accounts.forEach { account ->
-            val isActive = account.id == activeAccountId
-            Surface(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onSwitch(account)
-                },
-                enabled = enabled && !isActive,
-                shape = RoundedCornerShape(13.dp),
-                color = if (isActive) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .testTag("vercel.savedAccount.${account.id}")
-                    .semantics {
+    Column(modifier.testTag("vercel.savedAccounts")) {
+        SectionTitle("Saved accounts")
+        FilledGroup {
+            GroupItems(accounts, hasIcon = true) { account ->
+                val isActive = account.id == activeAccountId
+                GroupRow(
+                    title = account.displayName,
+                    subtitle = account.email,
+                    leading = { VercelAccountAvatar(account, size = 28.dp, modifier = Modifier.requiredSize(28.dp)) },
+                    enabled = enabled && !isActive,
+                    testTag = "vercel.savedAccount.${account.id}",
+                    modifier = Modifier.semantics {
                         selected = isActive
                         stateDescription = if (isActive) "Active account" else "Switch to this account"
                     },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    VercelAccountAvatar(account, size = 32.dp)
-                    Column(Modifier.weight(1f)) {
+                    trailing = {
                         Text(
-                            account.displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            if (isActive) "Active" else "Switch",
+                            style = Lines.type.supporting,
+                            color = if (isActive) Lines.colors.textSecondary else Lines.colors.lineHosting,
                         )
-                        account.email?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (isActive) {
-                        StatusPill(text = "Active", color = MaterialTheme.colorScheme.tertiary)
-                    } else {
-                        Text(
-                            "SWITCH",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
+                    },
+                    onClick = { onSwitch(account) },
+                )
             }
         }
     }
@@ -455,13 +322,15 @@ internal fun VercelSavedAccountsList(
 /** Steps from iOS `LoginView` for creating a Vercel personal access token. */
 internal val VERCEL_TOKEN_STEPS: List<String> = listOf(
     "Go to vercel.com/account/tokens",
-    "Tap \"Create Token\"",
-    "Name it anything (e.g. Verceltics)",
-    "Set scope to your account",
-    "Copy and paste below",
+    "Tap Create Token",
+    "Give it any name, for example Verceltics",
+    "Set its scope to your account",
+    "Copy it and paste it below",
 )
 
 internal const val VERCEL_TOKENS_URL = "https://vercel.com/account/tokens"
+
+internal const val VERCEL_TOKEN_NOTE = "Use a personal access token. The app never shows it again after saving."
 
 /**
  * The Vercel personal-token form: how to create a token, a masked field, and the connect action.
@@ -469,8 +338,6 @@ internal const val VERCEL_TOKENS_URL = "https://vercel.com/account/tokens"
  */
 @Composable
 internal fun VercelTokenConnectForm(
-    title: String,
-    subtitle: String,
     isBusy: Boolean,
     error: String?,
     onConnect: (String) -> Unit,
@@ -480,67 +347,34 @@ internal fun VercelTokenConnectForm(
     var token by remember { mutableStateOf("") }
     var tokenVisible by rememberSaveable { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    Column(modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        Spacer(Modifier.height(14.dp))
-        VercelTokenInstructions()
-        Spacer(Modifier.height(14.dp))
+    val uriHandler = LocalUriHandler.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        ConnectionSteps(
+            "How to get your token",
+            VERCEL_TOKEN_STEPS,
+            color = Lines.colors.lineHosting,
+            modifier = Modifier.testTag("vercel.tokenSteps"),
+        )
+        CredentialPageButton(
+            "Open Vercel tokens page",
+            onClick = { runCatching { uriHandler.openUri(VERCEL_TOKENS_URL) } },
+            testTag = "vercel.openTokensPage",
+        )
         ThemedAuthTextField(
             value = token,
             onValueChange = { token = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("vercel.token"),
+            modifier = Modifier.fillMaxWidth().testTag("vercel.token"),
             enabled = !isBusy,
             label = "Personal access token",
             visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Password,
-            ),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
             trailingIcon = {
-                ThemedGlassControl(
-                    modifier = Modifier.size(42.dp),
-                    enabled = !isBusy,
-                    shape = RoundedCornerShape(10.dp),
-                    onClick = {
-                        tokenVisible = !tokenVisible
-                        haptic.performHapticFeedback(
-                            if (tokenVisible) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
-                        )
-                    },
-                ) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            if (tokenVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = if (tokenVisible) "Hide token" else "Show token",
-                        )
-                    }
-                }
+                RevealAction(isRevealed = tokenVisible, onChange = { tokenVisible = it }, enabled = !isBusy, what = "token")
             },
         )
-        Spacer(Modifier.height(12.dp))
-        ThemedActionButton(
-            text = if (isBusy) "CHECKING TOKEN" else "CONNECT SECURELY",
+        error?.let { VercelConnectErrorNotice(it) }
+        PrimaryButton(
+            text = if (isBusy) "Checking token" else "Connect Vercel",
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 val pendingToken = token.trim()
@@ -549,99 +383,16 @@ internal fun VercelTokenConnectForm(
             },
             enabled = !isBusy,
             isBusy = isBusy,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 50.dp),
+            modifier = Modifier.fillMaxWidth(),
             testTag = "vercel.connect",
         )
-        error?.let {
-            Spacer(Modifier.height(12.dp))
-            VercelConnectErrorNotice(it)
-        }
+        ConnectionPrivacyNote("Your token is encrypted on this device with Android Keystore and only sent to Vercel.")
     }
 }
 
 @Composable
-private fun VercelTokenInstructions() {
-    val haptic = LocalHapticFeedback.current
-    val uriHandler = LocalUriHandler.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(13.dp))
-                .padding(16.dp)
-                .testTag("vercel.tokenSteps"),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                "How to get your token",
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            VERCEL_TOKEN_STEPS.forEachIndexed { index, step ->
-                Row(
-                    modifier = Modifier.semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "${index + 1}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Text(step, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-        ThemedActionButton(
-            text = "Open Vercel Tokens Page",
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                runCatching { uriHandler.openUri(VERCEL_TOKENS_URL) }
-            },
-            tone = ThemedActionTone.NEUTRAL,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 46.dp),
-            testTag = "vercel.openTokensPage",
-        )
-    }
-}
-
-@Composable
-internal fun VercelConnectErrorNotice(message: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Assertive }
-            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f), RoundedCornerShape(13.dp))
-            .padding(12.dp)
-            .testTag("vercel.connectError"),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = "!",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.error,
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
+internal fun VercelConnectErrorNotice(message: String, modifier: Modifier = Modifier) =
+    Banner(message, modifier, tone = StatusTone.DANGER, isAssertive = true, testTag = "vercel.connectError")
 
 /**
  * Adds another Vercel account from the Hosting workspace (iOS "Add Account" sheet) while the
@@ -659,59 +410,31 @@ internal fun VercelAddAccountScreen(
     ProtectVercelCredentialWindow()
     // Always consumed: while a token is being checked, Back must not leave the app either.
     BackHandler { if (!isBusy) onBack() }
-    val haptic = LocalHapticFeedback.current
     Column(
         modifier = modifier
             .fillMaxSize()
             .testTag("workspace.hosting.addAccount"),
     ) {
         AppToolbar(
-            title = "Add Vercel Account",
+            title = null,
             leading = {
-                AppToolbarAction(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onBack()
-                    },
+                BackAction(
+                    onClick = onBack,
                     enabled = !isBusy,
                     testTag = "workspace.hosting.addAccount.back",
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Vercel projects")
-                }
+                    contentDescription = "Back to Vercel projects",
+                )
             },
         )
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val metrics = VercelLayout.page(
-                availableWidthDp = maxWidth.value,
-                windowWidthDp = vercelWindowWidthDp(),
-                compactPaddingDp = 18f,
-                maxContentWidthDp = VercelLayout.DETAIL_MAX_WIDTH_DP,
+        ConnectionFormPage {
+            ConnectionFormHeader(
+                provider = remember { checkNotNull(IntegrationCatalog.provider("vercel")) },
+                title = "Add Vercel account",
+                subtitle = activeAccount?.let {
+                    "${it.displayName} stays connected. Switch accounts from the Hosting menu."
+                } ?: VERCEL_TOKEN_NOTE,
             )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = metrics.horizontalPadding,
-                    top = 6.dp,
-                    end = metrics.horizontalPadding,
-                    bottom = 28.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item(key = "form") {
-                    OffsetPanel(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-                        VercelTokenConnectForm(
-                            title = "Connect another account",
-                            subtitle = activeAccount?.let {
-                                "${it.displayName} stays connected. Switch accounts from the Hosting menu."
-                            } ?: "Use a personal access token. It never appears again after saving.",
-                            isBusy = isBusy,
-                            error = error,
-                            onConnect = onConnect,
-                            modifier = Modifier.padding(18.dp),
-                        )
-                    }
-                }
-            }
+            VercelTokenConnectForm(isBusy = isBusy, error = error, onConnect = onConnect)
         }
     }
 }

@@ -7,8 +7,6 @@ import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedSourceUiState
 import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedSourcesUi
 import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedUiState
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SiteConnectionCardStateTest {
@@ -51,13 +49,6 @@ class SiteConnectionCardStateTest {
                 healthy.copy(dashboard = dashboard(cacheState = PageSpeedCacheState.CACHED_STALE)),
             ),
         )
-    }
-
-    @Test
-    fun `pagespeed root card stacks only at accessibility font scale`() {
-        assertFalse(shouldStackPageSpeedConnectionCard(1.29f))
-        assertTrue(shouldStackPageSpeedConnectionCard(1.3f))
-        assertTrue(shouldStackPageSpeedConnectionCard(2f))
     }
 
     private fun dashboard(

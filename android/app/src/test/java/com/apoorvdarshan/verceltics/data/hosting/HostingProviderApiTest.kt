@@ -151,14 +151,14 @@ class HostingProviderApiTest {
 
         assertEquals(listOf("dep_new", "dep_worker", "dep_old"), deployments.map { it.id })
         val latest = deployments.first()
-        assertEquals("web · production", latest.title)
+        assertEquals("web, production", latest.title)
         assertEquals("SUCCESS", latest.status)
         assertEquals("https://web.up.railway.app", latest.url)
         assertEquals("main", latest.branch)
         assertEquals("Ship it\nbody", latest.commitMessage)
         assertEquals("svc_web", latest.metadata["serviceID"])
         assertEquals("true", latest.metadata["canRedeploy"])
-        assertEquals("worker · production", deployments[1].title)
+        assertEquals("worker, production", deployments[1].title)
     }
 
     @Test
@@ -441,13 +441,13 @@ class HostingProviderApiTest {
         val edge = resources.first { it.name == "edge-proxy" }
         assertEquals("id-edge", edge.id)
         assertEquals("Running", edge.status)
-        assertEquals("2 Machines · 1 volumes", edge.subtitle)
+        assertEquals("2 Machines, 1 volumes", edge.subtitle)
         assertEquals("https://edge-proxy.fly.dev", edge.url)
         assertEquals("edge-proxy", edge.metadata["appName"])
         assertEquals(parseIsoInstant("2026-10-02T00:00:00Z"), edge.updatedAtMillis)
         val chat = resources.first { it.name == "realtime-chat" }
         assertEquals("Unknown", chat.status)
-        assertEquals("2 Machines · 0 volumes", chat.subtitle)
+        assertEquals("2 Machines, 0 volumes", chat.subtitle)
         assertNull(chat.updatedAtMillis)
     }
 

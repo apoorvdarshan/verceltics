@@ -26,16 +26,16 @@ class RegistrarConnectionStoreTest {
     fun restoreIsOfflinePerRegistrarAndReportsFreshness() {
         val commit = store.saveValidatedConnection(
             credentials(RegistrarProvider.PORKBUN),
-            RegistrarValidation("Porkbun · abcd", listOf(domain("a.example"))),
+            RegistrarValidation("Porkbun, abcd", listOf(domain("a.example"))),
         )
         store.acceptValidatedConnection(commit)
 
         val fresh = store.restoreAll()
         assertEquals(RegistrarProvider.entries.toSet(), fresh.keys)
         val restored = fresh.getValue(RegistrarProvider.PORKBUN) as RegistrarRestoreResult.Restored
-        assertEquals("Porkbun · abcd", restored.accountName)
+        assertEquals("Porkbun, abcd", restored.accountName)
         assertEquals("account-1", restored.accountId)
-        assertEquals(listOf(RegistrarAccountSummary("account-1", "Porkbun · abcd")), restored.accounts)
+        assertEquals(listOf(RegistrarAccountSummary("account-1", "Porkbun, abcd")), restored.accounts)
         assertFalse(restored.cacheIsStale)
         assertEquals(listOf("a.example"), restored.cachedSnapshot?.domains?.map { it.name })
         assertSame(RegistrarRestoreResult.NotConnected, fresh.getValue(RegistrarProvider.GANDI))
@@ -113,7 +113,7 @@ class RegistrarConnectionStoreTest {
             domain("x".repeat(300) + ".example")
         val commit = store.saveValidatedConnection(
             credentials(RegistrarProvider.GO_DADDY),
-            RegistrarValidation("GoDaddy · 1234", domains),
+            RegistrarValidation("GoDaddy, 1234", domains),
         )
         store.acceptValidatedConnection(commit)
 
@@ -139,7 +139,7 @@ class RegistrarConnectionStoreTest {
             metadata = (0 until 10).associate { "key$it" to "v".repeat(1_000) },
         )
         store.acceptValidatedConnection(
-            store.saveValidatedConnection(credentials(RegistrarProvider.DYNADOT), RegistrarValidation("Dynadot · 1", listOf(noisy))),
+            store.saveValidatedConnection(credentials(RegistrarProvider.DYNADOT), RegistrarValidation("Dynadot, 1", listOf(noisy))),
         )
 
         val cached = checkNotNull(active(RegistrarProvider.DYNADOT).cachedSnapshot)

@@ -1,59 +1,49 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare.tools
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.FilterAlt
-import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareAuthMode
-import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareApiTagSummary
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareOpenApiCatalog
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareOpenApiOperation
-import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareOpenApiParameter
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareOperationFilter
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareToolsFormat
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailHeader
+import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
+import com.apoorvdarshan.verceltics.ui.components.lines.FormField
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupBlock
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.MenuField
+import com.apoorvdarshan.verceltics.ui.components.lines.MethodRow
+import com.apoorvdarshan.verceltics.ui.components.lines.Metric
+import com.apoorvdarshan.verceltics.ui.components.lines.OperationSummary
+import com.apoorvdarshan.verceltics.ui.components.lines.ParameterField
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.ValueRow
+import com.apoorvdarshan.verceltics.ui.components.lines.groupItems
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
+import com.apoorvdarshan.verceltics.ui.pagespeed.matches
 
 /** Wraps catalog screens with loading and retry states (iOS `CloudflareLoadingView`/`ErrorView`). */
 @Composable
@@ -65,12 +55,18 @@ internal fun CatalogLoadGate(
 ) {
     when (load) {
         is CloudflareToolLoad.Loaded -> content(load.value)
-        is CloudflareToolLoad.Failed -> Column(modifier.padding(18.dp)) {
-            ToolBanner(load.message, isError = true, actionLabel = "Retry", onAction = onRetry, testTag = "cloudflare.catalog.error")
-        }
-        CloudflareToolLoad.Idle, CloudflareToolLoad.Loading -> ToolLoadingBlock(
-            "Loading Cloudflare’s official API catalog…",
-            modifier.fillMaxSize(),
+        is CloudflareToolLoad.Failed -> EmptyState(
+            "Couldn’t load the API catalog",
+            load.message,
+            modifier.padding(horizontal = Rail.PageMargin),
+            actionText = "Try again",
+            onAction = onRetry,
+            testTag = "cloudflare.catalog.error",
+        )
+        CloudflareToolLoad.Idle, CloudflareToolLoad.Loading -> LoadingRail(
+            rows = 6,
+            modifier = modifier.padding(horizontal = Rail.PageMargin),
+            contentDescription = "Loading Cloudflare’s official API catalog",
         )
     }
 }
@@ -89,11 +85,9 @@ internal fun CloudflareApiCatalogScreen(
         if (query.isBlank()) emptyList() else catalog.search(query, filter)
     }
     val tags = remember(catalog, filter) { catalog.visibleTags(filter) }
-    CloudflareToolsPage(
+    ProviderListPage(
         "cloudflare.catalog",
         modifier,
-        maximumContentWidth = 980.dp,
-        spacing = 14.dp,
     ) { _ ->
         item("header") { CatalogHeader(catalog) }
         item("search") {
@@ -106,41 +100,37 @@ internal fun CloudflareApiCatalogScreen(
             )
         }
         item("filter") {
-            ToolSegmentedChoice(
-                options = CloudflareOperationFilter.entries,
+            SegmentedChoice(
+                choices = CloudflareOperationFilter.entries.map { Choice(it, it.label, testTag = "cloudflare.catalog.filter.${it.label}") },
                 selected = filter,
-                label = { it.label },
-                onSelect = { filter = it },
-                testTagPrefix = "cloudflare.catalog.filter",
+                onSelected = { filter = it },
             )
         }
         if (query.isBlank()) {
             item("tags-heading") {
-                ToolPanel {
-                    ToolSectionHeader("Product Directory", Icons.Rounded.Apps, tags.size)
-                    if (tags.isEmpty()) {
-                        ToolEmptyBlock(
-                            "No product groups",
-                            "No Cloudflare product groups match this read/write filter.",
-                            Icons.Rounded.FilterAlt,
-                        )
-                    }
+                SectionTitle("Products", Modifier.padding(top = 18.dp), count = CloudflareToolsFormat.count(tags.size))
+            }
+            if (tags.isEmpty()) {
+                item("tags-empty") {
+                    RowGroup { GroupNote("No product groups", "No Cloudflare product groups match this read/write filter.") }
                 }
             }
-            items(tags, key = { "tag-${it.name}" }) { tag -> CatalogTagRow(tag, onOpenTag) }
+            groupItems(tags, key = { "tag-${it.name}" }) { tag ->
+                GroupRow(
+                    tag.name,
+                    subtitle = "${tag.operationCount} operations, ${tag.writeCount} writes",
+                    showsChevron = true,
+                    testTag = "cloudflare.catalog.tag.${tag.name}",
+                    onClick = { onOpenTag(tag.name) },
+                )
+            }
         } else if (results.isEmpty()) {
             item("no-results") {
-                ToolPanel {
-                    ToolEmptyBlock(
-                        "No API operations found",
-                        "Search by product, endpoint, permission, method or path.",
-                        Icons.Rounded.Search,
-                    )
-                }
+                EmptyState("No matches", "Search by product, endpoint, permission, method or path.")
             }
         } else {
             item("results-heading") {
-                ToolPanel { ToolSectionHeader("Matching Operations", Icons.Rounded.Terminal, results.size) }
+                SectionTitle("Matches", Modifier.padding(top = 18.dp), count = CloudflareToolsFormat.count(results.size))
             }
             operationRows(results, onOpenOperation)
         }
@@ -149,94 +139,27 @@ internal fun CloudflareApiCatalogScreen(
 
 @Composable
 private fun CatalogHeader(catalog: CloudflareOpenApiCatalog) {
-    ToolPanel(accentAlpha = 0.09f, testTag = "cloudflare.catalog.header") {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                ToolIconTile(Icons.Rounded.Hub, size = 48.dp)
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Official API directory", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Generated from Cloudflare’s OpenAPI schema",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                StatusPill("Complete", CloudflareToolsColors.success())
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToolMetric("OPERATIONS", CloudflareToolsFormat.count(catalog.operationCount), Modifier.weight(1f))
-                ToolMetric("PRODUCT GROUPS", CloudflareToolsFormat.count(catalog.tagCount), Modifier.weight(1f))
-                ToolMetric("PATHS", CloudflareToolsFormat.count(catalog.pathCount), Modifier.weight(1f))
-            }
-            Text(
-                "Schema ${catalog.sourceCommit.take(8)} · OpenAPI ${catalog.openApiVersion} · BSD-3-Clause © Cloudflare",
-                style = MonospaceSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CatalogTagRow(tag: CloudflareApiTagSummary, onOpenTag: (String) -> Unit) {
-    ToolPanel {
-        ToolNavigationRow(
-            title = tag.name,
-            subtitle = "${tag.operationCount} operations · ${tag.writeCount} writes",
-            icon = Icons.Rounded.Inventory2,
-            onClick = { onOpenTag(tag.name) },
-            testTag = "cloudflare.catalog.tag.${tag.name}",
-        )
-    }
+    DetailHeader(
+        "From Cloudflare’s OpenAPI ${catalog.openApiVersion} schema, revision ${catalog.sourceCommit.take(8)}. BSD-3-Clause © Cloudflare",
+        metrics = listOf(
+            Metric("Operations", CloudflareToolsFormat.count(catalog.operationCount)),
+            Metric("Products", CloudflareToolsFormat.count(catalog.tagCount)),
+            Metric("Paths", CloudflareToolsFormat.count(catalog.pathCount)),
+        ),
+        testTag = "cloudflare.catalog.header",
+    )
 }
 
 private fun LazyListScope.operationRows(operations: List<CloudflareOpenApiOperation>, onOpenOperation: (String) -> Unit) {
-    items(operations, key = { "operation-${it.id}" }) { operation ->
-        ToolPanel { CatalogOperationRow(operation) { onOpenOperation(operation.id) } }
-    }
-}
-
-/** iOS `CloudflareOpenAPIOperationRow`. */
-@Composable
-private fun CatalogOperationRow(operation: CloudflareOpenApiOperation, onClick: () -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    Surface(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onClick()
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 58.dp)
-            .testTag("cloudflare.catalog.operation.${operation.id}"),
-        color = Color.Transparent,
-    ) {
-        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-            MethodBadge(operation.method)
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    operation.summary,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (operation.deprecated) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    operation.path,
-                    style = MonospaceSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (operation.deprecated) {
-                Spacer(Modifier.width(6.dp))
-                Text("OLD", style = MaterialTheme.typography.labelSmall, color = CloudflareToolsColors.warning())
-            }
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    groupItems(operations, key = { "operation-${it.id}" }) { operation ->
+        MethodRow(
+            operation.method.name,
+            operation.summary,
+            operation.path,
+            onClick = { onOpenOperation(operation.id) },
+            isDeprecated = operation.deprecated,
+            testTag = "cloudflare.catalog.operation.${operation.id}",
+        )
     }
 }
 
@@ -252,11 +175,9 @@ internal fun CloudflareApiTagScreen(
     var filter by rememberSaveable(tag) { mutableStateOf(CloudflareOperationFilter.ALL) }
     val operations = remember(catalog, tag) { catalog.operationsForTag(tag) }
     val visible = remember(operations, query, filter) { operations.filter { filter.includes(it) && it.matches(query) } }
-    CloudflareToolsPage(
+    ProviderListPage(
         "cloudflare.catalog.tagScreen",
         modifier,
-        maximumContentWidth = 980.dp,
-        spacing = 12.dp,
     ) { _ ->
         item("search") {
             ControlSearchField(
@@ -268,23 +189,15 @@ internal fun CloudflareApiTagScreen(
             )
         }
         item("filter") {
-            ToolSegmentedChoice(
-                options = CloudflareOperationFilter.entries,
+            SegmentedChoice(
+                choices = CloudflareOperationFilter.entries.map { Choice(it, it.label, testTag = "cloudflare.catalog.tag.filter.${it.label}") },
                 selected = filter,
-                label = { it.label },
-                onSelect = { filter = it },
-                testTagPrefix = "cloudflare.catalog.tag.filter",
+                onSelected = { filter = it },
             )
         }
         if (visible.isEmpty()) {
             item("empty") {
-                ToolPanel {
-                    ToolEmptyBlock(
-                        "No operations found",
-                        "Adjust the search or read/write filter for this product group.",
-                        Icons.Rounded.Search,
-                    )
-                }
+                EmptyState("No matches", "Change the search or the read and write filter.")
             }
         } else {
             operationRows(visible, onOpenOperation)
@@ -305,195 +218,104 @@ internal fun CloudflareApiOperationScreen(
     authMode: CloudflareAuthMode = CloudflareAuthMode.API_TOKEN,
 ) {
     if (editor == null || editor.operationId != operation.id) {
-        ToolLoadingBlock("Preparing request…", modifier.fillMaxSize())
+        LoadingRail(rows = 4, modifier = modifier.padding(horizontal = Rail.PageMargin), contentDescription = "Preparing request")
         return
     }
-    CloudflareToolsPage(
+    ProviderListPage(
         "cloudflare.catalog.operationScreen",
         modifier,
-        maximumContentWidth = 980.dp,
-        spacing = 16.dp,
     ) { _ ->
-        item("header") { OperationHeader(operation) }
+        item("header") {
+            OperationSummary(
+                method = operation.method.name,
+                path = operation.path,
+                category = operation.primaryTag,
+                description = operation.description,
+                isDeprecated = operation.deprecated,
+            )
+        }
         if (!operation.supports(authMode)) {
             item("credential") {
-                ToolBanner(
+                Banner(
                     catalogCredentialWarning(authMode),
-                    isError = true,
+                    tone = StatusTone.DANGER,
                     testTag = "cloudflare.catalog.credentialWarning",
+                    isAssertive = true,
                 )
             }
         }
         if (operation.permissions.isNotEmpty()) {
             item("permissions") {
-                ToolPanel {
-                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text(
-                            "REQUIRED TOKEN PERMISSIONS",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            "Any one of these permissions grants access.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        operation.permissions.forEach { permission ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Key, contentDescription = null, tint = CloudflareToolsColors.warning(), modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(permission, style = MaterialTheme.typography.bodyMedium, color = CloudflareToolsColors.warning())
-                            }
-                        }
-                    }
+                RowSection("Token permissions", supporting = "Any one of these grants access") {
+                    operation.permissions.forEach { GroupRow(it) }
                 }
             }
         }
         if (operation.parameters.isNotEmpty()) {
-            item("parameters-heading") {
-                ToolPanel { ToolSectionHeader("Request Parameters", Icons.Rounded.Tune, operation.parameters.size) }
-            }
-            items(operation.parameters, key = { "parameter-${it.key}" }) { parameter ->
-                ToolPanel {
-                    ParameterEditor(parameter, editor.values[parameter.key].orEmpty()) { onUpdateValue(parameter.key, it) }
+            item("parameters") {
+                RowSection("Parameters", count = operation.parameters.size) {
+                    operation.parameters.forEach { parameter ->
+                        ParameterField(
+                            name = parameter.name,
+                            location = parameter.location.wireName,
+                            type = parameter.typeLabel,
+                            description = parameter.description,
+                            isRequired = parameter.required,
+                            value = editor.values[parameter.key].orEmpty(),
+                            options = parameter.enumOptions,
+                            onValueChange = { onUpdateValue(parameter.key, it) },
+                            testTag = "cloudflare.catalog.parameter.${parameter.key}",
+                        )
+                    }
                 }
             }
         }
         if (operation.contentTypes.isNotEmpty()) {
             item("body") {
-                ToolPanel {
-                    ToolSectionHeader("Request Body", Icons.Rounded.Description)
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        if (operation.contentTypes.size > 1) {
-                            ToolDropdownField(
-                                label = "Content type",
-                                value = editor.contentType,
-                                options = operation.contentTypes.map { it to it.ifEmpty { "(none)" } },
-                                selectedKey = editor.contentType,
-                                onSelect = onUpdateContentType,
-                                icon = Icons.Rounded.Description,
-                                testTag = "cloudflare.catalog.contentType",
-                            )
-                        } else {
-                            ToolDetailRow("Content type", editor.contentType, monospace = true)
-                        }
-                        if (operation.isMultipart) {
-                            Text(
-                                "The API Explorer includes a multipart composer for these ${operation.multipartFields.size} schema fields, including files.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = CloudflareToolsColors.warning(),
-                            )
-                            operation.multipartFields.forEach { field ->
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 32.dp)) {
-                                    Icon(
-                                        if (field.isFile) Icons.Rounded.Description else Icons.Rounded.Tune,
-                                        contentDescription = null,
-                                        tint = CloudflareToolsColors.Orange,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(field.name, style = MonospaceSmall, modifier = Modifier.weight(1f))
-                                    Text(
-                                        if (field.required) "REQUIRED" else (field.format ?: field.type ?: "field").uppercase(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                RowSection("Request body") {
+                    if (operation.contentTypes.size == 1) ValueRow("Content type", editor.contentType, isCode = true)
+                    if (operation.contentTypes.size > 1 || !operation.isMultipart) {
+                        GroupBlock {
+                            if (operation.contentTypes.size > 1) {
+                                MenuField(
+                                    label = "Content type",
+                                    options = operation.contentTypes,
+                                    selected = editor.contentType,
+                                    optionLabel = { it.ifEmpty { "None" } },
+                                    onSelect = onUpdateContentType,
+                                    testTag = "cloudflare.catalog.contentType",
+                                )
                             }
-                        } else {
-                            ToolTextEditor(
-                                label = "Body template",
-                                value = editor.body,
-                                onValueChange = onUpdateBody,
-                                placeholder = "{\n  \"key\": \"value\"\n}",
-                                minHeight = 180.dp,
-                                maxHeight = 420.dp,
-                                testTag = "cloudflare.catalog.body",
-                            )
+                            if (!operation.isMultipart) {
+                                FormField(
+                                    value = editor.body,
+                                    onValueChange = onUpdateBody,
+                                    label = "Body",
+                                    singleLine = false,
+                                    minLines = 7,
+                                    isCode = true,
+                                    testTag = "cloudflare.catalog.body",
+                                )
+                            }
                         }
+                    }
+                    if (operation.isMultipart) {
+                        operation.multipartFields.forEach { field ->
+                            ValueRow(field.name, if (field.required) "Required" else (field.format ?: field.type ?: "Field"))
+                        }
+                        GroupNote(null, "The API explorer builds this upload from fields and files.")
                     }
                 }
             }
         }
         item("review") {
-            ToolPrimaryButton(
-                text = "Review and execute request",
+            PrimaryButton(
+                text = "Review request",
                 onClick = onReview,
+                modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                 enabled = operation.supports(authMode),
                 testTag = "cloudflare.catalog.review",
             )
-        }
-    }
-}
-
-@Composable
-private fun OperationHeader(operation: CloudflareOpenApiOperation) {
-    ToolPanel(accentAlpha = 0.08f) {
-        Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MethodBadge(operation.method, width = 64.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    operation.primaryTag.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (operation.deprecated) StatusPill("Deprecated", CloudflareToolsColors.warning())
-            }
-            Text(operation.summary, style = MaterialTheme.typography.titleLarge)
-            SelectionContainer {
-                Text(operation.path, style = MonospaceSmall, color = CloudflareToolsColors.Orange)
-            }
-            if (operation.description.isNotEmpty()) {
-                Text(operation.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ParameterEditor(parameter: CloudflareOpenApiParameter, value: String, onValueChange: (String) -> Unit) {
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                parameter.location.wireName.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = CloudflareToolsColors.Orange,
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(parameter.name, style = MonospaceSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (parameter.required) {
-                Text("REQUIRED", style = MaterialTheme.typography.labelSmall, color = CloudflareToolsColors.danger())
-                Spacer(Modifier.width(7.dp))
-            }
-            Text(parameter.typeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        val options = parameter.enumOptions
-        if (options.isNotEmpty()) {
-            ToolDropdownField(
-                label = if (parameter.required) "Required value" else "Optional",
-                value = value.ifEmpty { "Choose a value" },
-                options = listOf("" to "(none)") + options.map { it to it },
-                selectedKey = value,
-                onSelect = onValueChange,
-                icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                testTag = "cloudflare.catalog.parameter.${parameter.key}",
-            )
-        } else {
-            ToolTextEditor(
-                label = if (parameter.required) "Required value" else "Optional",
-                value = value,
-                onValueChange = onValueChange,
-                placeholder = parameter.name,
-                singleLine = true,
-                testTag = "cloudflare.catalog.parameter.${parameter.key}",
-            )
-        }
-        if (parameter.description.isNotEmpty()) {
-            Text(parameter.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

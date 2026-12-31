@@ -1,4 +1,4 @@
-package com.apoorvdarshan.verceltics.ui.sites
+package com.apoorvdarshan.verceltics.ui.components.lines
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
@@ -9,50 +9,37 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class SiteTimelineChartScreenTest {
+class LineChartTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun timelineChartLabelsTheYAxisAndScrubsToTheNearestPoint() {
+    fun touchingTheChartSelectsAndDescribesTheNearestPoint() {
         var selected by mutableStateOf<Int?>(null)
+        val points = evenLinePoints(listOf("Aug 1" to 12.0, "Aug 2" to 87.0, "Aug 3" to 143.0))
         composeRule.setContent {
             VercelticsTheme(darkTheme = false) {
-                SiteTimelineChart(
-                    points = listOf(
-                        TimelineChartPoint("Aug 1", 12.0),
-                        TimelineChartPoint("Aug 2", 87.0),
-                        TimelineChartPoint("Aug 3", 143.0),
-                    ),
-                    accent = Color(0xFF4FBD7A),
-                    formatValue = ::formatCompactAxisValue,
-                    description = "Visitors chart",
+                LineChart(
+                    points = points,
+                    color = Color(0xFF4FBD7A),
+                    formatValue = { it.toInt().toString() },
+                    contentDescription = "Visitors chart",
                     modifier = Modifier.fillMaxWidth(),
+                    selectedDescription = selected?.let { "${points[it].label}, ${points[it].value.toInt()}" },
                     selectedIndex = selected,
-                    onSelectedIndexChange = { selected = it },
-                    testTag = "chart",
+                    onSelect = { if (it != null) selected = it },
                 )
             }
         }
-
-        composeRule.onNodeWithTag("chart.yAxis").assertIsDisplayed()
-        listOf("0", "50", "100", "150").forEach { tick ->
-            composeRule.onNodeWithText(tick).assertExists()
-        }
-        composeRule.onNodeWithText("Aug 1").assertExists()
-        composeRule.onNodeWithText("Aug 3").assertExists()
 
         composeRule.onNode(hasContentDescription("Visitors chart")).performTouchInput { click(centerRight) }
         composeRule.runOnIdle { assertEquals(2, selected) }

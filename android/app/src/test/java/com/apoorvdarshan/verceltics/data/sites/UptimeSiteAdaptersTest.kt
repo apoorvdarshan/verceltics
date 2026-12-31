@@ -53,8 +53,8 @@ class UptimeSiteAdaptersTest {
         val snapshot = testApi(repeating).snapshot(SiteServiceAccount(SiteProvider.UPTIME_ROBOT, SecretValue.of("k")))
         assertEquals(50, snapshot.resources.size)
         assertEquals(2, repeating.requests.size)
-        assertEquals("All operational · Partial metrics", snapshot.status)
-        assertEquals("Monitors · Partial", snapshot.metrics.first().label)
+        assertEquals("All operational, partial metrics", snapshot.status)
+        assertEquals("Monitors, partial", snapshot.metrics.first().label)
 
         val rejected = FakeProviderTransport { ok(json("stat" to "fail", "error" to mapOf("message" to "api_key not found."))) }
         val error = runCatching {
@@ -187,7 +187,7 @@ class UptimeSiteAdaptersTest {
             ok(json("data" to listOf(betterMonitor("1", "up")), "pagination" to mapOf("next" to "https://uptime.betterstack.com/api/v2/monitors")))
         }
         val snapshot = testApi(repeating).snapshot(SiteServiceAccount(SiteProvider.BETTER_STACK, SecretValue.of("k")))
-        assertEquals("All operational · Partial metrics", snapshot.status)
+        assertEquals("All operational, partial metrics", snapshot.status)
         assertTrue(snapshot.warnings.single().contains("repeated a pagination URL"))
         assertEquals(1, repeating.requests.size)
     }
@@ -254,7 +254,7 @@ class UptimeSiteAdaptersTest {
         assertEquals("proxy.example.com:8080", attributes?.get("proxy_host")?.stringValue)
         assertEquals("us", payload.tables.first { it.id == "betterstack.response-times" }.rows.first()["attributes.region"]?.stringValue)
         assertEquals(123.0, payload.series.single().points.single().values["us.response_time"])
-        assertEquals("us · Response time", payload.series.single().metricLabels["us.response_time"])
+        assertEquals("us, Response time", payload.series.single().metricLabels["us.response_time"])
         assertTrue(payload.sections.any { it.id == "betterstack.sla" })
         assertEquals(2, payload.rawResponses["incidents"]?.arrayValue?.size)
         assertEquals(2, payload.tables.first { it.id == "betterstack.incidents" }.rows.size)

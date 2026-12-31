@@ -1,36 +1,36 @@
 package com.apoorvdarshan.verceltics.ui.netlify
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithTag
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.performClick
-import androidx.lifecycle.SavedStateHandle
-import com.apoorvdarshan.verceltics.data.netlify.NetlifyLinks
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
-import com.apoorvdarshan.verceltics.ui.billing.ProAccess
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
+import com.apoorvdarshan.verceltics.data.netlify.NetlifyLinks
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
+import com.apoorvdarshan.verceltics.ui.billing.ProAccess
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -64,8 +64,7 @@ class NetlifyScreenTest {
         composeRule.onNodeWithTag("netlify.connectionForm").assertIsDisplayed()
         composeRule.onNodeWithTag("netlify.token").assertIsDisplayed()
         composeRule.onNodeWithTag("netlify.connect").assertIsDisplayed()
-        composeRule.onNodeWithText("Sites, deploys, domains and build controls")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Sites, deploys, domains and build controls").assertIsDisplayed()
     }
 
     @Test
@@ -89,36 +88,33 @@ class NetlifyScreenTest {
             }
         }
 
-        val form = composeRule.onNodeWithTag("netlify.connectionForm")
-        form.performScrollToNode(hasTestTag("netlify.connectSteps"))
-        composeRule.onNodeWithText("Connect securely").assertIsDisplayed()
+        composeRule.onNodeWithTag("netlify.connectSteps").performScrollTo()
+        composeRule.onNodeWithText("How to connect").assertIsDisplayed()
         composeRule.onNodeWithText("Open Netlify’s token or API key page").assertIsDisplayed()
         composeRule.onNodeWithText("Create a token with the access you want Verceltics to use").assertIsDisplayed()
-        composeRule.onNodeWithText("Paste the credentials below and connect").assertIsDisplayed()
-        form.performScrollToNode(hasTestTag("netlify.credentialLink"))
+        composeRule.onNodeWithText("Paste the token below and connect").assertIsDisplayed()
+        composeRule.onNodeWithTag("netlify.credentialLink").performScrollTo()
         composeRule.onNodeWithTag("netlify.credentialLink")
-            .assertTextContains("OPEN NETLIFY CREDENTIALS")
+            .assertTextContains("Open Netlify credentials")
             .performClick()
         composeRule.runOnIdle { assertEquals(1, credentialLinkOpens) }
     }
 
     @Test
-    fun siteRowsShowStatusBadgesAndDetailIsTitledWithTheSite() {
+    fun siteRowsNameOnlyTheStatusesThatNeedAttention() {
+        val paused = SITE.copy(id = "site-2", name = "Archive", status = "suspended")
         setConnectedScreen(
             NetlifyUiState(
                 status = NetlifyConnectionStatus.CONNECTED,
-                dashboard = DASHBOARD,
+                dashboard = DASHBOARD.copy(sites = listOf(SITE, paused), loadedSiteCount = 2),
                 savedAccount = DASHBOARD.account,
                 operation = null,
             ),
         )
         composeRule.onNodeWithTag("netlify.dashboard").performScrollToNode(hasTestTag("netlify.site.${SITE.id}"))
-        composeRule.onNodeWithTag("netlify.site.${SITE.id}.status", useUnmergedTree = true).assertIsDisplayed()
-        // The pill's label is a child Text of the tagged badge (the row merges both for accessibility).
-        composeRule.onNode(
-            hasText("CURRENT") and hasAnyAncestor(hasTestTag("netlify.site.${SITE.id}.status")),
-            useUnmergedTree = true,
-        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("netlify.site.${SITE.id}.status", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("netlify.site.site-2.status", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Suspended", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -151,16 +147,14 @@ class NetlifyScreenTest {
             }
         }
 
-        // The toolbar and the header both carry the site name (iOS navigationTitle + header).
-        assertTrue(composeRule.onAllNodesWithText("Example").fetchSemanticsNodes().size >= 2)
         composeRule.onNodeWithTag("netlify.siteTitle").assertTextContains("Example")
         composeRule.onNode(
-            hasText("CURRENT") and hasAnyAncestor(hasTestTag("netlify.siteStatus")),
+            hasText("Current") and hasAnyAncestor(hasTestTag("netlify.siteStatus")),
             useUnmergedTree = true,
         ).assertIsDisplayed()
         composeRule.onNodeWithTag("netlify.openSite").performClick()
         composeRule.onNodeWithTag("netlify.openSiteDashboard").performClick()
-        composeRule.onNodeWithTag("netlify.redeploy").assertTextContains("REDEPLOY").performClick()
+        composeRule.onNodeWithTag("netlify.redeploy").assertTextContains("Redeploy").performClick()
         composeRule.runOnIdle {
             assertEquals(
                 listOf("https://example.netlify.app", "https://app.netlify.com/sites/Example/overview"),
@@ -205,7 +199,7 @@ class NetlifyScreenTest {
         composeRule.onNodeWithText("Redeploy Example?").assertIsDisplayed()
         composeRule.onNodeWithText("This sends a real write request to Netlify.").assertIsDisplayed()
         composeRule.runOnIdle { assertEquals(0, confirmed) }
-        composeRule.onNodeWithText("CANCEL").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
         composeRule.runOnIdle {
             assertEquals(1, dismissed)
             assertEquals(0, confirmed)
@@ -305,15 +299,15 @@ class NetlifyScreenTest {
         }
 
         val siteDetail = composeRule.onNodeWithTag("netlify.siteDetail").assertIsDisplayed()
-        composeRule.onNodeWithText("Domains & build controls").assertIsDisplayed()
-        siteDetail.performScrollToNode(hasText("Repository  https://github.com/example/project"))
-        composeRule.onNodeWithText("Repository  https://github.com/example/project")
+        siteDetail.performScrollToNode(hasText("Build settings"))
+        siteDetail.performScrollToNode(hasText("https://github.com/example/project"))
+        composeRule.onNodeWithText("https://github.com/example/project")
             .assertIsDisplayed()
-        siteDetail.performScrollToNode(hasText("Repository path  apps/site"))
-        composeRule.onNodeWithText("Repository path  apps/site")
+        siteDetail.performScrollToNode(hasText("apps/site"))
+        composeRule.onNodeWithText("apps/site")
             .assertIsDisplayed()
-        siteDetail.performScrollToNode(hasText("Allowed branches  main, preview"))
-        composeRule.onNodeWithText("Allowed branches  main, preview")
+        siteDetail.performScrollToNode(hasText("main, preview"))
+        composeRule.onNodeWithText("main, preview")
             .assertIsDisplayed()
         siteDetail.performScrollToNode(hasTestTag("netlify.publishedDeployment.published-1"))
         composeRule.onNodeWithTag("netlify.publishedDeployment.published-1")
@@ -358,7 +352,7 @@ class NetlifyScreenTest {
         composeRule.runOnIdle { searchRequestId += 1 }
         composeRule.onNodeWithTag("netlify.search").assertIsFocused()
         composeRule.onNodeWithTag("netlify.search").performTextInput("missing")
-        composeRule.onNodeWithText("No Netlify sites match “missing”.").assertIsDisplayed()
+        composeRule.onNodeWithText("Nothing matches “missing”.").assertIsDisplayed()
     }
 
     @Test
@@ -389,7 +383,7 @@ class NetlifyScreenTest {
         composeRule.onNodeWithTag("netlify.disconnectDialog").assertIsDisplayed()
         // Like iOS, the confirmation names the saved account it removes from this device.
         composeRule.onNodeWithText("Remove Example Account?").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ACCOUNT").assertIsDisplayed()
+        composeRule.onNodeWithText("Remove account").assertIsDisplayed()
     }
 
     @Test
@@ -503,7 +497,7 @@ class NetlifyScreenTest {
         val form = composeRule.onNodeWithTag("netlify.connectionForm").assertIsDisplayed()
         composeRule.onAllNodesWithTag("netlify.accountMenuButton").assertCountEquals(0)
         composeRule.onAllNodesWithTag("netlify.dashboard").assertCountEquals(0)
-        form.performScrollToNode(hasTestTag("netlify.cancelAddAccount"))
+        composeRule.onNodeWithTag("netlify.cancelAddAccount").performScrollTo()
         composeRule.onNodeWithTag("netlify.cancelAddAccount").performClick()
 
         composeRule.runOnIdle { assertEquals(1, cancelled) }
@@ -531,7 +525,7 @@ class NetlifyScreenTest {
 
         composeRule.onNodeWithTag("netlify.disconnectDialog").assertIsDisplayed()
         composeRule.onNodeWithText("Remove Example Account?").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ACCOUNT").performClick()
+        composeRule.onNodeWithText("Remove account").performClick()
 
         composeRule.runOnIdle { assertEquals(1, confirmed) }
     }

@@ -2,34 +2,9 @@ package com.apoorvdarshan.verceltics.ui.cloudflare.operations.zone
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.GppGood
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.Https
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.automirrored.rounded.ListAlt
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.TableRows
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.ToggleOn
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,9 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,27 +30,31 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBan
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsActionButton
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsChoiceRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsColors
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDetailRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDivider
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDropdownField
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsEditorSheet
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsEmptySection
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsHero
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsLoading
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsMetric
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsMetricGrid
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsPanel
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsResourceRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsSectionHeader
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsStatusPill
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsTextField
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsToggleRow
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareWriteNotice
+import com.apoorvdarshan.verceltics.ui.components.SheetPage
 import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceChips
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailHeader
+import com.apoorvdarshan.verceltics.ui.components.lines.FormField
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupBlock
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupLoading
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LineProgress
+import com.apoorvdarshan.verceltics.ui.components.lines.MenuField
+import com.apoorvdarshan.verceltics.ui.components.lines.Metric
+import com.apoorvdarshan.verceltics.ui.components.lines.MetricGrid
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusText
+import com.apoorvdarshan.verceltics.ui.components.lines.ToggleRow
+import com.apoorvdarshan.verceltics.ui.components.lines.ValueRow
+import com.apoorvdarshan.verceltics.ui.components.lines.sentenceCase
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -117,40 +94,28 @@ internal fun CloudflareZoneOperationsScreen(
     }
 
     val zone = state.zone
-    CloudflareOpsScreen(
+    ProviderListPage(
         "cloudflare.zoneOperations",
         modifier,
-        maximumContentWidth = 900.dp,
         isRefreshing = state.isLoading || state.isRefreshing,
         onRefresh = { viewModel.load(force = true) },
     ) {
         item("header") {
-            CloudflareOpsHero(
-                title = zone?.name ?: zoneName,
-                subtitle = "${zone?.accountName ?: "Cloudflare zone"} · DNS & EDGE CONTROL",
-                icon = Icons.Rounded.Public,
+            DetailHeader(
+                zone?.accountName ?: "Cloudflare zone",
                 status = when {
                     zone == null -> null
-                    zone.paused == true -> "PAUSED"
-                    else -> zone.status?.uppercase() ?: "UNKNOWN"
+                    zone.paused == true -> "Paused"
+                    else -> zone.status?.sentenceCase() ?: "Unknown"
                 },
-                statusColor = if (zone?.isActive == true) CloudflareOpsColors.Green else CloudflareOpsColors.Amber,
+                statusColor = if (zone?.isActive == true) Lines.colors.success else Lines.colors.warning,
             ) {
-                CloudflareOpsActionButton(
+                SecondaryButton(
                     "Activation check",
-                    Icons.Rounded.Verified,
                     onClick = viewModel::requestActivationCheck,
-                    working = CloudflareZoneOperationsViewModel.WORKING_ACTIVATION in working,
+                    isBusy = CloudflareZoneOperationsViewModel.WORKING_ACTIVATION in working,
                     testTag = "cloudflare.zoneOps.activation",
                 )
-                zone?.modifiedDate?.let { date ->
-                    Text(
-                        "Updated ${CloudflareDates.relative(date)}",
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
         state.zoneError?.let { error ->
@@ -175,14 +140,13 @@ internal fun CloudflareZoneOperationsScreen(
             ZoneSettingsPanel(state.settings, state.isLoading, state.settingsError, working, onEdit = viewModel::openSettingEditor)
         }
         if (zone != null) {
-            item("identity") { MetadataPanel("Identity & ownership", Icons.Rounded.Info, identityRows(zone)) }
-            item("lifecycle") { MetadataPanel("Lifecycle", Icons.Rounded.Schedule, lifecycleRows(zone)) }
-            item("nameservers") { MetadataPanel("Nameservers", Icons.Rounded.Dns, nameserverRows(zone)) }
+            item("identity") { MetadataPanel("Identity and ownership", identityRows(zone)) }
+            item("lifecycle") { MetadataPanel("Lifecycle", lifecycleRows(zone)) }
+            item("nameservers") { MetadataPanel("Nameservers", nameserverRows(zone)) }
             zone.plan?.let { plan ->
                 item("plan") {
                     MetadataPanel(
                         "Plan",
-                        Icons.Rounded.CreditCard,
                         listOf(
                             "Plan ID" to plan.id,
                             "Name" to plan.name,
@@ -200,11 +164,9 @@ internal fun CloudflareZoneOperationsScreen(
             }
             if (zone.meta.isNotEmpty()) {
                 item("meta") {
-                    CloudflareOpsPanel {
-                        CloudflareOpsSectionHeader("Zone metadata", Icons.AutoMirrored.Rounded.ListAlt, count = zone.meta.size)
-                        CloudflareOpsDivider()
+                    RowSection("Zone metadata", count = zone.meta.size) {
                         zone.meta.entries.sortedBy { it.key }.forEach { (key, value) ->
-                            CloudflareOpsDetailRow(key.replace('_', ' '), value.cloudflareDisplayText)
+                            ValueRow(key.replace('_', ' '), value.cloudflareDisplayText)
                         }
                     }
                 }
@@ -215,45 +177,34 @@ internal fun CloudflareZoneOperationsScreen(
 
 @Composable
 private fun DnsOverview(isLoading: Boolean, state: CloudflareZoneOperationsUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("DNS · LAST 24 HOURS", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            state.dnsAnalytics?.let { Text("lag ${it.dataLag.toInt()}s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        val analytics = state.dnsAnalytics
+    val analytics = state.dnsAnalytics
+    Column(Modifier.padding(top = 18.dp)) {
+        SectionTitle(
+            "DNS queries",
+            supporting = listOfNotNull("Last 24 hours", analytics?.let { "${it.dataLag.toInt()} sec behind" }).joinToString(", "),
+        )
         when {
-            analytics != null -> CloudflareOpsMetricGrid(
+            analytics != null -> MetricGrid(
                 listOf(
-                    CloudflareOpsMetric("Queries", metricText(analytics.total("queryCount")), Icons.AutoMirrored.Rounded.HelpOutline),
-                    CloudflareOpsMetric("Uncached", metricText(analytics.total("uncachedCount")), Icons.Rounded.Bolt, CloudflareOpsColors.Amber),
-                    CloudflareOpsMetric("Stale", metricText(analytics.total("staleCount")), Icons.Rounded.Timer, MaterialTheme.colorScheme.error),
-                    CloudflareOpsMetric("Rows", CloudflareFormat.grouped(analytics.rows.toLong()), Icons.Rounded.TableRows, CloudflareOpsColors.Green),
+                    Metric("Queries", metricText(analytics.total("queryCount"))),
+                    Metric("Uncached", metricText(analytics.total("uncachedCount"))),
+                    Metric("Stale", metricText(analytics.total("staleCount"))),
+                    Metric("Rows", CloudflareFormat.grouped(analytics.rows.toLong())),
                 ),
             )
-            isLoading -> CloudflareOpsPanel { CloudflareOpsLoading() }
-            state.dnsAnalyticsError != null -> CloudflareOpsPanel {
-                CloudflareOpsEmptySection(Icons.Rounded.WarningAmber, "DNS analytics unavailable", state.dnsAnalyticsError)
-            }
+            isLoading -> GroupLoading("Loading DNS queries", rows = 1)
+            state.dnsAnalyticsError != null -> RowGroup { GroupNote("DNS analytics unavailable", state.dnsAnalyticsError) }
         }
         val usage = state.dnsUsage
-        if (usage != null) {
-            CloudflareOpsPanel {
-                Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${CloudflareFormat.grouped(usage.recordUsage.toLong())} records used",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        usage.recordQuota?.let { "${CloudflareFormat.grouped(it.toLong())} quota" } ?: "Account-level quota",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        if (usage != null || state.dnsUsageError != null) {
+            RowGroup(Modifier.padding(top = 22.dp)) {
+                if (usage == null) {
+                    GroupNote("DNS quota unavailable", state.dnsUsageError)
+                } else {
+                    ValueRow("Records used", CloudflareFormat.grouped(usage.recordUsage.toLong()))
+                    ValueRow("Quota", usage.recordQuota?.let { CloudflareFormat.grouped(it.toLong()) } ?: "Set on the account")
                 }
             }
-        } else if (state.dnsUsageError != null) {
-            CloudflareOpsPanel { CloudflareOpsEmptySection(Icons.Rounded.WarningAmber, "DNS quota unavailable", state.dnsUsageError) }
         }
     }
 }
@@ -266,98 +217,83 @@ private fun DnssecPanel(
     working: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    CloudflareOpsPanel(testTag = "cloudflare.zoneOps.dnssec") {
-        CloudflareOpsSectionHeader("DNSSEC", Icons.Rounded.GppGood)
-        CloudflareOpsDivider()
+    RowSection("DNSSEC", testTag = "cloudflare.zoneOps.dnssec") {
         when {
             dnssec != null -> {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            if (dnssec.isActive) "Zone signing is active" else "Zone signing is disabled",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold,
+                GroupRow(
+                    if (dnssec.isActive) "Zone signing is active" else "Zone signing is off",
+                    subtitle = if (dnssec.isActive) {
+                        "Verify the DS record remains published at your registrar."
+                    } else {
+                        "Enable DNSSEC to protect DNS responses from tampering."
+                    },
+                    trailing = {
+                        StatusText(
+                            dnssec.status?.sentenceCase() ?: "Unknown",
+                            if (dnssec.isActive) Lines.colors.success else Lines.colors.warning,
                         )
-                        Text(
-                            if (dnssec.isActive) {
-                                "Verify the DS record remains published at your registrar."
-                            } else {
-                                "Enable DNSSEC to protect DNS responses from tampering."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    CloudflareOpsStatusPill(
-                        dnssec.status?.uppercase() ?: "UNKNOWN",
-                        if (dnssec.isActive) CloudflareOpsColors.Green else CloudflareOpsColors.Amber,
-                    )
-                }
-                CloudflareOpsDivider()
-                dnssec.keyTag?.let { CloudflareOpsDetailRow("Key tag", it.toString()) }
-                dnssec.algorithm?.let { CloudflareOpsDetailRow("Algorithm", it) }
-                dnssec.digestType?.let { CloudflareOpsDetailRow("Digest type", it) }
-                dnssec.ds?.let { CloudflareOpsDetailRow("DS record", it, monospace = true, copyable = true) }
-                dnssec.digest?.let { CloudflareOpsDetailRow("Digest", it, monospace = true, copyable = true) }
-                dnssec.publicKey?.let { CloudflareOpsDetailRow("Public key", it, monospace = true, copyable = true) }
-                CloudflareOpsDetailRow("Multi-signer", onOff(dnssec.multiSigner))
-                CloudflareOpsDetailRow("Pre-signed", onOff(dnssec.presigned))
-                CloudflareOpsDetailRow("NSEC3", onOff(dnssec.useNsec3))
-                dnssec.modifiedDate?.let { CloudflareOpsDetailRow("Modified", CloudflareDates.formatDateTime(it)) }
-                CloudflareOpsDivider()
-                Row(Modifier.padding(16.dp)) {
-                    CloudflareOpsActionButton(
-                        title = if (dnssec.isActive) "Disable DNSSEC" else "Enable DNSSEC",
-                        icon = if (dnssec.isActive) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                    },
+                )
+                dnssec.keyTag?.let { ValueRow("Key tag", it.toString()) }
+                dnssec.algorithm?.let { ValueRow("Algorithm", it) }
+                dnssec.digestType?.let { ValueRow("Digest type", it) }
+                dnssec.ds?.let { ValueRow("DS record", it, isCode = true, isCopyable = true) }
+                dnssec.digest?.let { ValueRow("Digest", it, isCode = true, isCopyable = true) }
+                dnssec.publicKey?.let { ValueRow("Public key", it, isCode = true, isCopyable = true) }
+                ValueRow("Multi-signer", onOff(dnssec.multiSigner))
+                ValueRow("Pre-signed", onOff(dnssec.presigned))
+                ValueRow("NSEC3", onOff(dnssec.useNsec3))
+                dnssec.modifiedDate?.let { ValueRow("Modified", CloudflareDates.formatDateTime(it)) }
+                GroupBlock {
+                    SecondaryButton(
+                        if (dnssec.isActive) "Disable DNSSEC" else "Enable DNSSEC",
                         onClick = { onToggle(!dnssec.isActive) },
-                        destructive = dnssec.isActive,
-                        working = working,
+                        isBusy = working,
+                        isDestructive = dnssec.isActive,
                         testTag = "cloudflare.zoneOps.dnssecToggle",
                     )
                 }
             }
-            isLoading -> CloudflareOpsLoading()
-            else -> CloudflareOpsEmptySection(Icons.Rounded.WarningAmber, "DNSSEC unavailable", error ?: "No DNSSEC status was returned.")
+            isLoading -> GroupLoading("Loading")
+            else -> GroupNote("DNSSEC unavailable", error ?: "No DNSSEC status was returned.")
         }
     }
 }
 
 @Composable
 private fun DnsSettingsPanel(settings: CloudflareZoneDnsSettings?, isLoading: Boolean, error: String?, onEdit: () -> Unit) {
-    CloudflareOpsPanel(testTag = "cloudflare.zoneOps.dnsSettings") {
-        CloudflareOpsSectionHeader(
-            "DNS configuration",
-            Icons.Rounded.Tune,
-            actionTitle = if (settings == null) null else "Edit",
-            actionTestTag = "cloudflare.zoneOps.dnsSettings.edit",
-            onAction = onEdit,
-        )
-        CloudflareOpsDivider()
+    RowSection(
+        "DNS configuration",
+        actionText = if (settings == null) null else "Edit",
+        onAction = onEdit,
+        actionTestTag = "cloudflare.zoneOps.dnsSettings.edit",
+        testTag = "cloudflare.zoneOps.dnsSettings",
+    ) {
         when {
             settings != null -> {
-                CloudflareOpsDetailRow("Flatten all CNAMEs", onOff(settings.flattenAllCnames))
-                CloudflareOpsDetailRow("Foundation DNS", onOff(settings.foundationDns))
-                CloudflareOpsDetailRow("Multi-provider DNS", onOff(settings.multiProvider))
-                CloudflareOpsDetailRow("Secondary overrides", onOff(settings.secondaryOverrides))
-                CloudflareOpsDetailRow(
+                ValueRow("Flatten all CNAMEs", onOff(settings.flattenAllCnames))
+                ValueRow("Foundation DNS", onOff(settings.foundationDns))
+                ValueRow("Multi-provider DNS", onOff(settings.multiProvider))
+                ValueRow("Secondary overrides", onOff(settings.secondaryOverrides))
+                ValueRow(
                     "Zone mode",
                     settings.zoneMode?.let { mode -> mode.replace('_', ' ').split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) } }
-                        ?: "Not returned",
+                    ?: "Not returned",
                 )
-                settings.nameServerTtl?.let { CloudflareOpsDetailRow("Nameserver TTL", durationText(it)) }
-                CloudflareOpsDetailRow("Nameserver type", settings.nameserversType ?: "Not returned")
-                settings.nameserversSet?.let { CloudflareOpsDetailRow("Nameserver set", it.toString()) }
-                settings.internalReferenceZoneId?.let { CloudflareOpsDetailRow("Internal fallback zone", it, monospace = true) }
+                settings.nameServerTtl?.let { ValueRow("Nameserver TTL", durationText(it)) }
+                ValueRow("Nameserver type", settings.nameserversType ?: "Not returned")
+                settings.nameserversSet?.let { ValueRow("Nameserver set", it.toString()) }
+                settings.internalReferenceZoneId?.let { ValueRow("Internal fallback zone", it, isCode = true) }
                 settings.soa?.let { soa ->
-                    CloudflareOpsDetailRow("SOA primary", soa.primaryNameServer ?: "Cloudflare assigned")
-                    CloudflareOpsDetailRow("SOA administrator", soa.responsibleName ?: "Not returned")
-                    CloudflareOpsDetailRow("SOA refresh / retry", "${durationText(soa.refresh)} / ${durationText(soa.retry)}")
-                    CloudflareOpsDetailRow("SOA expire / negative TTL", "${durationText(soa.expire)} / ${durationText(soa.minimumTtl)}")
-                    CloudflareOpsDetailRow("SOA TTL", durationText(soa.ttl))
+                    ValueRow("SOA primary", soa.primaryNameServer ?: "Cloudflare assigned")
+                    ValueRow("SOA administrator", soa.responsibleName ?: "Not returned")
+                    ValueRow("SOA refresh / retry", "${durationText(soa.refresh)} / ${durationText(soa.retry)}")
+                    ValueRow("SOA expire / negative TTL", "${durationText(soa.expire)} / ${durationText(soa.minimumTtl)}")
+                    ValueRow("SOA TTL", durationText(soa.ttl))
                 }
             }
-            isLoading -> CloudflareOpsLoading()
-            else -> CloudflareOpsEmptySection(Icons.Rounded.WarningAmber, "DNS settings unavailable", error ?: "No DNS settings were returned.")
+            isLoading -> GroupLoading("Loading")
+            else -> GroupNote("DNS settings unavailable", error ?: "No DNS settings were returned.")
         }
     }
 }
@@ -370,50 +306,41 @@ private fun ZoneSettingsPanel(
     working: Set<String>,
     onEdit: (CloudflareZoneSetting) -> Unit,
 ) {
-    CloudflareOpsPanel(testTag = "cloudflare.zoneOps.settings") {
-        CloudflareOpsSectionHeader("Zone settings", Icons.Rounded.ToggleOn, count = settings.size)
-        CloudflareOpsDivider()
+    RowSection("Zone settings", count = settings.size, testTag = "cloudflare.zoneOps.settings") {
         when {
-            isLoading && settings.isEmpty() -> CloudflareOpsLoading()
-            error != null -> CloudflareOpsEmptySection(Icons.Rounded.WarningAmber, "Zone settings unavailable", error)
-            settings.isEmpty() -> CloudflareOpsEmptySection(
-                Icons.Rounded.WarningAmber,
-                "No settings returned",
-                "Cloudflare returned an empty settings collection for this zone.",
-            )
-            else -> settings.forEachIndexed { index, setting ->
+            isLoading && settings.isEmpty() -> GroupLoading("Loading")
+            error != null -> GroupNote("Zone settings unavailable", error)
+            settings.isEmpty() -> GroupNote("No settings returned", "Cloudflare returned an empty settings collection for this zone.")
+            else -> settings.forEach { setting ->
                 val editable = setting.editable && setting.isScalar
                 val isWorking = CloudflareZoneOperationsViewModel.settingWorkingId(setting.id) in working
-                CloudflareOpsResourceRow(
-                    icon = settingIcon(setting.id),
-                    title = CloudflareZoneSetting.displayName(setting.id),
+                GroupRow(
+                    CloudflareZoneSetting.displayName(setting.id),
                     subtitle = setting.value.cloudflareDisplayText,
-                    tint = if (setting.editable) CloudflareOpsColors.Orange else MaterialTheme.colorScheme.onSurfaceVariant,
-                    onClick = if (editable && working.isEmpty()) ({ onEdit(setting) }) else null,
                     testTag = "cloudflare.zoneOps.setting.${setting.id}",
-                ) {
-                    when {
-                        isWorking -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = CloudflareOpsColors.Orange)
-                        editable -> Text("Edit", style = MaterialTheme.typography.labelLarge, color = CloudflareOpsColors.Orange)
-                        else -> CloudflareOpsStatusPill(
-                            if (setting.editable) "ADVANCED" else "READ ONLY",
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (index < settings.lastIndex) CloudflareOpsDivider(inset = true)
+                    trailing = {
+                        when {
+                            isWorking -> LineProgress(color = Lines.colors.lineHosting, contentDescription = "Working")
+                            editable -> Text("Edit", style = Lines.type.button, color = Lines.colors.lineHosting)
+                            else -> Text(
+                                if (setting.editable) "Advanced" else "Read only",
+                                style = Lines.type.small,
+                                color = Lines.colors.textTertiary,
+                            )
+                        }
+                    },
+                    onClick = if (editable && working.isEmpty()) ({ onEdit(setting) }) else null,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MetadataPanel(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, rows: List<Pair<String, String?>>) {
+private fun MetadataPanel(title: String, rows: List<Pair<String, String?>>) {
     val populated = rows.filter { !it.second.isNullOrEmpty() }
-    CloudflareOpsPanel {
-        CloudflareOpsSectionHeader(title, icon)
-        CloudflareOpsDivider()
-        populated.forEach { (label, value) -> CloudflareOpsDetailRow(label, value.orEmpty()) }
+    RowSection(title) {
+        populated.forEach { (label, value) -> ValueRow(label, value.orEmpty()) }
     }
 }
 
@@ -456,7 +383,7 @@ internal fun onOff(value: Boolean?): String = when (value) {
     false -> "Off"
 }
 
-private fun metricText(value: Double?): String = value?.let { CloudflareFormat.compact(it.toLong()) } ?: "—"
+private fun metricText(value: Double?): String = value?.let { CloudflareFormat.compact(it.toLong()) } ?: "None"
 
 /** iOS `Duration.formatted(.units([.hours, .minutes, .seconds], width: .abbreviated))`. */
 internal fun durationText(value: Double?): String {
@@ -480,16 +407,6 @@ private fun planPrice(price: Double, currency: String?, frequency: String?): Str
     return frequency?.let { "$amount / $it" } ?: amount
 }
 
-private fun settingIcon(id: String) = when (id) {
-    "ssl", "min_tls_version", "tls_1_3" -> Icons.Rounded.Https
-    "always_use_https", "automatic_https_rewrites" -> Icons.Rounded.Lock
-    "http2", "http3", "ipv6" -> Icons.Rounded.Language
-    "brotli", "cache_level", "browser_cache_ttl" -> Icons.Rounded.Bolt
-    "security_level", "browser_check" -> Icons.Rounded.Shield
-    "development_mode" -> Icons.Rounded.Build
-    else -> Icons.Rounded.ToggleOn
-}
-
 /** iOS `CloudflareZoneSettingEditor`. */
 @Composable
 private fun CloudflareZoneSettingEditorSheet(
@@ -504,55 +421,41 @@ private fun CloudflareZoneSettingEditorSheet(
     val displayName = CloudflareZoneSetting.displayName(setting.id)
     val options = CloudflareZoneSettingEditing.options(setting.id)
     val proposed = CloudflareZoneSettingEditing.proposedValue(setting.value, text, toggle)
-    CloudflareOpsEditorSheet(title = displayName, onDismiss = onDismiss, testTag = "cloudflare.zoneOps.settingEditor") {
-        CloudflareOpsPanel(accent = 0.06f) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(displayName.uppercase(), style = MaterialTheme.typography.labelSmall, color = CloudflareOpsColors.Orange)
-                Text(
-                    "Current value: ${setting.value.cloudflareDisplayText}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    SheetPage(
+        displayName,
+        onDismiss = onDismiss,
+        supporting = "Now ${setting.value.cloudflareDisplayText}",
+        testTag = "cloudflare.zoneOps.settingEditor",
+    ) {
+        when {
+            CloudflareZoneSettingEditing.isOnOffString(setting.value) || setting.value is ProviderJsonValue.Bool ->
+                RowGroup { ToggleRow("Enabled", toggle, { toggle = it }, testTag = "cloudflare.zoneOps.settingEditor.toggle") }
+            options.isNotEmpty() -> MenuField(
+                label = "Value",
+                options = if (text in options) options else options + text,
+                selected = text,
+                optionLabel = { it.sentenceCase() },
+                onSelect = { text = it },
+                testTag = "cloudflare.zoneOps.settingEditor.value",
+            )
+            else -> FormField(
+                value = text,
+                onValueChange = { text = it },
+                label = "Value",
+                isCode = CloudflareZoneSettingEditing.isNumeric(setting.value),
+                keyboardType = if (CloudflareZoneSettingEditing.isNumeric(setting.value)) KeyboardType.Decimal else KeyboardType.Text,
+                isError = proposed == null,
+                testTag = "cloudflare.zoneOps.settingEditor.value",
+            )
         }
-        CloudflareOpsPanel {
-            Column(Modifier.padding(vertical = 6.dp)) {
-                when {
-                    CloudflareZoneSettingEditing.isOnOffString(setting.value) || setting.value is ProviderJsonValue.Bool ->
-                        CloudflareOpsToggleRow("Enabled", toggle, { toggle = it }, testTag = "cloudflare.zoneOps.settingEditor.toggle")
-                    options.isNotEmpty() -> Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        CloudflareOpsDropdownField(
-                            label = "Value",
-                            options = if (text in options) options else options + text,
-                            selected = text,
-                            optionLabel = { option -> option.replace('_', ' ').split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) } },
-                            onSelect = { text = it },
-                            testTag = "cloudflare.zoneOps.settingEditor.value",
-                        )
-                    }
-                    else -> Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        CloudflareOpsTextField(
-                            value = text,
-                            onValueChange = { text = it },
-                            label = "Value",
-                            monospace = CloudflareZoneSettingEditing.isNumeric(setting.value),
-                            keyboardType = if (CloudflareZoneSettingEditing.isNumeric(setting.value)) KeyboardType.Decimal else KeyboardType.Text,
-                            isError = proposed == null,
-                            testTag = "cloudflare.zoneOps.settingEditor.value",
-                        )
-                    }
-                }
-                Text(
-                    "Cloudflare validates plan availability and allowed values when you save.",
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        Text(
+            "Cloudflare validates plan availability and allowed values when you save.",
+            style = Lines.type.supporting,
+            color = Lines.colors.textSecondary,
+        )
         error?.let { CloudflareActionResultBanner(CloudflareActionBanner(it, isError = true)) }
         ThemedActionButton(
-            text = "SAVE SETTING",
+            text = "Save setting",
             onClick = { onSave(proposed) },
             enabled = proposed != null,
             isBusy = isSaving,
@@ -572,63 +475,57 @@ private fun CloudflareZoneDnsSettingsEditorSheet(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(settings) { mutableStateOf(CloudflareZoneDnsSettingsDraft.from(settings)) }
-    CloudflareOpsEditorSheet(title = "DNS settings", onDismiss = onDismiss, testTag = "cloudflare.zoneOps.dnsSettingsEditor") {
+    SheetPage("DNS settings", onDismiss = onDismiss, testTag = "cloudflare.zoneOps.dnsSettingsEditor") {
         CloudflareWriteNotice()
-        CloudflareOpsPanel {
-            CloudflareOpsSectionHeader("Resolution", Icons.Rounded.Dns)
-            CloudflareOpsDivider()
-            CloudflareOpsToggleRow(
+        RowSection("Resolution") {
+            ToggleRow(
                 "Flatten all CNAMEs",
                 draft.flattenAllCnames,
                 { draft = draft.copy(flattenAllCnames = it) },
                 subtitle = "Flatten CNAME records throughout this zone.",
                 testTag = "cloudflare.zoneOps.dnsSettingsEditor.flatten",
             )
-            CloudflareOpsToggleRow(
+            ToggleRow(
                 "Multi-provider DNS",
                 draft.multiProvider,
                 { draft = draft.copy(multiProvider = it) },
                 subtitle = "Respect other providers’ apex NS records.",
             )
-            CloudflareOpsToggleRow(
+            ToggleRow(
                 "Secondary overrides",
                 draft.secondaryOverrides,
                 { draft = draft.copy(secondaryOverrides = it) },
                 subtitle = "Allow proxied overrides for Secondary DNS.",
             )
-            CloudflareOpsToggleRow(
+            ToggleRow(
                 "Foundation DNS",
                 draft.foundationDns,
                 { draft = draft.copy(foundationDns = it) },
                 subtitle = "Use Advanced Nameservers when the plan supports it.",
             )
         }
-        CloudflareOpsPanel {
-            CloudflareOpsSectionHeader("Zone mode & TTL", Icons.Rounded.Timer)
-            CloudflareOpsDivider()
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("ZONE MODE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                CloudflareOpsChoiceRow(
-                    options = CloudflareZoneDnsSettingsDraft.ZONE_MODES.map { it.first },
-                    selected = draft.zoneMode,
-                    label = { mode -> CloudflareZoneDnsSettingsDraft.ZONE_MODES.firstOrNull { it.first == mode }?.second ?: mode },
-                    onSelect = { draft = draft.copy(zoneMode = it) },
-                    testTagPrefix = "cloudflare.zoneOps.dnsSettingsEditor.mode",
-                )
-                CloudflareOpsTextField(
-                    value = draft.nameServerTtl,
-                    onValueChange = { draft = draft.copy(nameServerTtl = it) },
-                    label = "Nameserver TTL · 30–86,400 seconds",
-                    placeholder = "86400",
-                    monospace = true,
-                    keyboardType = KeyboardType.Number,
-                    testTag = "cloudflare.zoneOps.dnsSettingsEditor.ttl",
-                )
-            }
+        Column(Modifier.padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTitle("Zone mode and TTL")
+            ChoiceChips(
+                choices = CloudflareZoneDnsSettingsDraft.ZONE_MODES.map { (value, label) ->
+                    Choice(value, label, testTag = "cloudflare.zoneOps.dnsSettingsEditor.mode.$label")
+                },
+                selected = draft.zoneMode,
+                onSelected = { draft = draft.copy(zoneMode = it) },
+            )
+            FormField(
+                value = draft.nameServerTtl,
+                onValueChange = { draft = draft.copy(nameServerTtl = it) },
+                label = "Nameserver TTL, 30 to 86,400 seconds",
+                placeholder = "86400",
+                isCode = true,
+                keyboardType = KeyboardType.Number,
+                testTag = "cloudflare.zoneOps.dnsSettingsEditor.ttl",
+            )
         }
         error?.let { CloudflareActionResultBanner(CloudflareActionBanner(it, isError = true)) }
         ThemedActionButton(
-            text = "SAVE DNS SETTINGS",
+            text = "Save DNS settings",
             onClick = { onSave(draft) },
             isBusy = isSaving,
             modifier = Modifier.fillMaxWidth(),

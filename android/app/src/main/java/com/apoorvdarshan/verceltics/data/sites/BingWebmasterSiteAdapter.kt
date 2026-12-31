@@ -66,7 +66,7 @@ internal class BingWebmasterSiteAdapter(private val context: SiteApiContext) {
             metrics = markPartialMetrics(metrics, hasPartialMetrics, setOf("bing.sites", "bing.verified")),
             status = when {
                 resources.isEmpty() -> "No sites"
-                hasPartialMetrics -> "Connected · Partial metrics"
+                hasPartialMetrics -> "Connected, partial metrics"
                 else -> "Connected"
             },
             fetchedAtMillis = context.nowMillis(),
@@ -120,10 +120,10 @@ internal class BingWebmasterSiteAdapter(private val context: SiteApiContext) {
         val clicks = dated.sumOf { (it["Clicks"] ?: it["clicks"]).num() ?: 0.0 }
         val impressions = dated.sumOf { (it["Impressions"] ?: it["impressions"]).num() ?: 0.0 }
         return listOf(
-            metric("bing.clicks", "Clicks · 30d", clicks, SiteMetricUnit.COUNT, resourceId = descriptor.resourceId),
-            metric("bing.impressions", "Impressions · 30d", impressions, SiteMetricUnit.COUNT, resourceId = descriptor.resourceId),
+            metric("bing.clicks", "Clicks, 30 days", clicks, SiteMetricUnit.COUNT, resourceId = descriptor.resourceId),
+            metric("bing.impressions", "Impressions, 30 days", impressions, SiteMetricUnit.COUNT, resourceId = descriptor.resourceId),
             metric(
-                "bing.ctr", "CTR · 30d", if (impressions > 0) clicks / impressions * 100 else 0.0,
+                "bing.ctr", "CTR, 30 days", if (impressions > 0) clicks / impressions * 100 else 0.0,
                 SiteMetricUnit.PERCENT, resourceId = descriptor.resourceId,
             ),
         )

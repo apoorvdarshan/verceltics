@@ -9,7 +9,7 @@ import org.junit.Test
 
 class FirstConnectionWelcomeLayoutTest {
     @Test
-    fun `marquee advertises the same 27 integrations as iOS across three lanes`() {
+    fun `the route map ends at the same 27 integrations as iOS`() {
         assertEquals(27, WelcomeIntegrationCount)
         assertEquals(10, IntegrationCatalog.providers(Workspace.HOSTING).size)
         assertEquals(8, IntegrationCatalog.providers(Workspace.REGISTRARS).size)
@@ -22,13 +22,5 @@ class FirstConnectionWelcomeLayoutTest {
         assertFalse(usesRegularWelcomeLayout(availableWidthDp = 880f, isAccessibilitySize = false))
         assertTrue(usesRegularWelcomeLayout(availableWidthDp = 904f, isAccessibilitySize = false))
         assertFalse(usesRegularWelcomeLayout(availableWidthDp = 1280f, isAccessibilitySize = true))
-    }
-
-    @Test
-    fun `lanes only auto scroll without reduced motion, screen readers, or large text`() {
-        assertTrue(shouldAutoMoveMarquee(reduceMotion = false, screenReaderEnabled = false, fontScale = 1f))
-        assertFalse(shouldAutoMoveMarquee(reduceMotion = true, screenReaderEnabled = false, fontScale = 1f))
-        assertFalse(shouldAutoMoveMarquee(reduceMotion = false, screenReaderEnabled = true, fontScale = 1f))
-        assertFalse(shouldAutoMoveMarquee(reduceMotion = false, screenReaderEnabled = false, fontScale = 1.15f))
     }
 }

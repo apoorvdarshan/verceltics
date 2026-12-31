@@ -65,12 +65,12 @@ class CloudflareWorkerScreensTest {
             "This permanently removes the Worker script and can immediately interrupt routed traffic.",
             substring = true,
         ).assertIsDisplayed()
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         assertTrue(transport.mutations().isEmpty())
 
         compose.onNodeWithTag("cloudflare.worker.delete").performClick()
-        compose.onNodeWithText("DELETE WORKER").performClick()
+        compose.onNodeWithTag("cloudflare.confirmation.confirm").performClick()
         compose.waitUntil(5_000) { deleted }
         assertEquals(listOf("DELETE $script"), transport.mutations())
     }
@@ -88,7 +88,7 @@ class CloudflareWorkerScreensTest {
         compose.onNodeWithTag("cloudflare.worker.deployment.dep-1.delete").performClick()
         compose.onNodeWithText("Delete this deployment?").assertIsDisplayed()
         assertTrue(transport.mutations().isEmpty())
-        compose.onNodeWithText("DELETE DEPLOYMENT").performClick()
+        compose.onNodeWithText("Delete deployment").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         assertEquals(listOf("DELETE $script/deployments/dep-1"), transport.mutations())
     }
@@ -110,7 +110,7 @@ class CloudflareWorkerScreensTest {
         compose.onNodeWithText("Deploy this version?").assertIsDisplayed()
         compose.onNodeWithText("The selected version will receive all production traffic.", substring = true).assertIsDisplayed()
         assertTrue(transport.mutations().isEmpty())
-        compose.onNodeWithText("DEPLOY TO 100%").performClick()
+        compose.onNodeWithText("Deploy to 100%").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         assertEquals(listOf("POST $script/deployments"), transport.mutations())
     }
@@ -134,7 +134,7 @@ class CloudflareWorkerScreensTest {
         compose.onNodeWithTag("cloudflare.worker.secretEditor.save").performClick()
         compose.onNodeWithText("Save secret API_KEY?").assertIsDisplayed()
         assertTrue(transport.mutations().isEmpty())
-        compose.onNodeWithText("SAVE SECRET").performClick()
+        compose.onNodeWithText("Save secret").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         assertEquals(listOf("PUT $script/secrets"), transport.mutations())
         assertTrue(transport.lastMutationBody()!!.contains("\"text\":\"hunter2\""))

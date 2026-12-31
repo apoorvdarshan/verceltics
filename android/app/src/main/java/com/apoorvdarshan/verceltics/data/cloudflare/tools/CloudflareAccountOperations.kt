@@ -43,9 +43,9 @@ data class CloudflareAccountRole(
     val description: String?,
     val permissions: Map<String, CloudflarePermissionGrant>,
 ) {
-    /** iOS `permissionSummary`: `dns records: read/write  ·  zones: read`. */
+    /** iOS `permissionSummary`: `dns records: read/write, zones: read`. */
     val permissionSummary: String
-        get() = permissions.entries.sortedBy { it.key }.joinToString("  ·  ") { (key, grant) ->
+        get() = permissions.entries.sortedBy { it.key }.joinToString(", ") { (key, grant) ->
             "${key.replace('_', ' ')}: ${grant.label}"
         }
 }

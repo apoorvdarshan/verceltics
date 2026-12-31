@@ -167,7 +167,7 @@ class CloudflareToolsApiTest {
         }
         val role = CloudflareToolsApi(transport).newRolesCall(token, "acc").execute().single()
         assertEquals(setOf("zones", "dns_records"), role.permissions.keys)
-        assertEquals("dns records: read/write  ·  zones: read", role.permissionSummary)
+        assertEquals("dns records: read/write, zones: read", role.permissionSummary)
     }
 
     @Test

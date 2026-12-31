@@ -1,8 +1,6 @@
 package com.apoorvdarshan.verceltics.ui.searchconsole
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SearchConsoleConnectionCardStateTest {
@@ -47,13 +45,6 @@ class SearchConsoleConnectionCardStateTest {
                 ),
             ),
         )
-    }
-
-    @Test
-    fun `root card stacks only at accessibility font scale`() {
-        assertFalse(shouldStackSearchConsoleConnectionCard(1.29f))
-        assertTrue(shouldStackSearchConsoleConnectionCard(1.3f))
-        assertTrue(shouldStackSearchConsoleConnectionCard(2f))
     }
 
     private fun dashboard(

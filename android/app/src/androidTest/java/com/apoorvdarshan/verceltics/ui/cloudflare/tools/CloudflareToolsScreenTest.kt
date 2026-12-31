@@ -73,7 +73,7 @@ class CloudflareToolsScreenTest {
             }
         }
         compose.onNodeWithTag("cloudflare.advanced.storage").assertDoesNotExist()
-        compose.onNodeWithText("Complete Cloudflare API").assertIsDisplayed()
+        compose.onNodeWithText("Full Cloudflare API").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.advanced.completeApi").performClick()
         compose.onNodeWithTag("cloudflare.advanced.graphql").performClick()
         compose.onNodeWithTag("cloudflare.advanced.productCenter").performClick()
@@ -143,7 +143,7 @@ class CloudflareToolsScreenTest {
         compose.runOnIdle { assertTrue(gateway.executions.isEmpty()) }
 
         compose.onNodeWithTag("cloudflare.explorer.execute").performScrollTo().performClick()
-        compose.onNodeWithText("Send DELETE Request").performClick()
+        compose.onNodeWithTag("cloudflare.explorer.confirmation.confirm").performClick()
         compose.waitUntil(5_000) { gateway.executions.isNotEmpty() && viewModel.uiState.value.explorer.response != null }
         compose.runOnIdle {
             assertEquals(CloudflareMutationConfirmation("/accounts"), gateway.executions.single().second)
@@ -178,7 +178,7 @@ class CloudflareToolsScreenTest {
         viewModel.open(CloudflareToolRoute.ProductCenter("acc-1"))
         compose.setContent { VercelticsTheme { CloudflareToolsHost(viewModel, toolsContext()) } }
 
-        compose.onNodeWithText("Cloudflare control plane").assertIsDisplayed()
+        compose.onNodeWithText("Used in requests").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.productCenter")
             .performScrollToNode(hasTestTag("cloudflare.productCenter.operation.account-details"))
         compose.onNodeWithTag("cloudflare.productCenter.operation.account-details").performClick()
@@ -201,8 +201,8 @@ class CloudflareToolsScreenTest {
         )
         compose.setContent { VercelticsTheme { CloudflareToolsHost(viewModel, context) } }
 
-        // iOS labels the credential pill "GLOBAL" / "SCOPED".
-        compose.onNodeWithText("GLOBAL").assertIsDisplayed()
+        // The credential is named beside the account.
+        compose.onNodeWithText("Global API key").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.productCenter")
             .performScrollToNode(hasTestTag("cloudflare.productCenter.operation.account-tokens"))
         compose.onNodeWithTag("cloudflare.productCenter.operation.account-tokens").assertIsNotEnabled()
@@ -318,7 +318,7 @@ class CloudflareToolsScreenTest {
         viewModel.open(CloudflareToolRoute.AccountOperations("acc-1"))
         compose.setContent { VercelticsTheme { CloudflareToolsHost(viewModel, toolsContext()) } }
         compose.waitUntil(5_000) { viewModel.uiState.value.accountOperations.snapshot != null }
-        compose.onNodeWithText("ACCESS & AUDIT").assertIsDisplayed()
+        compose.onNodeWithText("Members").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.accountOperations")
             .performScrollToNode(hasText("This API token can’t access account roles.", substring = true))
         compose.onNodeWithText("Roles unavailable").assertIsDisplayed()
@@ -333,7 +333,7 @@ class CloudflareToolsScreenTest {
         compose.onNodeWithTag("cloudflare.explorer.clear").assertIsNotEnabled()
         compose.onNodeWithTag("cloudflare.explorer.quick.Accounts").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.explorer.quick.Pages").assertDoesNotExist()
-        compose.onNodeWithText("Ready for a request").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Responses stay on this screen and are never saved.").performScrollTo().assertIsDisplayed()
     }
 }
 

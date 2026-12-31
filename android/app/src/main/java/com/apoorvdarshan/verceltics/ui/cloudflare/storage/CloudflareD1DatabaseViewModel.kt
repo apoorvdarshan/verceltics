@@ -108,7 +108,7 @@ class CloudflareD1DatabaseViewModel(
             CloudflareConfirmationPrompt(
                 title = "Delete this D1 database?",
                 message = "$name and all of its data will be permanently deleted.",
-                confirmLabel = "Delete Database",
+                confirmLabel = "Delete database",
                 resourceId = databaseId,
                 destructive = true,
                 workingId = DELETE_WORKING_ID,

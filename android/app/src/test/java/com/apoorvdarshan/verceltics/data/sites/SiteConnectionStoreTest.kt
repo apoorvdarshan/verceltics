@@ -314,7 +314,7 @@ class SiteConnectionStoreTest {
         }
         val migrating = SiteConnectionStore(SiteConnectionRepository(::file, cipher, SiteGoogleSlotMigrator(credentialStore))) { now }
         credentialStore(SiteGoogleSlots.LEGACY_GOOGLE_ANALYTICS).save(googleCredential("legacy-token"))
-        writeLegacy(SiteProvider.GOOGLE_ANALYTICS, "Google Analytics · 2 properties", null, mapOf("googleSubject" to "subject-1", "googleEmail" to "a@example.com"))
+        writeLegacy(SiteProvider.GOOGLE_ANALYTICS, "Google Analytics, 2 properties", null, mapOf("googleSubject" to "subject-1", "googleEmail" to "a@example.com"))
 
         val restored = migrating.restore(SiteProvider.GOOGLE_ANALYTICS) as SiteRestoreResult.Restored
 
@@ -331,7 +331,7 @@ class SiteConnectionStoreTest {
     @Test
     fun googleConnectionsStoreNoCredentialButApiKeyProvidersMust() {
         store.saveValidatedConnection(
-            SiteProvider.GOOGLE_ANALYTICS, null, "Google Analytics · 1 property", null,
+            SiteProvider.GOOGLE_ANALYTICS, null, "Google Analytics, 1 property", null,
             mapOf("googleSubject" to "sub", "googleEmail" to "a@example.com"), snapshot(SiteProvider.GOOGLE_ANALYTICS),
         )
         assertNull(checkNotNull(store.loadForRequest(SiteProvider.GOOGLE_ANALYTICS)).connection.credential)
@@ -343,7 +343,7 @@ class SiteConnectionStoreTest {
     @Test
     fun offlineCacheIsBoundedAndDisclosed() {
         store.saveValidatedConnection(
-            SiteProvider.UPTIME_ROBOT, null, "UptimeRobot · 300 monitors", SecretValue.of("k"), emptyMap(),
+            SiteProvider.UPTIME_ROBOT, null, "UptimeRobot, 300 monitors", SecretValue.of("k"), emptyMap(),
             snapshot(SiteProvider.UPTIME_ROBOT, resources = 300),
         )
         val cached = checkNotNull(store.loadForRequest(SiteProvider.UPTIME_ROBOT)).connection.cachedSnapshot

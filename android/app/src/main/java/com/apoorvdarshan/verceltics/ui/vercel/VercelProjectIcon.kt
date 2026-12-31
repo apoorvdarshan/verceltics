@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +28,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.apoorvdarshan.verceltics.ui.components.shimmer
+import com.apoorvdarshan.verceltics.ui.components.lines.breathing
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /** Loads favicons for project tiles. Absent (tests, previews) means letter tiles only. */
 fun interface VercelFaviconSource {
@@ -44,7 +44,7 @@ val LocalVercelFaviconSource = staticCompositionLocalOf<VercelFaviconSource?> { 
 private enum class IconPhase { LOADING, LOADED, FALLBACK }
 
 /**
- * The project's own favicon, a shimmering globe while it loads, or a colored letter tile when
+ * The project's own favicon, a breathing globe while it loads, or a colored letter tile when
  * the project has no public domain or the site offers no usable raster icon (iOS `ProjectIcon`).
  */
 @Composable
@@ -76,7 +76,7 @@ fun VercelProjectIcon(
         image = loaded
         phase = if (loaded == null) IconPhase.FALLBACK else IconPhase.LOADED
     }
-    val shape = RoundedCornerShape(size / 4)
+    val shape = RoundedCornerShape(size * 0.3f)
     val density = LocalDensity.current
     Box(
         modifier = modifier.size(size),
@@ -91,21 +91,21 @@ fun VercelProjectIcon(
                 modifier = Modifier
                     .size(size)
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(Lines.colors.surfaceRaised)
                     .testTag("vercel.projectIcon.favicon"),
             )
 
             phase == IconPhase.LOADING -> Box(
                 modifier = Modifier
                     .size(size)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, shape)
-                    .shimmer(),
+                    .background(Lines.colors.surfaceRaised, shape)
+                    .breathing(),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.Language,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    tint = Lines.colors.textSecondary.copy(alpha = 0.6f),
                     modifier = Modifier.size(size * 0.4f),
                 )
             }

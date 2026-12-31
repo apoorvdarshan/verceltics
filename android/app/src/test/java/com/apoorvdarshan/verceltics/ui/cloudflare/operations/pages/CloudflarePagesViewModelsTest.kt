@@ -66,7 +66,7 @@ class CloudflarePagesViewModelsTest {
         val prompt = model.confirmation.value!!
         assertEquals("Delete this deployment?", prompt.title)
         assertEquals("Deployment dep-1 of site will be permanently removed from Cloudflare Pages.", prompt.message)
-        assertEquals("Delete Deployment", prompt.confirmLabel)
+        assertEquals("Delete deployment", prompt.confirmLabel)
         assertTrue(prompt.destructive)
         assertTrue(transport.mutations().isEmpty())
 
@@ -283,7 +283,7 @@ class CloudflarePagesViewModelsTest {
         model.confirmPendingMutation()
         advanceUntilIdle()
 
-        assertEquals("Deployment deploym created with 1 files · 1 already on Cloudflare.", model.banner.value?.message)
+        assertEquals("Deployment deploym created with 1 files, 1 already on Cloudflare.", model.banner.value?.message)
         assertNull(model.state.value.uploadProgress)
         val deploy = transport.requests.last { it.path == "$project/deployments" && it.method == POST }
         assertTrue(String(deploy.request.bodyCopy()!!).contains("name=\"branch\"\r\n\r\nfeature\r\n"))

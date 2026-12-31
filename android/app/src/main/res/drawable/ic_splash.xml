@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Android 12 and later crop the splash icon to a circle, so the lines are drawn smaller. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M25,36 L42,36 C50,36 56,39 62,45 C68,51 73,53 79,53 L83,53"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="83"
+                    android:endY="53"
+                    android:startX="25"
+                    android:startY="36"
+                    android:type="linear">
+                    <item
+                        android:color="#069FFF"
+                        android:offset="0" />
+                    <item
+                        android:color="#0A74FF"
+                        android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M25,53 L51,53"
+            android:strokeLineCap="round"
+            android:strokeWidth="7">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="51"
+                    android:endY="53"
+                    android:startX="25"
+                    android:startY="53"
+                    android:type="linear">
+                    <item
+                        android:color="@color/splash_line"
+                        android:offset="0" />
+                    <item
+                        android:color="@color/splash_line"
+                        android:offset="0.82" />
+                    <item
+                        android:color="@color/splash_line_end"
+                        android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M25,73 L44,73 C53,73 60,69 65,63"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="65"
+                    android:endY="63"
+                    android:startX="25"
+                    android:startY="73"
+                    android:type="linear">
+                    <item
+                        android:color="#9C42FF"
+                        android:offset="0" />
+                    <item
+                        android:color="#B05CFF"
+                        android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

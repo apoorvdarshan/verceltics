@@ -2,6 +2,7 @@ package com.apoorvdarshan.verceltics.ui.cloudflare.storage
 
 import androidx.lifecycle.viewModelScope
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareFormat
+import com.apoorvdarshan.verceltics.data.cloudflare.operations.worker.prettyJson
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Bucket
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Configuration
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2ConfigurationPreset
@@ -239,7 +240,7 @@ class CloudflareR2BucketViewModel(
                     "Every existing ${noun.removeSuffix("s")} on $bucketName will be replaced with " +
                         (if (count == 1) "1 rule." else "$count rules.")
                 },
-                confirmLabel = if (count == 0) "Remove Rules" else "Replace Rules",
+                confirmLabel = if (count == 0) "Remove rules" else "Replace rules",
                 resourceId = configuration.resourceId(bucketName),
                 destructive = true,
                 workingId = RULES_WORKING_ID,
@@ -304,7 +305,7 @@ class CloudflareR2BucketViewModel(
                 title = "Upload this object?",
                 message = "${draft.file.name} (${CloudflareFormat.bytes(draft.file.size.toLong())}) will be uploaded to " +
                     "$bucketName as $key." + if (replaces) " The existing object with this key will be replaced." else "",
-                confirmLabel = if (replaces) "Replace Object" else "Upload Object",
+                confirmLabel = if (replaces) "Replace object" else "Upload object",
                 resourceId = key,
                 destructive = replaces,
                 workingId = UPLOAD_WORKING_ID,
@@ -346,7 +347,7 @@ class CloudflareR2BucketViewModel(
             CloudflareConfirmationPrompt(
                 title = "Delete this object?",
                 message = "${item.key} will be permanently deleted from $bucketName.",
-                confirmLabel = "Delete Object",
+                confirmLabel = "Delete object",
                 resourceId = item.key,
                 destructive = true,
             ),
@@ -362,7 +363,7 @@ class CloudflareR2BucketViewModel(
             CloudflareConfirmationPrompt(
                 title = "Delete this R2 bucket?",
                 message = "Cloudflare only deletes an empty bucket. $bucketName and all of its configuration will be permanently removed.",
-                confirmLabel = "Delete Bucket",
+                confirmLabel = "Delete bucket",
                 resourceId = bucketName,
                 destructive = true,
                 workingId = DELETE_WORKING_ID,
@@ -392,6 +393,6 @@ class CloudflareR2BucketViewModel(
             item.size?.let { CloudflareFormat.bytes(it) },
             item.contentType,
             item.modifiedDate?.let { com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareDates.formatDateTime(it) },
-        ).joinToString(" · ").ifEmpty { "Object" }
+        ).joinToString(", ").ifEmpty { "Object" }
     }
 }

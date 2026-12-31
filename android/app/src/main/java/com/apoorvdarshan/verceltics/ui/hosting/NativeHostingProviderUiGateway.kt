@@ -26,9 +26,9 @@ import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.data.hosting.HostingProviderApi
 import com.apoorvdarshan.verceltics.data.hosting.HostingRawApi
 import com.apoorvdarshan.verceltics.data.hosting.HostingResource
-import com.apoorvdarshan.verceltics.data.hosting.HostingSavedAccount
 import com.apoorvdarshan.verceltics.data.hosting.HostingRestoreProblem
 import com.apoorvdarshan.verceltics.data.hosting.HostingRestoreResult
+import com.apoorvdarshan.verceltics.data.hosting.HostingSavedAccount
 import com.apoorvdarshan.verceltics.data.hosting.HostingSnapshot
 import com.apoorvdarshan.verceltics.data.hosting.SecureHostingHttpTransport
 import java.util.concurrent.ExecutorService
@@ -55,7 +55,7 @@ class NativeHostingProviderUiGateway internal constructor(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val beforeAcceptValidatedConnection: suspend () -> Unit = {},
     private val afterAcceptValidatedConnection: suspend () -> Unit = {},
-    /** Complete API raw requests; null disables the explorer (tests that don't exercise it). */
+    /** Full API raw requests; null disables the explorer (tests that don't exercise it). */
     private val rawApi: HostingRawApi? = null,
     /** Per-account Google OAuth slots for Firebase Hosting. */
     private val firebaseSlots: FirebaseGoogleCredentialSlots = FirebaseGoogleCredentialSlots.None,
@@ -280,7 +280,7 @@ class NativeHostingProviderUiGateway internal constructor(
     override suspend fun sendApiRequest(providerId: String, request: ProviderRawRequest): Result<ProviderRawResponse> =
         capture(HostingProvider.fromId(providerId)) {
             val provider = provider(providerId)
-            val api = rawApi ?: throw HostingUiException("The Complete API is unavailable in this build.")
+            val api = rawApi ?: throw HostingUiException("The full API is unavailable in this build.")
             val saved = executeAwait(storageExecutor) { connectionStore.loadForRefresh(provider) }
                 ?: throw HostingUiException("Connect ${provider.displayName} first.")
             withContext(workDispatcher) { api.send(saved.account.credentials, request) }

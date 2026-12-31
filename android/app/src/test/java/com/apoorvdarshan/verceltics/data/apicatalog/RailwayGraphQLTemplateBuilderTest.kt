@@ -130,7 +130,7 @@ class RailwayGraphQLTemplateBuilderTest {
 
         val bundled = ProviderApiCatalogParserTest.bundled("hosting.railway")
         val fallback = RailwayGraphQLTemplateBuilder.fallbackCatalog(bundled, "Railway rejected these credentials.")
-        assertEquals("GraphQL v2 · Bundled fallback", fallback.apiVersion)
+        assertEquals("GraphQL v2, Bundled fallback", fallback.apiVersion)
         assertEquals(
             "Live schema discovery was unavailable. The bundled manual GraphQL request remains usable. Railway rejected these credentials.",
             fallback.sourceDescription,

@@ -11,10 +11,10 @@ import com.apoorvdarshan.verceltics.data.cloudflare.CloudflareCredential
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareMutationEvent
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestClient
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.cloudflareMutationAffectsDashboard
-import com.apoorvdarshan.verceltics.ui.cloudflare.tools.CloudflareToolsCredentialSource
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsNavigator
 import com.apoorvdarshan.verceltics.ui.cloudflare.storage.CloudflareStorageRoutes
+import com.apoorvdarshan.verceltics.ui.cloudflare.tools.CloudflareToolsCredentialSource
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,7 +115,7 @@ class CloudflareViewModel(
             CloudflareToolsCredentialSource { native.loadSavedCredentialForTools() }
         }
 
-    /** Forwards a successful API explorer, Complete API or Product Center write to every listener. */
+    /** Forwards a successful API explorer, full API or Product Center write to every listener. */
     internal fun publishToolsMutation(event: CloudflareMutationEvent) {
         (gateway as? NativeCloudflareUiGateway)?.publishToolsMutation(event)
     }
@@ -434,7 +434,7 @@ class CloudflareViewModel(
         _uiState.update { it.copy(selectedResource = selection) }
     }
 
-    /** Opens Storage & databases for the selected account. Callers gate this behind Pro. */
+    /** Opens Storage and databases for the selected account. Callers gate this behind Pro. */
     fun openStorage(): Boolean {
         val dashboard = _uiState.value.dashboard ?: return false
         val accountId = dashboard.inventory?.accountId ?: dashboard.selectedAccountId ?: return false

@@ -101,7 +101,7 @@ class BillingModelsTest {
         assertEquals("$4.99 per month. Renews monthly until canceled.", purchaseDisclosure(state.copy(selectedPlanId = "m")))
         assertEquals("Buy lifetime access", subscribeButtonLabel(state.copy(selectedPlanId = "l")))
         assertEquals("$49.99 one-time purchase. No renewal.", purchaseDisclosure(state.copy(selectedPlanId = "l")))
-        assertEquals("Loading plans…", subscribeButtonLabel(state.copy(isLoadingPlans = true)))
+        assertEquals("Loading plans", subscribeButtonLabel(state.copy(isLoadingPlans = true)))
         assertEquals("Choose a plan", subscribeButtonLabel(state))
     }
 

@@ -55,7 +55,8 @@ class CloudflareOperationsHostTest {
                 )
             }
         }
-        compose.onNodeWithText("example.com").assertIsDisplayed()
+        compose.onNodeWithTag("cloudflare.resourceDetail").assertIsDisplayed()
+        compose.onNodeWithText("Zone ID").assertIsDisplayed()
     }
 
     @Test
@@ -98,7 +99,7 @@ class CloudflareOperationsHostTest {
                     prompt = CloudflareConfirmationPrompt(
                         title = "Delete this DNS record?",
                         message = "www.example.com → 192.0.2.1 will be permanently removed.",
-                        confirmLabel = "Delete A Record",
+                        confirmLabel = "Delete A record",
                         resourceId = "record",
                         destructive = true,
                     ),
@@ -108,7 +109,7 @@ class CloudflareOperationsHostTest {
             }
         }
         compose.onNodeWithText("www.example.com → 192.0.2.1 will be permanently removed.").assertIsDisplayed()
-        compose.onNodeWithText("DELETE A RECORD").performClick()
+        compose.onNodeWithText("Delete A record").performClick()
         compose.runOnIdle { assertTrue(confirmed) }
     }
 

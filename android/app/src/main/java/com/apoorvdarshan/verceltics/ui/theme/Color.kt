@@ -1,30 +1,67 @@
 package com.apoorvdarshan.verceltics.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Native Android equivalents of the restored pre-3.0 SwiftUI AppTheme tokens.
-// Provider colors remain identity accents; the application chrome stays neutral.
-internal val LightCanvas = Color(0xFFF4F6FA)
-internal val LightSurface = Color(0xFFFEFFFF)
-internal val LightRaised = Color(0xFFEAEFF5)
-internal val LightTextPrimary = Color(0xFF121720)
-internal val LightTextSecondary = Color(0xFF545E70)
-internal val LightTextTertiary = Color(0xFF7D8799)
-internal val LightSignal = Color(0xFF135ECA)
-internal val LightSuccess = Color(0xFF147D45)
-internal val LightWarning = Color(0xFFA65C05)
-internal val LightDanger = Color(0xFFBA1F2B)
+/**
+ * Colour tokens of the "Lines" design system (docs/design-system.md). The Material colour scheme
+ * is derived from these, so prefer `Lines.colors` only for roles Material has no name for.
+ */
+@Immutable
+data class LinesColors(
+    val canvas: Color,
+    val surface: Color,
+    val surfaceRaised: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textTertiary: Color,
+    val divider: Color,
+    /** The unfilled part of a line. */
+    val track: Color,
+    val lineHosting: Color,
+    val lineRegistrars: Color,
+    val lineSites: Color,
+    val success: Color,
+    val warning: Color,
+    val danger: Color,
+    /** Text on a filled [lineHosting] button. */
+    val onLineHosting: Color,
+)
 
-internal val DarkCanvas = Color(0xFF050608)
-internal val DarkSurface = Color(0xFF0F1217)
-internal val DarkRaised = Color(0xFF15171D)
-internal val DarkTextPrimary = Color(0xFFF0F2F7)
-internal val DarkTextSecondary = Color(0xFFA3ABBA)
-internal val DarkTextTertiary = Color(0xFF707887)
-internal val DarkSignal = Color(0xFF4FA1FF)
-internal val DarkSuccess = Color(0xFF4CC985)
-internal val DarkWarning = Color(0xFFF5A63D)
-internal val DarkDanger = Color(0xFFF55961)
+private val LightInk = Color(0xFF0B0C0F)
 
-internal val LightOnSignal = Color.White
-internal val DarkOnSignal = Color(0xFF06101C)
+internal val LightLinesColors = LinesColors(
+    canvas = Color.White,
+    surface = Color(0xFFF4F5F8),
+    surfaceRaised = Color(0xFFE9EBF0),
+    textPrimary = LightInk,
+    textSecondary = Color(0xFF5A5D68),
+    textTertiary = Color(0xFF70737F),
+    divider = LightInk.copy(alpha = 0.09f),
+    track = LightInk.copy(alpha = 0.09f),
+    lineHosting = Color(0xFF0866F0),
+    lineRegistrars = LightInk,
+    lineSites = Color(0xFF8B3DF0),
+    success = Color(0xFF0B8548),
+    warning = Color(0xFFA65C00),
+    danger = Color(0xFFCF261D),
+    onLineHosting = Color.White,
+)
+
+internal val DarkLinesColors = LinesColors(
+    canvas = Color.Black,
+    surface = Color(0xFF131315),
+    surfaceRaised = Color(0xFF212124),
+    textPrimary = Color.White,
+    textSecondary = Color(0xFFA1A1AA),
+    textTertiary = Color(0xFF7C7C86),
+    divider = Color.White.copy(alpha = 0.11f),
+    track = Color.White.copy(alpha = 0.13f),
+    lineHosting = Color(0xFF2B8CFF),
+    lineRegistrars = Color.White,
+    lineSites = Color(0xFFB072FF),
+    success = Color(0xFF35D07F),
+    warning = Color(0xFFFFB224),
+    danger = Color(0xFFFF5F57),
+    onLineHosting = Color.Black,
+)

@@ -41,8 +41,9 @@ class CloudflareDashboardParityTest {
         val token = CloudflareProfileUi("token", "Studio", "Active")
         val global = CloudflareProfileUi("user", "Ada", "active", CloudflareAuthMode.GLOBAL_API_KEY, "owner@example.com")
 
-        assertEquals("Scoped API token active · writes confirmed", cloudflareCredentialSubtitle(token))
-        assertEquals("owner@example.com · Global API Key · writes confirmed", cloudflareCredentialSubtitle(global))
+        assertEquals("Scoped API token", cloudflareCredentialSubtitle(token))
+        assertEquals("Scoped API token, expired", cloudflareCredentialSubtitle(token.copy(tokenStatus = "Expired")))
+        assertEquals("owner@example.com", cloudflareCredentialSubtitle(global))
         listOf(token, global).forEach { assertFalse(cloudflareCredentialSubtitle(it).contains("read-only")) }
         assertEquals("Scoped API token", token.credentialLabel)
         assertEquals("owner@example.com", global.credentialLabel)
@@ -52,13 +53,13 @@ class CloudflareDashboardParityTest {
     fun connectionCopyMatchesIosStepsAndPermissions() {
         assertEquals("https://dash.cloudflare.com/profile/api-tokens", CloudflareConnectCopy.API_TOKENS_URL)
         val tokenSteps = CloudflareConnectCopy.steps(CloudflareAuthMode.API_TOKEN)
-        assertTrue(tokenSteps.any { it.contains("product permissions you need") })
+        assertTrue(tokenSteps.any { it.contains("the permissions you need") })
         assertTrue(tokenSteps.any { it.contains("Account Read") })
         assertTrue(tokenSteps.none { it.contains(":Read") })
         val keySteps = CloudflareConnectCopy.steps(CloudflareAuthMode.GLOBAL_API_KEY)
         assertTrue(keySteps.any { it.contains("Global API Key") })
         assertTrue(CloudflareConnectCopy.storageNote(CloudflareAuthMode.GLOBAL_API_KEY).contains("write access"))
-        assertEquals("Connect with Global API Key", CloudflareConnectCopy.title(CloudflareAuthMode.GLOBAL_API_KEY))
+        assertEquals("Use your Global API Key", CloudflareConnectCopy.title(CloudflareAuthMode.GLOBAL_API_KEY))
     }
 
     @Test

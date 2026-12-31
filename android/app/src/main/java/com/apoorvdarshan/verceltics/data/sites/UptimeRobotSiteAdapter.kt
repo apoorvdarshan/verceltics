@@ -112,7 +112,7 @@ internal class UptimeRobotSiteAdapter(private val context: SiteApiContext) {
             resources.isEmpty() -> "No monitors"
             down > 0 -> "$down down"
             up == resources.size -> "All operational"
-            else -> "$up up · ${resources.size - up} paused or checking"
+            else -> "$up up, ${resources.size - up} paused or checking"
         }
         return SiteSnapshot(
             provider = SiteProvider.UPTIME_ROBOT,
@@ -126,7 +126,7 @@ internal class UptimeRobotSiteAdapter(private val context: SiteApiContext) {
                 ),
                 partial,
             ),
-            status = if (partial) "$status · Partial metrics" else status,
+            status = if (partial) "$status, partial metrics" else status,
             fetchedAtMillis = context.nowMillis(),
             warnings = warnings,
         )

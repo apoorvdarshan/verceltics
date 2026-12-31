@@ -39,7 +39,7 @@ class HostingCompleteApiScreenTest {
         }
         val dashboard = composeRule.onNodeWithTag("hosting.render.dashboard")
         dashboard.performScrollToNode(hasTestTag("hosting.render.completeApi"))
-        composeRule.onNodeWithTag("hosting.render.completeApi").assertTextContains("COMPLETE API").performClick()
+        composeRule.onNodeWithTag("hosting.render.completeApi").assertTextContains("Full API").performClick()
         dashboard.performScrollToNode(hasTestTag("hosting.render.openDashboard"))
         composeRule.onNodeWithTag("hosting.render.openDashboard").assertIsDisplayed()
         composeRule.runOnIdle { assertEquals(listOf<String?>(null), requests) }
@@ -59,7 +59,7 @@ class HostingCompleteApiScreenTest {
         }
         val detail = composeRule.onNodeWithTag("hosting.render.resourceDetail")
         detail.performScrollToNode(hasTestTag("hosting.render.resourceCompleteApi"))
-        composeRule.onNodeWithText("Search official operations or send a manual raw request").assertIsDisplayed()
+        composeRule.onNodeWithText("Full Render API").assertIsDisplayed()
         composeRule.onNodeWithTag("hosting.render.resourceCompleteApi").performClick()
         composeRule.runOnIdle { assertEquals(listOf<String?>("srv-1"), requests) }
     }

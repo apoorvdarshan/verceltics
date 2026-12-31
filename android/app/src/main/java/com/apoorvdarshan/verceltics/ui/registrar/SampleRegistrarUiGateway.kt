@@ -4,8 +4,8 @@ import com.apoorvdarshan.verceltics.data.registrar.RegistrarProvider
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Offline fixtures for the app's sample-data preview. Uses the fictional `.example` portfolios
- * from `SampleRegistrarScreen`; it never reaches a registrar API or saved credentials. Name.com has
+ * Offline fixtures for the app's sample-data preview. Uses fictional `.example` portfolios
+ * and never reaches a registrar API or saved credentials. Name.com has
  * two sample accounts so the account menu can be explored; switching and removing only change this
  * in-memory preview, and [restore] (entering sample data) resets it.
  */
@@ -27,7 +27,7 @@ object SampleRegistrarUiGateway : RegistrarUiGateway {
         RegistrarProvider.NAME_DOT_COM to listOf(
             SampleAccount(
                 id = "studio",
-                name = "Studio · Name.com",
+                name = "Studio",
                 domains = listOf(
                     SampleDomain("studio.example", 284, true),
                     SampleDomain("studio-design.example", 18, false),
@@ -37,7 +37,7 @@ object SampleRegistrarUiGateway : RegistrarUiGateway {
             ),
             SampleAccount(
                 id = "personal",
-                name = "Personal · Name.com",
+                name = "Personal",
                 domains = listOf(
                     SampleDomain("journal.example", 41, true),
                     SampleDomain("side-project.example", 9, false),
@@ -47,7 +47,7 @@ object SampleRegistrarUiGateway : RegistrarUiGateway {
         RegistrarProvider.NAMECHEAP to listOf(
             SampleAccount(
                 id = "studio",
-                name = "Studio · Namecheap",
+                name = "Studio",
                 domains = listOf(
                     SampleDomain("commerce.example", 347, true),
                     SampleDomain("launch-kit.example", 12, false),

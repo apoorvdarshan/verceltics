@@ -1,5 +1,6 @@
 package com.apoorvdarshan.verceltics.ui.hosting
 
+import androidx.compose.runtime.key
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -568,10 +569,10 @@ class HostingProvidersViewModel(
 
     // endregion
 
-    // region Complete API
+    // region full API
 
     /**
-     * The provider's Complete API workspace (iOS `ProviderFullAPICatalogView` and the raw
+     * The provider's full API workspace (iOS `ProviderFullAPICatalogView` and the raw
      * explorer). Created on first use; it restores an open workspace from saved state.
      */
     fun apiWorkspace(providerId: String): ProviderApiWorkspaceController? {
@@ -595,7 +596,7 @@ class HostingProvidersViewModel(
         }
     }
 
-    /** Opens Complete API from the dashboard or (with [resourceId]) a resource detail. Pro-gated by the route. */
+    /** Opens full API from the dashboard or (with [resourceId]) a resource detail. Pro-gated by the route. */
     fun openApiWorkspace(providerId: String, resourceId: String? = null) {
         val provider = HostingProvider.fromId(providerId) ?: return
         val state = provider(providerId)

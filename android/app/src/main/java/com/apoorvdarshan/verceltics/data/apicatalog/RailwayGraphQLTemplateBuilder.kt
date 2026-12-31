@@ -62,7 +62,7 @@ object RailwayGraphQLTemplateBuilder {
 
     /** iOS fallback when live discovery fails: the bundled manual request stays usable. */
     fun fallbackCatalog(bundled: ProviderApiCatalog, reason: String): ProviderApiCatalog = bundled.copy(
-        apiVersion = "${bundled.apiVersion} · Bundled fallback",
+        apiVersion = "${bundled.apiVersion}, Bundled fallback",
         sourceDescription = "Live schema discovery was unavailable. The bundled manual GraphQL request remains usable. $reason".trim(),
     )
 

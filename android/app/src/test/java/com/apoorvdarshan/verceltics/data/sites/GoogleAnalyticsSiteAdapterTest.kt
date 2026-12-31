@@ -92,7 +92,7 @@ class GoogleAnalyticsSiteAdapterTest {
         assertEquals(7.0, website.metrics.first { it.key == "ga4.realtime_active_users" }.value, 0.0)
         val second = snapshot.resources[1]
         assertEquals("GA4 property 222", second.name)
-        assertEquals("Reporting · Property-wide", second.status)
+        assertEquals("Reporting, property-wide", second.status)
         assertEquals("accounts/2", second.subtitle)
         assertEquals(listOf("GA4 property 222 data streams could not load: Request failed (HTTP 403): No access"), snapshot.warnings)
         assertEquals("Connected", snapshot.status)
@@ -114,7 +114,7 @@ class GoogleAnalyticsSiteAdapterTest {
         val snapshot = testApi(transport).snapshot(SiteServiceAccount(SiteProvider.GOOGLE_ANALYTICS, null, googleAccessToken = token))
         assertEquals(2, transport.requests.size)
         assertEquals("No GA4 properties", snapshot.status)
-        assertEquals("Properties · Partial", snapshot.metrics.single().label)
+        assertEquals("Properties, partial", snapshot.metrics.single().label)
         assertTrue(snapshot.warnings.single().contains("repeated a pagination token"))
     }
 
@@ -195,7 +195,7 @@ class GoogleAnalyticsSiteAdapterTest {
         }
         val payload = testApi(transport).detail(SiteDetailRequest.GoogleAnalytics("properties/1234", token, testRange(7)))
         assertTrue(payload.warnings.any { it == "Google Analytics property metadata could not load: The provider request failed (HTTP 500)." })
-        assertEquals("Google Analytics · properties/1234", payload.title)
+        assertEquals("Google Analytics, properties/1234", payload.title)
 
         val failing = FakeProviderTransport { FakeResponse(401) }
         val error = runCatching {

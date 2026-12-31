@@ -290,7 +290,7 @@ class RegistrarApiTest {
         assertEquals(true, porkbun.locked)
         assertEquals(true, porkbun.privacyEnabled)
         assertEquals(false, porkbun.autoRenew)
-        val expectedLabel = "Porkbun · " + RegistrarApi.credentialFingerprint(credentials.primary).takeLast(4)
+        val expectedLabel = "Porkbun ending " + RegistrarApi.credentialFingerprint(credentials.primary).takeLast(4)
         assertEquals(expectedLabel, validation.accountName)
         assertEquals(8, RegistrarApi.credentialFingerprint(credentials.primary).length)
 

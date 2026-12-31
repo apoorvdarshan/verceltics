@@ -109,7 +109,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
             ),
             status = when {
                 resources.isEmpty() -> "No GA4 properties"
-                hasPartialMetrics -> "Connected · Partial metrics"
+                hasPartialMetrics -> "Connected, partial metrics"
                 else -> "Connected"
             },
             fetchedAtMillis = context.nowMillis(),
@@ -163,7 +163,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
         }
         val status = when {
             metrics.isEmpty() -> "Property found"
-            attribution.isPropertyWide -> "Reporting · Property-wide"
+            attribution.isPropertyWide -> "Reporting, property-wide"
             else -> "Reporting"
         }
         return SiteResourceLoad(
@@ -386,7 +386,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
                 SiteDetailPayload(
                     provider = SiteProvider.GOOGLE_ANALYTICS,
                     resourceId = propertyId,
-                    title = "Google Analytics · $propertyId",
+                    title = "Google Analytics, $propertyId",
                     sections = surfaces.sections.toList(),
                     series = surfaces.series.toList(),
                     tables = surfaces.tables.toList(),
@@ -417,7 +417,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
         return SiteDetailPayload(
             provider = SiteProvider.GOOGLE_ANALYTICS,
             resourceId = propertyId,
-            title = surfaces.title ?: "Google Analytics · $propertyId",
+            title = surfaces.title ?: "Google Analytics, $propertyId",
             sections = surfaces.sections.toList(),
             series = surfaces.series.toList(),
             tables = surfaces.tables.toList(),
@@ -547,7 +547,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
                 query.id == "overview" -> normalized.rows.firstOrNull()?.let { first ->
                     output.sections += SiteDetailSection(
                         id = "ga4.overview",
-                        title = "Overview · ${range.startDate} – ${range.endDate}",
+                        title = "Overview, ${range.startDate} – ${range.endDate}",
                         fields = first.keys.sorted().map { SiteDetailField(it, humanized(it), first[it] ?: ProviderJsonValue.Null) },
                     )
                 }
@@ -613,7 +613,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
                     normalized.rows.firstOrNull()?.let { row ->
                         output.sections += SiteDetailSection(
                             id = "ga4.realtime.overview",
-                            title = "Realtime · last 30 minutes",
+                            title = "Realtime, last 30 minutes",
                             fields = normalized.metricNames.map { SiteDetailField(it, humanized(it), row[it] ?: ProviderJsonValue.Null) },
                         )
                     }
@@ -660,7 +660,7 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
                         SiteHttpRequest(URI("$ADMIN_BASE/v1beta/properties/$propertyId"), bearerToken = token),
                     )
                     output.raw["property"] = response
-                    output.title = response["displayName"].str() ?: "Google Analytics · $propertyId"
+                    output.title = response["displayName"].str() ?: "Google Analytics, $propertyId"
                     output.sections += SiteDetailSection("ga4.property", "Property metadata", flattenedFields(response, 3))
                 }
                 Auxiliary.DataStreams -> {
@@ -820,8 +820,8 @@ internal class GoogleAnalyticsSiteAdapter(private val context: SiteApiContext) {
                 )
             }
             val subtitle = when {
-                webStreams.size > 1 && webStreams.size == streams.size -> "${webStreams.size} web streams · $accountName"
-                streams.isNotEmpty() -> "${streams.size} data streams · $accountName"
+                webStreams.size > 1 && webStreams.size == streams.size -> "${webStreams.size} web streams, $accountName"
+                streams.isNotEmpty() -> "${streams.size} data streams, $accountName"
                 else -> accountName
             }
             return GoogleAnalyticsStreamAttribution(null, subtitle, metadata, isPropertyWide = true)

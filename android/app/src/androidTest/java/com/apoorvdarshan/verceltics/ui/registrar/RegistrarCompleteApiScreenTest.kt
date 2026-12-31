@@ -32,7 +32,7 @@ class RegistrarCompleteApiScreenTest {
         }
         val dashboard = composeRule.onNodeWithTag("registrar.dashboard")
         dashboard.performScrollToNode(hasTestTag("registrar.completeApi"))
-        composeRule.onNodeWithTag("registrar.completeApi").assertTextContains("COMPLETE API").performClick()
+        composeRule.onNodeWithTag("registrar.completeApi").assertTextContains("Full API").performClick()
         dashboard.performScrollToNode(hasTestTag("registrar.openDashboard"))
         composeRule.onNodeWithTag("registrar.openDashboard").assertIsDisplayed()
         composeRule.runOnIdle { assertEquals(listOf<String?>(null), requests) }
@@ -51,8 +51,8 @@ class RegistrarCompleteApiScreenTest {
         }
         composeRule.onNodeWithTag("registrar.domainDetail")
             .performScrollToNode(hasTestTag("registrar.detail.completeApi"))
-        composeRule.onNodeWithText("Complete registrar API").assertIsDisplayed()
-        composeRule.onNodeWithText("Search every indexed read and write operation, then inspect the full raw response").assertIsDisplayed()
+        composeRule.onNodeWithText("Full Gandi API").assertIsDisplayed()
+        composeRule.onNodeWithText("Search every read and write operation and see the raw response.").assertIsDisplayed()
         composeRule.onNodeWithTag("registrar.detail.completeApi").performClick()
         composeRule.runOnIdle { assertEquals(listOf<String?>("studio.example"), requests) }
     }
@@ -86,7 +86,7 @@ class RegistrarCompleteApiScreenTest {
         composeRule.waitUntil(10_000) { viewModel.apiWorkspace("gandi")!!.state.value.loadedCatalog != null }
         composeRule.onNodeWithTag("providerApi.totalCount").assertTextContains("206")
         composeRule.onNodeWithTag("providerApi.manualExplorer").performClick()
-        composeRule.onNodeWithText("Full official registrar API").assertIsDisplayed()
+        composeRule.onNodeWithTag("providerApi.safety").assertIsDisplayed()
         composeRule.onNodeWithTag("providerApi.path").performScrollTo().assertTextContains("/v5/domain/domains?per_page=100&page=1")
     }
 

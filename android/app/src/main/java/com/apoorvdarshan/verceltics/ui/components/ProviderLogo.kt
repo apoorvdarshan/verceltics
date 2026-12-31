@@ -3,7 +3,6 @@ package com.apoorvdarshan.verceltics.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -18,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.apoorvdarshan.verceltics.R
 import com.apoorvdarshan.verceltics.domain.IntegrationProvider
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /** Describes whether a canonical provider mark keeps its artwork or uses the provider accent. */
 enum class ProviderLogoRendering {
@@ -108,9 +108,9 @@ fun ProviderLogo(
 
     val resolvedTint = when {
         tint != null -> tint
-        monochrome -> MaterialTheme.colorScheme.onSurface
+        monochrome -> Lines.colors.textPrimary
         spec.rendering == ProviderLogoRendering.ProviderTint && provider.id == "vercel" ->
-            MaterialTheme.colorScheme.onSurface
+            Lines.colors.textPrimary
         spec.rendering == ProviderLogoRendering.ProviderTint -> Color(provider.accentColor)
         else -> null
     }
@@ -141,8 +141,8 @@ private fun ProviderLogoFallback(
     ) {
         Text(
             text = provider.displayName.take(1).uppercase(),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.labelLarge,
+            color = Lines.colors.textPrimary,
+            style = Lines.type.button,
             fontWeight = FontWeight.Bold,
         )
     }

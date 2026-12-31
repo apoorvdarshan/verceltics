@@ -55,7 +55,7 @@ fun ProviderAccountAvatar(
             contentScale = ContentScale.Crop,
         )
     } else {
-        ProviderLogo(provider, modifier.size(size), monochrome = true)
+        ProviderLogo(provider, modifier.size(size))
     }
 }
 

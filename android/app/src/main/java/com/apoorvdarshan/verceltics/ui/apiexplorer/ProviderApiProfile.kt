@@ -1,11 +1,11 @@
 package com.apoorvdarshan.verceltics.ui.apiexplorer
 
 import com.apoorvdarshan.verceltics.data.apicatalog.GraphQLRequestClassifier
+import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalog
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalogIds
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiMethods
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawRequest
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawResponse
-import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalog
 import com.apoorvdarshan.verceltics.data.hosting.HostingApiDefaults
 import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.data.hosting.HostingRawApi
@@ -21,7 +21,7 @@ enum class ProviderApiKind {
 }
 
 /**
- * Everything the shared Complete API screens need to know about one provider: its catalog id,
+ * Everything the shared full API screens need to know about one provider: its catalog id,
  * iOS defaults, protected headers and write-confirmation rule. Contains no credentials.
  */
 class ProviderApiProfile private constructor(

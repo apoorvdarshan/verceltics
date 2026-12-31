@@ -3,7 +3,6 @@ package com.apoorvdarshan.verceltics.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -84,8 +84,8 @@ fun AppPullToRefresh(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .then(if (testTag == null) Modifier else Modifier.testTag("$testTag.indicator")),
-                containerColor = MaterialTheme.colorScheme.surface,
-                color = MaterialTheme.colorScheme.primary,
+                containerColor = Lines.colors.surfaceRaised,
+                color = Lines.colors.lineHosting,
             )
         },
         content = content,

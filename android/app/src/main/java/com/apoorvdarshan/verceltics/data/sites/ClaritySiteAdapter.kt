@@ -88,7 +88,7 @@ internal class ClaritySiteAdapter(private val context: SiteApiContext) {
             provider = SiteProvider.CLARITY,
             resources = listOf(resource),
             metrics = metrics,
-            status = "Live insights · ${days}d",
+            status = "Live insights, ${if (days == 1) "1 day" else "$days days"}",
             fetchedAtMillis = context.nowMillis(),
         )
     }

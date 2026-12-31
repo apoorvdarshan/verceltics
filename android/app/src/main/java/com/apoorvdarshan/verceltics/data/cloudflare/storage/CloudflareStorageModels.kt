@@ -94,7 +94,7 @@ data class CloudflareD1QueryResult(
                     servedByRegion?.let(::add)
                     servedByColo?.let(::add)
                 }
-                return if (parts.isEmpty()) "Statement completed." else parts.joinToString(" · ")
+                return if (parts.isEmpty()) "Statement completed." else parts.joinToString(", ")
             }
 
         companion object {

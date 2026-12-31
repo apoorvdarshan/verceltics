@@ -54,10 +54,6 @@ class VercelTabletLayoutTest {
         val docs = bounds("workspace.hosting.project.prj_docs")
         assertEquals("The two newest projects share a row.", fresh.top, docs.top, 1f)
         assertTrue(fresh.right <= docs.left)
-        assertTrue(
-            "Grid cards keep the iOS regular minimum height.",
-            fresh.height >= 184f * pxPerDp("workspace.hosting.connected") - 1f,
-        )
     }
 
     @Test
@@ -85,10 +81,10 @@ class VercelTabletLayoutTest {
         composeRule.onNodeWithTag("workspace.hosting.analytics.grid").assert(hasStateDescription("2 columns"))
         composeRule.onNodeWithTag("workspace.hosting.analytics.grid")
             .performScrollToNode(hasTestTag("workspace.hosting.analytics.deployments"))
-        val overview = bounds("workspace.hosting.analytics.overview")
         val deployments = bounds("workspace.hosting.analytics.deployments")
-        assertEquals("Project and deployments panels share a row.", overview.top, deployments.top, 1f)
-        assertTrue(overview.right <= deployments.left)
+        val pages = bounds("workspace.hosting.analytics.breakdown.pages")
+        assertEquals("Deployments and pages share a row.", deployments.top, pages.top, 1f)
+        assertTrue(deployments.right <= pages.left)
     }
 
     @Test

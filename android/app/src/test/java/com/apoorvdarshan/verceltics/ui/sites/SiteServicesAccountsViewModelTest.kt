@@ -241,7 +241,7 @@ class SiteServicesAccountsViewModelTest {
 
     @Test
     fun theAccountMenuIsDisabledWhileAddingAndGoogleAddingNeedsNoSecureWindow() = runTest(dispatcher) {
-        val gateway = AccountsGateway().apply { add("googleAnalytics", "Google Analytics · 1 property") }
+        val gateway = AccountsGateway().apply { add("googleAnalytics", "Google Analytics, 1 property") }
         val viewModel = viewModel(gateway)
         advanceUntilIdle()
         viewModel.setActiveRoute("googleAnalytics")

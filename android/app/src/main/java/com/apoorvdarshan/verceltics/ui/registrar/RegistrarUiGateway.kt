@@ -40,7 +40,7 @@ interface RegistrarUiGateway {
     suspend fun detectPublicIpv4(): Result<String>
 
     /**
-     * Sends one Complete API raw request with the saved registrar credentials. HTTP errors are
+     * Sends one full API raw request with the saved registrar credentials. HTTP errors are
      * returned as responses; only validation, transport and credential problems fail.
      */
     suspend fun sendApiRequest(providerId: String, request: ProviderRawRequest): Result<ProviderRawResponse> =
@@ -48,7 +48,7 @@ interface RegistrarUiGateway {
 
     companion object {
         const val SAMPLE_API_UNAVAILABLE: String =
-            "Sample data can’t send live API requests. Connect an account to use the Complete API."
+            "Sample data can’t send live API requests. Connect an account to use the full API."
         const val ACCOUNTS_UNAVAILABLE: String = "Saved registrar accounts can’t be changed here."
     }
 }

@@ -42,7 +42,7 @@ class WorkspaceScreenHubTest {
         }
 
         compose.onNodeWithTag("workspace.registrars.persistenceError").assertIsDisplayed()
-        compose.onNodeWithText("Saved registrar accounts need attention").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t open saved registrar accounts").assertIsDisplayed()
         compose.onNodeWithText("Saved registrar credentials could not be read.").assertIsDisplayed()
         compose.onNodeWithTag("workspace.registrars.empty").assertIsDisplayed()
     }
@@ -62,7 +62,7 @@ class WorkspaceScreenHubTest {
         }
 
         compose.onNodeWithTag("workspace.sites.persistenceError").assertIsDisplayed()
-        compose.onNodeWithText("Saved site services need attention").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t open saved site services").assertIsDisplayed()
         compose.onNodeWithText("PageSpeed card").assertIsDisplayed()
     }
 

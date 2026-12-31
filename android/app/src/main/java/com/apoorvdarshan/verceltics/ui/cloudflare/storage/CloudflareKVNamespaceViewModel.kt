@@ -149,7 +149,7 @@ class CloudflareKVNamespaceViewModel(
                 } else {
                     "This overwrites the current value for $trimmedKey."
                 } + ttl?.let { " It will expire in $it seconds." }.orEmpty(),
-                confirmLabel = "Save Value",
+                confirmLabel = "Save value",
                 resourceId = trimmedKey,
             ),
         ) { confirmation ->
@@ -172,7 +172,7 @@ class CloudflareKVNamespaceViewModel(
             CloudflareConfirmationPrompt(
                 title = "Delete this KV key?",
                 message = "${key.name} will be permanently removed.",
-                confirmLabel = "Delete Key",
+                confirmLabel = "Delete key",
                 resourceId = key.name,
                 destructive = true,
             ),
@@ -202,7 +202,7 @@ class CloudflareKVNamespaceViewModel(
             CloudflareConfirmationPrompt(
                 title = "Rename this namespace?",
                 message = "${current.title} will be renamed to $normalized.",
-                confirmLabel = "Rename Namespace",
+                confirmLabel = "Rename namespace",
                 resourceId = namespaceId,
                 workingId = RENAME_WORKING_ID,
             ),
@@ -226,7 +226,7 @@ class CloudflareKVNamespaceViewModel(
             CloudflareConfirmationPrompt(
                 title = "Delete this KV namespace?",
                 message = "$title and every key in it will be permanently deleted.",
-                confirmLabel = "Delete Namespace",
+                confirmLabel = "Delete namespace",
                 resourceId = namespaceId,
                 destructive = true,
                 workingId = DELETE_WORKING_ID,
@@ -254,6 +254,6 @@ class CloudflareKVNamespaceViewModel(
         fun keySubtitle(key: CloudflareKVKey): String = buildList {
             add(key.expirationDate?.let { "Expires ${com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareDates.formatDateTime(it)}" } ?: "No expiration")
             if (key.metadata != null) add("Metadata")
-        }.joinToString(" · ")
+        }.joinToString(", ")
     }
 }

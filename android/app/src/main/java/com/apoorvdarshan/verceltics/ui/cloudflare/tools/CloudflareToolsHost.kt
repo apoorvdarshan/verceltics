@@ -1,14 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare.tools
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,6 +23,13 @@ import com.apoorvdarshan.verceltics.ui.billing.ProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareConnectionStatus
 import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareUiState
 import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareViewModel
+import com.apoorvdarshan.verceltics.ui.components.BackAction
+import com.apoorvdarshan.verceltics.ui.components.RefreshAction
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.TextAction
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderPage
 
 /** Renders the top Cloudflare tool screen. Back pops one level; the dashboard handles the rest. */
 @Composable
@@ -51,29 +54,27 @@ fun CloudflareToolsHost(
     LaunchedEffect(route, context?.accountId, catalogLoaded) {
         if (context != null) viewModel.ensureLoaded(route, context)
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .testTag("cloudflare.tools"),
-    ) {
-        CloudflareToolsTopBar(
-            title = toolTitle(route, state),
-            onBack = { viewModel.pop() },
-            trailing = { ToolTrailingAction(route, state, viewModel) },
-        )
-        val body = Modifier.weight(1f)
+    ProviderPage(
+        title = toolTitle(route, state),
+        modifier = modifier.testTag("cloudflare.tools"),
+        navigation = { BackAction(viewModel::pop, testTag = "cloudflare.tools.back") },
+        actions = { ToolTrailingAction(route, state, viewModel) },
+        titleTestTag = "cloudflare.tools.title",
+    ) { metrics ->
         if (context == null && route !is CloudflareToolRoute.Explorer) {
-            ToolLoadingBlock("Opening Cloudflare account…", body)
-            return@Column
-        }
-        screenStates.SaveableStateProvider(stackKeys.last()) {
-            ToolRouteContent(route, state, context, viewModel, body)
+            LoadingRail(
+                rows = 4,
+                modifier = Modifier.padding(horizontal = metrics.horizontalPadding),
+                contentDescription = "Opening Cloudflare account",
+            )
+        } else {
+            screenStates.SaveableStateProvider(stackKeys.last()) {
+                ToolRouteContent(route, state, context, viewModel, Modifier.fillMaxSize(), metrics.horizontalPadding)
+            }
         }
     }
 }
 
-/** The body for [route]; [body] carries the host column's weight. */
 @Composable
 private fun ToolRouteContent(
     route: CloudflareToolRoute,
@@ -81,6 +82,7 @@ private fun ToolRouteContent(
     context: CloudflareToolsContext?,
     viewModel: CloudflareToolsViewModel,
     body: Modifier,
+    sidePadding: Dp,
 ) {
     when (route) {
         is CloudflareToolRoute.Account -> CloudflareAccountDetailScreen(
@@ -115,8 +117,12 @@ private fun ToolRouteContent(
         is CloudflareToolRoute.CatalogOperation -> CatalogLoadGate(state.catalog, viewModel::reloadCatalog, body) { catalog ->
             val operation = catalog.operation(route.operationId)
             if (operation == null) {
-                Column(body.padding(18.dp)) {
-                    ToolBanner("This operation is no longer in the bundled Cloudflare API catalog.", isError = true)
+                Column(body.padding(horizontal = sidePadding, vertical = 8.dp)) {
+                    Banner(
+                        "This operation is no longer in the bundled Cloudflare API catalog.",
+                        tone = StatusTone.DANGER,
+                        isAssertive = true,
+                    )
                 }
             } else {
                 CloudflareApiOperationScreen(
@@ -153,13 +159,14 @@ private fun ToolRouteContent(
                     },
                     modifier = body,
                 )
-                state.datasets.isLoading -> ToolLoadingBlock("Discovering GraphQL datasets…", body)
-                else -> Column(body.padding(18.dp)) {
-                    ToolBanner(
+                state.datasets.isLoading -> LoadingRail(rows = 3, modifier = Modifier.padding(horizontal = sidePadding), contentDescription = "Discovering GraphQL datasets")
+                else -> Column(body.padding(horizontal = sidePadding, vertical = 8.dp)) {
+                    Banner(
                         state.datasets.error ?: "Cloudflare no longer reports this dataset for the selected scope.",
-                        isError = true,
-                        actionLabel = "Retry",
+                        tone = StatusTone.DANGER,
+                        actionText = "Try again",
                         onAction = { viewModel.loadDatasets(forceRefresh = true) },
+                        isAssertive = true,
                     )
                 }
             }
@@ -200,29 +207,30 @@ private fun ToolRouteContent(
 @Composable
 private fun ToolTrailingAction(route: CloudflareToolRoute, state: CloudflareToolsUiState, viewModel: CloudflareToolsViewModel) {
     when (route) {
-        is CloudflareToolRoute.Explorer -> TextButton(
+        is CloudflareToolRoute.Explorer -> TextAction(
+            "Clear",
             onClick = viewModel::clearResponse,
             enabled = state.explorer.canClear,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .testTag("cloudflare.explorer.clear"),
-        ) {
-            Text("Clear", style = MaterialTheme.typography.labelLarge)
-        }
-        is CloudflareToolRoute.Account -> ToolsRefreshAction(
-            isLoading = state.accountDetail == CloudflareToolLoad.Loading,
-            onRefresh = { viewModel.loadAccountDetail(route.accountId) },
-            label = "Refresh account",
+            modifier = Modifier.padding(end = 12.dp),
+            testTag = "cloudflare.explorer.clear",
         )
-        is CloudflareToolRoute.AccountOperations -> ToolsRefreshAction(
-            isLoading = state.accountOperations.isLoading,
-            onRefresh = { viewModel.loadAccountOperations(route.accountId, forceRefresh = true) },
-            label = "Refresh account operations",
+        is CloudflareToolRoute.Account -> RefreshAction(
+            isWorking = state.accountDetail == CloudflareToolLoad.Loading,
+            onClick = { viewModel.loadAccountDetail(route.accountId) },
+            contentDescription = "Refresh account",
+            testTag = "cloudflare.tools.refresh",
         )
-        is CloudflareToolRoute.GraphQL -> ToolsRefreshAction(
-            isLoading = state.datasets.isLoading,
-            onRefresh = { viewModel.loadDatasets(forceRefresh = true) },
-            label = "Refresh datasets",
+        is CloudflareToolRoute.AccountOperations -> RefreshAction(
+            isWorking = state.accountOperations.isLoading,
+            onClick = { viewModel.loadAccountOperations(route.accountId, forceRefresh = true) },
+            contentDescription = "Refresh account operations",
+            testTag = "cloudflare.tools.refresh",
+        )
+        is CloudflareToolRoute.GraphQL -> RefreshAction(
+            isWorking = state.datasets.isLoading,
+            onClick = { viewModel.loadDatasets(forceRefresh = true) },
+            contentDescription = "Refresh datasets",
+            testTag = "cloudflare.tools.refresh",
         )
         else -> Unit
     }
@@ -231,14 +239,14 @@ private fun ToolTrailingAction(route: CloudflareToolRoute, state: CloudflareTool
 internal fun toolTitle(route: CloudflareToolRoute, state: CloudflareToolsUiState): String = when (route) {
     is CloudflareToolRoute.Account -> "Account"
     is CloudflareToolRoute.AccountOperations -> "Account operations"
-    is CloudflareToolRoute.Catalog -> "Complete API"
+    is CloudflareToolRoute.Catalog -> "Full Cloudflare API"
     is CloudflareToolRoute.CatalogTag -> route.tag
     is CloudflareToolRoute.CatalogOperation ->
         (state.catalog as? CloudflareToolLoad.Loaded)?.value?.operation(route.operationId)?.summary ?: "Operation"
-    is CloudflareToolRoute.GraphQL -> "GraphQL Datasets"
+    is CloudflareToolRoute.GraphQL -> "GraphQL datasets"
     is CloudflareToolRoute.GraphQLDataset -> "Dataset"
-    is CloudflareToolRoute.ProductCenter -> "Product Operations"
-    is CloudflareToolRoute.Explorer -> state.explorer.title ?: "API Explorer"
+    is CloudflareToolRoute.ProductCenter -> "Product operations"
+    is CloudflareToolRoute.Explorer -> state.explorer.title ?: "API explorer"
 }
 
 /** Builds the tools context from the dashboard's selected account; null until one is loaded. */
@@ -337,9 +345,9 @@ fun cloudflareAdvancedTools(
             null
         },
         storageSubtitle = if (allowsR2) {
-            "D1 SQL, Workers KV and R2 object storage"
+            "D1, Workers KV and R2"
         } else {
-            "D1 SQL and Workers KV · R2 requires a scoped token"
+            "D1 and Workers KV. R2 needs a scoped token."
         },
     )
 }

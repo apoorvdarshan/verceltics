@@ -3,21 +3,20 @@ package com.apoorvdarshan.verceltics.ui.searchconsole
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertCountEquals
-import org.junit.Assert.assertEquals
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -55,7 +54,7 @@ class SearchConsoleScreenTest {
         }
 
         composeRule.onNodeWithTag("searchConsole.configurationNeeded").assertIsDisplayed()
-        composeRule.onNodeWithText("GOOGLE SIGN-IN UNAVAILABLE").assertExists()
+        composeRule.onNodeWithText("Google sign-in is unavailable").assertExists()
         composeRule.onNodeWithTag("searchConsole.connect").assertDoesNotExist()
     }
 
@@ -90,7 +89,8 @@ class SearchConsoleScreenTest {
         composeRule.onNodeWithText("owner@example.com").assertIsDisplayed()
         composeRule.onNodeWithTag("searchConsole.propertySearch").assertExists()
         composeRule.onNodeWithText("example.com").assertIsDisplayed()
-        composeRule.onNodeWithText("SAVED · RECENT").assertExists()
+        composeRule.onNodeWithTag("searchConsole.dashboard").performScrollToNode(hasTestTag("searchConsole.cacheState"))
+        composeRule.onNodeWithTag("searchConsole.cacheState").assertTextContains("Saved copy from", substring = true)
     }
 
     @Test
@@ -182,7 +182,7 @@ class SearchConsoleScreenTest {
                     "Attention, recent saved data",
                 ),
             )
-        composeRule.onNodeWithText("ATTENTION").assertIsDisplayed()
+        composeRule.onNodeWithText("Some data didn’t load").assertIsDisplayed()
     }
 
     @Test
@@ -214,7 +214,7 @@ class SearchConsoleScreenTest {
 
         composeRule.onNodeWithText("Connect Google Search Console to search verified properties.")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("SAVED GOOGLE CONNECTION").assertDoesNotExist()
+        composeRule.onNodeWithText("Saved Google connection").assertDoesNotExist()
     }
 
     @Test
@@ -280,15 +280,16 @@ class SearchConsoleScreenTest {
         }
 
         composeRule.onNodeWithTag("searchConsole.overview.totals").assertIsDisplayed()
-        composeRule.onNodeWithText("LAST 28 DAYS").assertIsDisplayed()
+        composeRule.onNodeWithText("Last 28 days").assertIsDisplayed()
         // The property row is one clickable (merged) node, so its 28-day summary block keeps its own
         // tag only in the unmerged tree.
         composeRule.onNodeWithTag("searchConsole.dashboard", useUnmergedTree = true)
             .performScrollToNode(hasTestTag("searchConsole.property.summary.${property.siteUrl}"))
         composeRule.onNodeWithTag("searchConsole.property.summary.${property.siteUrl}", useUnmergedTree = true)
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Indexed").assertExists()
-        composeRule.onAllNodesWithText("1.2K").assertCountEquals(2)
+        composeRule.onNodeWithText("Indexed", substring = true).assertExists()
+        composeRule.onNodeWithText("1.2K").assertExists()
+        composeRule.onNodeWithText("1.2K clicks").assertExists()
     }
 
     @Test
@@ -340,12 +341,11 @@ class SearchConsoleScreenTest {
         composeRule.onNodeWithTag("searchConsole.performance.returnedAggregation").assertExists()
 
         detail.performScrollToNode(hasTestTag("searchConsole.performance.chart"))
-        composeRule.onNodeWithTag("searchConsole.performance.chart.yAxis").assertExists()
-        composeRule.onNodeWithText("Drag across the chart").assertExists()
 
         detail.performScrollToNode(hasTestTag("searchConsole.breakdown.dimension.HOUR"))
         composeRule.onNodeWithTag("searchConsole.breakdown.dimension.HOUR").performClick()
-        detail.performScrollToNode(hasTestTag("searchConsole.breakdown.sort.POSITION"))
+        detail.performScrollToNode(hasTestTag("searchConsole.breakdown.sortMenu"))
+        composeRule.onNodeWithTag("searchConsole.breakdown.sortMenu").performClick()
         composeRule.onNodeWithTag("searchConsole.breakdown.sort.POSITION").performClick()
         detail.performScrollToNode(hasTestTag("searchConsole.breakdown.row.0"))
         composeRule.onNodeWithText("swift charts").assertExists()
@@ -396,7 +396,7 @@ class SearchConsoleScreenTest {
         composeRule.onNodeWithText("https://example.com/amp").assertExists()
         detail.performScrollToNode(hasTestTag("searchConsole.inspection.richType.Breadcrumbs"))
         composeRule.onNodeWithTag("searchConsole.inspection.richType.Breadcrumbs").assertIsDisplayed()
-        composeRule.onNodeWithText("1 item · 0 issues").assertExists()
+        composeRule.onNodeWithText("1 item, 0 issues").assertExists()
     }
 
     private companion object {

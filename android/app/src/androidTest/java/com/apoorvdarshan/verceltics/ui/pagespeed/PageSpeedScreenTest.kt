@@ -1,20 +1,20 @@
 package com.apoorvdarshan.verceltics.ui.pagespeed
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import org.junit.Assert.assertEquals
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedMetricUnit
 import com.apoorvdarshan.verceltics.ui.theme.VercelticsTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -46,7 +46,7 @@ class PageSpeedScreenTest {
         composeRule.onNodeWithTag("pagespeed.siteUrl").assertIsDisplayed()
         composeRule.onNodeWithTag("pagespeed.apiKey").assertIsDisplayed()
         composeRule.onNodeWithTag("pagespeed.connect").assertIsDisplayed()
-        composeRule.onNode(hasText("Lab speed meets real-user experience", substring = true))
+        composeRule.onNode(hasText("Lab tests for mobile and desktop", substring = true))
             .assertIsDisplayed()
     }
 
@@ -75,10 +75,9 @@ class PageSpeedScreenTest {
 
         composeRule.onNodeWithTag("pagespeed.dashboard").assertIsDisplayed()
         composeRule.onNodeWithTag("pagespeed.sources").assertIsDisplayed()
-        composeRule.onNodeWithText("PARTIAL AUDIT").assertIsDisplayed()
-        composeRule.onNodeWithTag("pagespeed.metrics.pagespeed.mobile.").assertIsDisplayed()
-        composeRule.onNodeWithText("Showing a saved audit older than 30 minutes.", substring = true)
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Part of this audit is missing").assertIsDisplayed()
+        composeRule.onNodeWithText("older saved audit from", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("pagespeed.dashboard").performScrollToNode(hasTestTag("pagespeed.metrics.pagespeed.mobile."))
     }
 
     @Test
@@ -173,8 +172,7 @@ class PageSpeedScreenTest {
         dashboard.performScrollToNode(hasTestTag("pagespeed.report.crux.largest_contentful_paint"))
         composeRule.onNodeWithTag("pagespeed.report.crux.largest_contentful_paint").assertIsDisplayed()
         dashboard.performScrollToNode(hasTestTag("pagespeed.report.history.chart"))
-        composeRule.onNodeWithTag("pagespeed.report.history.chart.yAxis").assertExists()
-        composeRule.onNodeWithText("40 PERIODS").assertExists()
+        composeRule.onNodeWithText("40 periods of real visits").assertExists()
 
         dashboard.performScrollToNode(hasTestTag("pagespeed.report.audits"))
         composeRule.onNodeWithTag("pagespeed.report.audits.filter.FAILED").performClick()
@@ -230,6 +228,13 @@ class PageSpeedScreenTest {
                     value = 96.0,
                     unit = PageSpeedMetricUnit.SCORE,
                     formattedValue = "96",
+                ),
+                PageSpeedMetricUi(
+                    key = "pagespeed.mobile.accessibility",
+                    label = "Mobile Accessibility",
+                    value = 91.0,
+                    unit = PageSpeedMetricUnit.SCORE,
+                    formattedValue = "91",
                 ),
             ),
             fetchedAtMillis = 42L,

@@ -2,13 +2,13 @@ package com.apoorvdarshan.verceltics.ui.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -16,16 +16,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.apoorvdarshan.verceltics.ui.screens.about.AboutDestination
-import com.apoorvdarshan.verceltics.ui.screens.about.AboutAppearance
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutAppVersion
+import com.apoorvdarshan.verceltics.ui.screens.about.AboutAppearance
+import com.apoorvdarshan.verceltics.ui.screens.about.AboutDestination
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutScreenAction
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutScreenController
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutScreenState
@@ -56,7 +56,7 @@ class AboutScreenTest {
         }
 
         compose.onNodeWithText("About").assertIsDisplayed()
-        compose.onNodeWithText("Version 3.0 · Update checks unavailable").assertIsDisplayed()
+        compose.onNodeWithText("Version 3.0. Update checks are unavailable.").assertIsDisplayed()
         compose.onNodeWithText("Built for operators").assertDoesNotExist()
         compose.onNodeWithText("Android native").assertDoesNotExist()
         compose.onNodeWithTag("about.appearance.system").assertIsSelected()
@@ -106,7 +106,7 @@ class AboutScreenTest {
             }
         }
 
-        compose.onNodeWithText("A newer version is ready · Tap to update").assertIsDisplayed()
+        compose.onNodeWithText("A newer version is ready. Tap to update.").assertIsDisplayed()
         compose.onNodeWithText("Version  is ready").assertDoesNotExist()
     }
 
@@ -124,7 +124,7 @@ class AboutScreenTest {
         compose.onNodeWithTag("about.update.current").performClick()
 
         update = AboutUpdateState.Failed("Unable to check right now")
-        compose.onNodeWithText("Unable to check right now · Tap to retry").assertIsDisplayed()
+        compose.onNodeWithText("Unable to check right now. Tap to try again.").assertIsDisplayed()
         compose.onNodeWithTag("about.update.failed").performClick()
 
         update = AboutUpdateState.Checking

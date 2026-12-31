@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
+import com.apoorvdarshan.verceltics.ui.sites.withoutAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,8 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
-import com.apoorvdarshan.verceltics.ui.sites.withoutAccount
 
 enum class SearchConsoleConnectionStatus {
     RESTORING,

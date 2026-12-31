@@ -87,7 +87,7 @@ class CloudflareStorageApiTest {
         assertEquals("SELECT * FROM sqlite_schema;", transport.requests[0].bodyJson.str("sql"))
         assertEquals(ProviderJsonValue.Arr(emptyList()), transport.requests[0].bodyJson?.get("params"))
         assertEquals(listOf("n", "name"), results.single().columns)
-        assertEquals("0.50 ms · 2 rows read · WEUR", results.single().meta?.summary)
+        assertEquals("0.50 ms, 2 rows read, WEUR", results.single().meta?.summary)
         assertEquals("NULL", cloudflareStorageDisplayValue(results.single().rows[1]["n"]))
 
         api.deleteD1Database(account, "db-1", CloudflareMutationConfirmation("db-1"))

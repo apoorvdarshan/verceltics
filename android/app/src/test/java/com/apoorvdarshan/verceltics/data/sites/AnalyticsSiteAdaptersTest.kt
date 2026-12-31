@@ -78,7 +78,7 @@ class AnalyticsSiteAdaptersTest {
             }
         }
         val snapshot = testApi(transport).snapshot(SiteServiceAccount(SiteProvider.BING_WEBMASTER, SecretValue.of("k")))
-        assertEquals("Connected · Partial metrics", snapshot.status)
+        assertEquals("Connected, partial metrics", snapshot.status)
         assertEquals(2, snapshot.warnings.size)
         assertEquals("Sites", snapshot.metrics.first().label)
 
@@ -152,7 +152,7 @@ class AnalyticsSiteAdaptersTest {
         val pages = snapshot.metrics.first { it.key == "clarity.traffic.scrollpercentage" }
         assertEquals(SiteMetricUnit.PERCENT, pages.unit)
         assertEquals(3.0, pages.value, 0.0)
-        assertEquals("Live insights · 3d", snapshot.status)
+        assertEquals("Live insights, 3 days", snapshot.status)
         assertTrue(resource.metrics.all { it.resourceId == resource.id })
         assertTrue(snapshot.metrics.all { it.resourceId == null })
     }
@@ -168,7 +168,7 @@ class AnalyticsSiteAdaptersTest {
             ),
         )
         assertEquals("https://docs.example", snapshot.resources.single().url)
-        assertEquals("Live insights · 1d", snapshot.status)
+        assertEquals("Live insights, 1 day", snapshot.status)
 
         val bad = FakeProviderTransport { ok(json("error" to "x")) }
         val error = runCatching {
@@ -359,7 +359,7 @@ class AnalyticsSiteAdaptersTest {
             ),
         )
         assertEquals(100, snapshot.resources.size)
-        assertEquals("Connected · Partial metrics", snapshot.status)
+        assertEquals("Connected, partial metrics", snapshot.status)
         assertTrue(snapshot.warnings.first().contains("repeated a results page"))
         assertTrue(snapshot.warnings.any { it.contains("stats could not load") })
         assertTrue(snapshot.metrics.isEmpty())

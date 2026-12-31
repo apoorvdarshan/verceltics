@@ -215,11 +215,11 @@ enum class VercelAnalyticsRange(
     /** iOS `TimeRange.isPro`: needs a Vercel plan with long Web Analytics history. */
     val requiresLongHistory: Boolean,
 ) {
-    DAY("24h", "24 Hours", "Last 24 Hours", 86_400_000L, false),
-    WEEK("7d", "7 Days", "Last 7 Days", 604_800_000L, false),
-    MONTH("30d", "30 Days", "Last 30 Days", 2_592_000_000L, false),
-    QUARTER("3mo", "3 Months", "Last 3 Months", 7_776_000_000L, true),
-    YEAR("12mo", "12 Months", "Last 12 Months", 31_536_000_000L, true),
+    DAY("24h", "24 hours", "Last 24 hours", 86_400_000L, false),
+    WEEK("7d", "7 days", "Last 7 days", 604_800_000L, false),
+    MONTH("30d", "30 days", "Last 30 days", 2_592_000_000L, false),
+    QUARTER("3mo", "3 months", "Last 3 months", 7_776_000_000L, true),
+    YEAR("12mo", "12 months", "Last 12 months", 31_536_000_000L, true),
 }
 
 enum class VercelAnalyticsEnvironment(
@@ -229,7 +229,7 @@ enum class VercelAnalyticsEnvironment(
 ) {
     PRODUCTION("Production", "Production", "production"),
     PREVIEW("Preview", "Preview", "preview"),
-    ALL("All", "All Environments", null),
+    ALL("All", "All environments", null),
 }
 
 sealed interface VercelAnalyticsLoadUi {

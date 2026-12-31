@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
@@ -38,16 +39,15 @@ class HostingProviderScreenTest {
         setScreen("railway", disconnected("railway"))
 
         composeRule.onNodeWithTag("hosting.railway.connectionForm").assertIsDisplayed()
-        composeRule.onNodeWithText("Connect Railway").assertIsDisplayed()
-        val form = composeRule.onNodeWithTag("hosting.railway.connectionForm")
-        form.performScrollToNode(hasTestTag("hosting.railway.token"))
+                val form = composeRule.onNodeWithTag("hosting.railway.connectionForm")
+        composeRule.onNodeWithTag("hosting.railway.token").performScrollTo()
         composeRule.onNodeWithTag("hosting.railway.token").assertIsDisplayed()
-        form.performScrollToNode(hasTestTag("hosting.railway.tokenType.project"))
+        composeRule.onNodeWithTag("hosting.railway.tokenType.project").performScrollTo()
         composeRule.onNodeWithTag("hosting.railway.tokenType.account").assertIsDisplayed()
         composeRule.onNodeWithTag("hosting.railway.tokenType.project").assertIsDisplayed()
-        form.performScrollToNode(hasTestTag("hosting.railway.connect"))
+        composeRule.onNodeWithTag("hosting.railway.connect").performScrollTo()
         composeRule.onNodeWithTag("hosting.railway.connect").assertIsNotEnabled()
-        form.performScrollToNode(hasTestTag("hosting.railway.credentialLink"))
+        composeRule.onNodeWithTag("hosting.railway.credentialLink").performScrollTo()
         composeRule.onNodeWithTag("hosting.railway.credentialLink").assertIsDisplayed()
     }
 
@@ -56,11 +56,10 @@ class HostingProviderScreenTest {
         var submitted: HostingCredentials? = null
         setScreen("firebase", disconnected("firebase"), HostingProviderScreenCallbacks(onConnect = { submitted = it }))
 
-        val form = composeRule.onNodeWithTag("hosting.firebase.connectionForm")
-        form.performScrollToNode(hasTestTag("hosting.firebase.projectId"))
+        composeRule.onNodeWithTag("hosting.firebase.projectId").performScrollTo()
         composeRule.onNodeWithTag("hosting.firebase.projectId").performTextInput("studio-prod")
-        form.performScrollToNode(hasTestTag("hosting.firebase.connect"))
-        composeRule.onNodeWithText("CONTINUE WITH GOOGLE").assertIsDisplayed()
+        composeRule.onNodeWithTag("hosting.firebase.connect").performScrollTo()
+        composeRule.onNodeWithText("Continue with Google").assertIsDisplayed()
         composeRule.onNodeWithTag("hosting.firebase.connect").assertIsEnabled().performClick()
 
         composeRule.runOnIdle {
@@ -72,17 +71,15 @@ class HostingProviderScreenTest {
     fun awsFormShowsEveryCredentialField() {
         setScreen("awsAmplify", disconnected("awsAmplify"))
 
-        val form = composeRule.onNodeWithTag("hosting.awsAmplify.connectionForm")
         listOf(
             "hosting.awsAmplify.accessKeyId",
             "hosting.awsAmplify.secretAccessKey",
             "hosting.awsAmplify.region",
             "hosting.awsAmplify.sessionToken",
         ).forEach { tag ->
-            form.performScrollToNode(hasTestTag(tag))
-            composeRule.onNodeWithTag(tag).assertIsDisplayed()
+            composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
-        form.performScrollToNode(hasTestTag("hosting.awsAmplify.connect"))
+        composeRule.onNodeWithTag("hosting.awsAmplify.connect").performScrollTo()
         composeRule.onNodeWithTag("hosting.awsAmplify.connect").assertIsNotEnabled()
     }
 
@@ -119,7 +116,7 @@ class HostingProviderScreenTest {
         dashboard.performScrollToNode(hasTestTag("hosting.render.search"))
         composeRule.onNodeWithTag("hosting.render.search").performTextInput("missing")
         dashboard.performScrollToNode(hasTestTag("hosting.render.empty"))
-        composeRule.onNodeWithText("No matching resources").assertIsDisplayed()
+        composeRule.onNodeWithText("No matches").assertIsDisplayed()
         composeRule.onNodeWithText("Nothing matches “missing”.").assertIsDisplayed()
     }
 
@@ -149,8 +146,8 @@ class HostingProviderScreenTest {
                 providerId = "railway",
                 resourceId = "railway-1",
                 deployments = listOf(
-                    HostingDeploymentUi("dep-1", "web · production", "SUCCESS", 1_759_312_800_000L, null, "main", "Ship it"),
-                    HostingDeploymentUi("dep-0", "web · production", "FAILED", null, null, null, null),
+                    HostingDeploymentUi("dep-1", "web, production", "SUCCESS", 1_759_312_800_000L, null, "main", "Ship it"),
+                    HostingDeploymentUi("dep-0", "web, production", "FAILED", null, null, null, null),
                 ),
                 loadedDeploymentCount = 2,
             ),
@@ -181,8 +178,8 @@ class HostingProviderScreenTest {
         composeRule.onNodeWithTag("hosting.heroku.actionDialog").assertIsDisplayed()
         composeRule.onNodeWithText("Restart heroku app 1?").assertIsDisplayed()
         composeRule.onNodeWithText("This sends a real write request to Heroku.").assertIsDisplayed()
-        // The detail behind the dialog has its own RESTART button; target the dialog's.
-        composeRule.onNode(hasText("RESTART") and hasAnyAncestor(hasTestTag("hosting.heroku.actionDialog"))).performClick()
+        // The detail behind the dialog has its own Restart button; target the dialog's.
+        composeRule.onNode(hasText("Restart") and hasAnyAncestor(hasTestTag("hosting.heroku.actionDialog"))).performClick()
         composeRule.runOnIdle { assertEquals(1, confirmations) }
     }
 
@@ -200,7 +197,7 @@ class HostingProviderScreenTest {
         composeRule.onNodeWithText("Restart request accepted.").assertIsDisplayed()
         composeRule.onNodeWithTag("hosting.fly.resourceDetail")
             .performScrollToNode(hasTestTag("hosting.fly.historyEmpty"))
-        composeRule.onNodeWithText("No machines").assertIsDisplayed()
+        composeRule.onNodeWithText("Fly.io didn’t return any machines here.").assertIsDisplayed()
     }
 
     @Test
@@ -225,7 +222,7 @@ class HostingProviderScreenTest {
         composeRule.onNodeWithTag("hosting.render.disconnectDialog").assertIsDisplayed()
         // Like iOS, the confirmation names the saved account it removes from this device.
         composeRule.onNodeWithText("Remove render account?").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ACCOUNT").assertIsDisplayed()
+        composeRule.onNodeWithText("Remove account").assertIsDisplayed()
     }
 
     @Test
@@ -252,7 +249,7 @@ class HostingProviderScreenTest {
 
         composeRule.onNodeWithTag("workspace.hosting.renderConnection").assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.hosting.flyConnection").assertIsDisplayed()
-        composeRule.onNodeWithText("ATTENTION").assertIsDisplayed()
+        composeRule.onNodeWithText("Couldn’t refresh").assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.hosting.flyConnection").performClick()
         composeRule.runOnIdle {
             assertEquals(listOf("fly"), opened)
@@ -375,7 +372,7 @@ class HostingProviderScreenTest {
         )
 
         composeRule.onNodeWithTag("hosting.render.removeAllDialog").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ALL ACCOUNTS").performClick()
+        composeRule.onNodeWithText("Remove all accounts").performClick()
 
         composeRule.runOnIdle { assertEquals(1, confirmed) }
     }
@@ -393,7 +390,7 @@ class HostingProviderScreenTest {
         composeRule.onNodeWithText("Add Render account").assertIsDisplayed()
         composeRule.onAllNodesWithTag("hosting.render.accountMenuButton").assertCountEquals(0)
         composeRule.onAllNodesWithTag("hosting.render.dashboard").assertCountEquals(0)
-        form.performScrollToNode(hasTestTag("hosting.render.cancelAddAccount"))
+        composeRule.onNodeWithTag("hosting.render.cancelAddAccount").performScrollTo()
         composeRule.onNodeWithTag("hosting.render.cancelAddAccount").performClick()
 
         composeRule.runOnIdle { assertEquals(1, cancelled) }

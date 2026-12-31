@@ -174,7 +174,7 @@ class CloudflareStorageViewModelsTest {
         val prompt = requireNotNull(model.confirmation.value)
         assertTrue(prompt.destructive)
         assertEquals("main and all of its data will be permanently deleted.", prompt.message)
-        assertEquals("Delete Database", prompt.confirmLabel)
+        assertEquals("Delete database", prompt.confirmLabel)
         model.confirmPendingMutation()
         advanceUntilIdle()
         assertTrue(model.state.value.didDelete)
@@ -272,7 +272,7 @@ class CloudflareStorageViewModelsTest {
         assertEquals("docs/readme.txt", model.state.value.upload?.key)
         model.requestUpload()
         val prompt = requireNotNull(model.confirmation.value)
-        assertEquals("Replace Object", prompt.confirmLabel)
+        assertEquals("Replace object", prompt.confirmLabel)
         assertTrue(prompt.destructive)
         assertEquals(
             "readme.txt (5 bytes) will be uploaded to media as docs/readme.txt. The existing object with this key will be replaced.",
@@ -373,7 +373,7 @@ class CloudflareStorageViewModelsTest {
         model.updateRulesText("{\"rules\": []}")
         model.requestReplaceRules()
         assertEquals("Remove all lifecycle rules?", model.confirmation.value?.title)
-        assertEquals("Remove Rules", model.confirmation.value?.confirmLabel)
+        assertEquals("Remove rules", model.confirmation.value?.confirmLabel)
         model.dismissPendingMutation()
         assertTrue(transport.mutations().isEmpty())
 

@@ -34,7 +34,7 @@ object SampleHostingProviderUiGateway : HostingProviderUiGateway {
     )
 
     private val accounts = mapOf(
-        HostingProvider.RAILWAY to HostingAccountUi("sample-railway", "Apoorv · Sample workspace", "apoorv@example.com"),
+        HostingProvider.RAILWAY to HostingAccountUi("sample-railway", "Sample workspace", "apoorv@example.com"),
         HostingProvider.RENDER to HostingAccountUi("sample-render", "Studio team", "team@studio.example"),
         HostingProvider.FLY to HostingAccountUi("personal", "Fly.io Personal", null),
     )
@@ -45,14 +45,14 @@ object SampleHostingProviderUiGateway : HostingProviderUiGateway {
                 "sample-railway-api", "studio-api", "GraphQL API and background workers", null, "Project", null,
                 "Project", 2,
                 listOf(
-                    SampleDeployment("api · production", "SUCCESS", 2, "main", "Add rate limits to public endpoints"),
-                    SampleDeployment("worker · production", "SUCCESS", 5, "main", "Retry failed webhook deliveries"),
-                    SampleDeployment("api · staging", "BUILDING", 0, "feature/search", "Search index warm-up"),
+                    SampleDeployment("api, production", "SUCCESS", 2, "main", "Add rate limits to public endpoints"),
+                    SampleDeployment("worker, production", "SUCCESS", 5, "main", "Retry failed webhook deliveries"),
+                    SampleDeployment("api, staging", "BUILDING", 0, "feature/search", "Search index warm-up"),
                 ),
             ),
             SampleResource(
                 "sample-railway-queue", "worker-queue", "Redis-backed job queue", null, "Project", null, "Project", 26,
-                listOf(SampleDeployment("queue · production", "SUCCESS", 26, "main", "Upgrade runtime")),
+                listOf(SampleDeployment("queue, production", "SUCCESS", 26, "main", "Upgrade runtime")),
             ),
         ),
         HostingProvider.RENDER to listOf(
@@ -76,7 +76,7 @@ object SampleHostingProviderUiGateway : HostingProviderUiGateway {
         ),
         HostingProvider.FLY to listOf(
             SampleResource(
-                "sample-fly-edge", "edge-proxy", "3 Machines · 1 volumes", "https://edge-proxy.example", "Running",
+                "sample-fly-edge", "edge-proxy", "3 Machines, 1 volumes", "https://edge-proxy.example", "Running",
                 null, "App", 3,
                 listOf(
                     SampleDeployment("edge-proxy-ams", "started", 3, "ams", "registry.fly.io/edge-proxy:v42"),
@@ -85,7 +85,7 @@ object SampleHostingProviderUiGateway : HostingProviderUiGateway {
                 ),
             ),
             SampleResource(
-                "sample-fly-chat", "realtime-chat", "2 Machines · 0 volumes", "https://realtime-chat.example", "Degraded",
+                "sample-fly-chat", "realtime-chat", "2 Machines, 0 volumes", "https://realtime-chat.example", "Degraded",
                 null, "App", 8,
                 listOf(
                     SampleDeployment("realtime-chat-1", "started", 8, "lhr", "registry.fly.io/realtime-chat:v7"),

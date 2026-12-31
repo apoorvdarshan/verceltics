@@ -53,7 +53,7 @@ class VercelPresentationTest {
     }
 
     @Test
-    fun frameworkNamesAndColorsMatchIos() {
+    fun frameworkNamesMatchIos() {
         assertEquals("Next.js", prettyVercelFrameworkName("nextjs"))
         assertEquals("Nuxt", prettyVercelFrameworkName("nuxtjs"))
         assertEquals("SvelteKit", prettyVercelFrameworkName("sveltekit"))
@@ -61,13 +61,6 @@ class VercelPresentationTest {
         assertEquals("Blitz.js", prettyVercelFrameworkName("blitzjs"))
         assertEquals("Astro", prettyVercelFrameworkName("astro"))
         assertEquals("Remix", prettyVercelFrameworkName("remix"))
-
-        assertNull("Next.js uses the primary text color.", vercelFrameworkColorArgb("nextjs"))
-        assertEquals(0xFFFF734DL, vercelFrameworkColorArgb("Astro"))
-        assertEquals(0xFF9980F2L, vercelFrameworkColorArgb("vite"))
-        assertEquals(0xFFF24D66L, vercelFrameworkColorArgb("angular"))
-        assertEquals(0xFF4DD98CL, vercelFrameworkColorArgb("nuxt"))
-        assertEquals("Unknown frameworks use the default green.", 0xFF4DD98CL, vercelFrameworkColorArgb("gridsome"))
     }
 
     @Test
@@ -158,7 +151,6 @@ class VercelPresentationTest {
         assertEquals(VercelStatusTone.SUCCESS, vercelEventTone("ready", null))
         assertEquals(VercelStatusTone.PROGRESS, vercelEventTone("command", null))
         assertEquals(VercelStatusTone.NEUTRAL, vercelEventTone("stdout", "200"))
-        assertEquals("Canceled", capitalizedVercelState("CANCELED"))
     }
 
     @Test
@@ -216,11 +208,11 @@ class VercelPresentationTest {
 
     @Test
     fun lockedAndStaleWordingMatchesIos() {
-        assertEquals("Requires Pro + Web Analytics Plus", vercelUtmLockedTitle(hasLongAnalyticsHistory = false))
-        assertEquals("Upgrade to Web Analytics Plus", vercelUtmLockedTitle(hasLongAnalyticsHistory = true))
+        assertEquals("Needs Vercel Pro and Web Analytics Plus", vercelUtmRequirement(hasLongAnalyticsHistory = false))
+        assertEquals("Needs Web Analytics Plus", vercelUtmRequirement(hasLongAnalyticsHistory = true))
         assertEquals(
-            "Offline. Showing the last successful 7d · Production result.",
-            vercelStaleAnalyticsMessage("Offline.", "7d", "Production"),
+            "Offline. Showing the last 7 days of production data that loaded.",
+            vercelStaleAnalyticsMessage("Offline.", "7 days", "Production"),
         )
         assertEquals("Offline.", vercelStaleAnalyticsMessage("Offline.", null, "Production"))
         assertEquals("0f1e2d3", shortVercelSha("0f1e2d3c4b5a"))

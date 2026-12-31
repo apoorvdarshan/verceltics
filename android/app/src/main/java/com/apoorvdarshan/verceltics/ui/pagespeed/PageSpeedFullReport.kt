@@ -1,45 +1,26 @@
 package com.apoorvdarshan.verceltics.ui.pagespeed
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.DataObject
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,18 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.apoorvdarshan.verceltics.data.network.ProviderJsonValue
@@ -72,18 +48,38 @@ import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedReport
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedReportField
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedStrategy
 import com.apoorvdarshan.verceltics.data.pagespeed.PageSpeedStrategyReport
+import com.apoorvdarshan.verceltics.ui.components.AppMenu
+import com.apoorvdarshan.verceltics.ui.components.AppMenuItem
+import com.apoorvdarshan.verceltics.ui.components.BackAction
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
-import com.apoorvdarshan.verceltics.ui.components.LabelChip
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
-import com.apoorvdarshan.verceltics.ui.components.ThemedGlassControl
-import com.apoorvdarshan.verceltics.ui.sites.SiteChoiceChip
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.CaptionedLineChart
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceChips
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailRow
+import com.apoorvdarshan.verceltics.ui.components.lines.DisclosureRow
+import com.apoorvdarshan.verceltics.ui.components.lines.FilledGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupItems
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LinePoint
+import com.apoorvdarshan.verceltics.ui.components.lines.LinesPage
+import com.apoorvdarshan.verceltics.ui.components.lines.MenuChip
+import com.apoorvdarshan.verceltics.ui.components.lines.PartsLine
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.RowDivider
+import com.apoorvdarshan.verceltics.ui.components.lines.ScoreLine
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionGap
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.TextAction
+import com.apoorvdarshan.verceltics.ui.components.lines.metricColor
+import com.apoorvdarshan.verceltics.ui.components.lines.quietTitle
+import com.apoorvdarshan.verceltics.ui.sites.RawFieldExplorer
 import com.apoorvdarshan.verceltics.ui.sites.SiteServiceFormat
-import com.apoorvdarshan.verceltics.ui.sites.SiteTimelineChart
-import com.apoorvdarshan.verceltics.ui.sites.TimelineChartPoint
-import com.apoorvdarshan.verceltics.ui.sites.flattenRaw
+import com.apoorvdarshan.verceltics.ui.theme.Lines
+import com.apoorvdarshan.verceltics.ui.theme.tabular
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -91,12 +87,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-private val Good = Color(0xFF0CCE6B)
-private val NeedsWork = Color(0xFFFFA400)
-private val Poor = Color(0xFFFF4E42)
 
 enum class PageSpeedAuditFilter { ALL, FAILED, NEEDS_WORK, PASSED, INFORMATIVE, NOT_APPLICABLE }
 
@@ -117,7 +107,6 @@ class PageSpeedReportViewState(
     var auditSort by mutableStateOf(auditSort)
     var auditLimit by mutableIntStateOf(AUDIT_BATCH)
     var historyMetric by mutableStateOf(historyMetric)
-    var historyIndex by mutableStateOf<Int?>(null)
     var expandedAudit by mutableStateOf<String?>(null)
     var showRaw by mutableStateOf(false)
 
@@ -230,27 +219,31 @@ internal fun cruxBinLabel(
     binCount: Int,
 ): String {
     val range = if (end == null) {
-        "≥ ${formatCruxValue(start, unit)}"
+        "over ${formatCruxValue(start, unit)}"
     } else if (start <= 0.0) {
-        "< ${formatCruxValue(end, unit)}"
+        "under ${formatCruxValue(end, unit)}"
     } else {
-        "${formatCruxValue(start, unit)}–${formatCruxValue(end, unit)}"
+        "${formatCruxValue(start, unit)} to ${formatCruxValue(end, unit)}"
     }
     val name = if (binCount == 3) listOf("Good", "Needs improvement", "Poor")[index] else null
-    return listOfNotNull(name, range).joinToString(" · ")
+    return listOfNotNull(name, range).joinToString(", ")
 }
 
+@Composable
 private fun binColor(index: Int, count: Int): Color = when {
-    count == 3 -> listOf(Good, NeedsWork, Poor)[index]
-    else -> listOf(Good, NeedsWork, Poor, Color(0xFF7C8CF8), Color(0xFF39B5E0))[index % 5]
+    count == 3 -> listOf(Lines.colors.success, Lines.colors.warning, Lines.colors.danger)[index]
+    else -> listOf(Lines.colors.success, Lines.colors.warning, Lines.colors.danger, Lines.colors.lineHosting, Lines.colors.lineSites)[index % 5]
 }
 
-private fun scoreColor(score: Double?): Color = when {
-    score == null -> Color(0xFF8A8A8A)
-    score >= 0.9 -> Good
-    score >= 0.5 -> NeedsWork
-    else -> Poor
-}
+private val CruxRating?.color: Color
+    @Composable get() = when (this) {
+        CruxRating.NEEDS_IMPROVEMENT -> Lines.colors.warning
+        CruxRating.POOR -> Lines.colors.danger
+        CruxRating.GOOD, null -> Lines.colors.textPrimary
+    }
+
+@Composable
+internal fun cruxValueColor(key: String, p75: Double): Color = cruxRating(key, p75).color
 
 private fun outcomeLabel(outcome: PageSpeedAuditOutcome): String = when (outcome) {
     PageSpeedAuditOutcome.FAILED -> "Failed"
@@ -268,7 +261,7 @@ private fun filterLabel(filter: PageSpeedAuditFilter): String = when (filter) {
     PageSpeedAuditFilter.NEEDS_WORK -> "Needs work"
     PageSpeedAuditFilter.PASSED -> "Passed"
     PageSpeedAuditFilter.INFORMATIVE -> "Informative"
-    PageSpeedAuditFilter.NOT_APPLICABLE -> "N/A"
+    PageSpeedAuditFilter.NOT_APPLICABLE -> "Not applicable"
 }
 
 private fun formatReportTimestamp(value: String): String {
@@ -294,242 +287,138 @@ internal fun LazyListScope.pageSpeedFullReportItems(
     view: PageSpeedReportViewState,
 ) {
     report.warnings.forEachIndexed { index, warning ->
-        item(key = "report-warning-$index") { ReportNotice("PARTIAL REPORT", warning) }
+        item(key = "report-warning-$index") { Banner(warning, Modifier.padding(top = SectionGap), title = "Part of the report is missing") }
     }
     val available = report.strategies.map(PageSpeedStrategyReport::strategy)
     val strategyReport = report.strategy(view.strategy) ?: report.strategies.firstOrNull()
     item(key = "report-devices") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReportSectionTitle(
-                "FULL LIGHTHOUSE REPORT",
-                "${report.strategies.size} device${if (report.strategies.size == 1) "" else "s"}",
-            )
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PageSpeedStrategy.entries.forEach { strategy ->
-                    SiteChoiceChip(
-                        label = strategy.label,
-                        selected = strategyReport?.strategy == strategy,
-                        accent = PageSpeedReportAccent,
-                        enabled = strategy in available,
-                        onClick = {
-                            view.strategy = strategy
-                            view.auditLimit = PageSpeedReportViewState.AUDIT_BATCH
-                            view.expandedAudit = null
-                        },
-                        testTag = "pagespeed.report.device.${strategy.wireValue}",
-                    )
-                }
+        Column(Modifier.padding(top = SectionGap)) {
+            SectionTitle("Full Lighthouse report", supporting = strategyReport?.let { "${it.audits.size} audits" })
+            if (available.size > 1) {
+                SegmentedChoice(
+                    choices = PageSpeedStrategy.entries.filter(available::contains).map {
+                        Choice(it, it.label, testTag = "pagespeed.report.device.${it.wireValue}")
+                    },
+                    selected = strategyReport?.strategy ?: view.strategy,
+                    onSelected = { strategy ->
+                        view.strategy = strategy
+                        view.auditLimit = PageSpeedReportViewState.AUDIT_BATCH
+                        view.expandedAudit = null
+                    },
+                    modifier = Modifier.padding(bottom = 20.dp).widthIn(max = 520.dp),
+                )
             }
         }
     }
     if (strategyReport == null) {
         item(key = "report-no-lighthouse") {
-            ReportNotice("LIGHTHOUSE", "Google did not return a readable Lighthouse report for this audit.")
+            Banner("Google did not return a readable Lighthouse report for this audit.", tone = StatusTone.NEUTRAL)
         }
     } else {
-        item(key = "report-categories-${strategyReport.strategy}") { CategoryScoresCard(strategyReport) }
-        item(key = "report-metadata-${strategyReport.strategy}") { ReportMetadataCard(strategyReport) }
+        item(key = "report-categories-${strategyReport.strategy}") { CategoryScores(strategyReport) }
+        item(key = "report-metadata-${strategyReport.strategy}") { ReportMetadata(strategyReport) }
     }
-    item(key = "report-crux") { CruxFieldCard(report.crux) }
-    item(key = "report-history") { CruxHistoryCard(report.cruxHistory, view) }
+    item(key = "report-crux") { FieldData(report.crux) }
+    item(key = "report-history") { FieldHistory(report.cruxHistory, view) }
     if (strategyReport != null) auditItems(strategyReport, view)
     if (report.rawResponses.isNotEmpty()) {
         item(key = "report-raw") {
-            OffsetPanel(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                onClick = { view.showRaw = true },
-                testTag = "pagespeed.report.raw",
-            ) {
-                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.DataObject, contentDescription = null, tint = PageSpeedReportAccent)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Complete API response", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Browse every returned field across ${report.rawResponses.size} endpoints",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val PageSpeedReportAccent = Color(0xFF4FBD7A)
-
-@Composable
-private fun ReportSectionTitle(title: String, detail: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp),
-            color = MaterialTheme.colorScheme.primary,
-        )
-        detail?.let { LabelChip(it) }
-    }
-}
-
-@Composable
-private fun ReportNotice(title: String, message: String) {
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = NeedsWork.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface),
-        borderColor = NeedsWork,
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall)
-            Text(message, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun ReportCard(testTag: String, content: @Composable () -> Unit) {
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = PageSpeedReportAccent.copy(alpha = 0.22f),
-        testTag = testTag,
-    ) {
-        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
-    }
-}
-
-@Composable
-private fun CategoryScoresCard(report: PageSpeedStrategyReport) {
-    ReportCard("pagespeed.report.categories") {
-        ReportSectionTitle("${report.strategy.label.uppercase()} SCORES")
-        val columns = if (LocalDensity.current.fontScale >= 1.3f) 1 else 2
-        report.categories.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                row.forEach { category ->
-                    val score = category.score
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 70.dp),
-                        shape = RoundedCornerShape(11.dp),
-                        color = scoreColor(score).copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, scoreColor(score).copy(alpha = 0.4f)),
-                    ) {
-                        Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                score?.let { (it * 100).roundToInt().toString() } ?: "—",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = scoreColor(score),
-                            )
-                            Text(
-                                "${category.title} · ${category.auditIds.size} audits",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                if (row.size < columns) Spacer(Modifier.weight(1f))
+            FilledGroup(Modifier.padding(top = SectionGap)) {
+                GroupRow(
+                    "Full API response",
+                    subtitle = "Every field Google returned",
+                    showsChevron = true,
+                    testTag = "pagespeed.report.raw",
+                    onClick = { view.showRaw = true },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ReportMetadataCard(report: PageSpeedStrategyReport) {
-    ReportCard("pagespeed.report.metadata") {
-        ReportSectionTitle("${report.strategy.label.uppercase()} REPORT")
-        report.metadata.forEach { field -> ReportField(field) }
+private fun CategoryScores(report: PageSpeedStrategyReport) {
+    Column(Modifier.testTag("pagespeed.report.categories"), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        report.categories.forEach { category ->
+            val score = category.score?.let { it * 100 }
+            ScoreLine(category.title, score, score?.roundToInt()?.toString() ?: "No score")
+        }
+    }
+}
+
+@Composable
+private fun ReportMetadata(report: PageSpeedStrategyReport) {
+    var isExpanded by rememberSaveable { mutableStateOf(true) }
+    Column(Modifier.padding(top = 20.dp).testTag("pagespeed.report.metadata")) {
+        DisclosureRow("How the test ran", isExpanded, onToggle = { isExpanded = !isExpanded })
+        if (!isExpanded) return@Column
+        SelectionContainer {
+            FilledGroup { GroupItems(report.metadata) { ReportField(it) } }
+        }
         if (report.runWarnings.isNotEmpty()) {
-            Text("RUN WARNINGS", style = MaterialTheme.typography.labelSmall, color = NeedsWork)
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    report.runWarnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-                }
-            }
+            Banner(report.runWarnings.joinToString("\n"), Modifier.padding(top = 12.dp), title = "Lighthouse had warnings")
         }
     }
 }
 
 @Composable
 private fun ReportField(field: PageSpeedReportField) {
-    val value = when (field.key) {
-        "fetchTime", "analysisUTCTimestamp" -> formatReportTimestamp(field.value)
-        else -> field.value
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(field.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionContainer {
-            Text(
-                value,
-                style = if (field.key.contains("Url") || field.key.contains("Agent")) {
-                    MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                } else {
-                    MaterialTheme.typography.bodySmall
-                },
-            )
-        }
-    }
+    DetailRow(
+        field.label.quietTitle(),
+        when (field.key) {
+            "fetchTime", "analysisUTCTimestamp" -> formatReportTimestamp(field.value)
+            else -> field.value
+        },
+        valueStyle = if (field.key.contains("Url") || field.key.contains("Agent")) Lines.type.code else Lines.type.body,
+    )
 }
 
 @Composable
-private fun CruxFieldCard(record: PageSpeedCruxRecord?) {
-    ReportCard("pagespeed.report.crux") {
-        ReportSectionTitle("CHROME UX FIELD DATA", record?.metrics?.size?.let { "$it metrics" })
+private fun NoData(text: String) {
+    Text(text, style = Lines.type.supporting, color = Lines.colors.textSecondary)
+}
+
+@Composable
+private fun FieldData(record: PageSpeedCruxRecord?) {
+    Column(Modifier.padding(top = SectionGap).testTag("pagespeed.report.crux")) {
+        val hasPeriod = record?.firstDate != null && record.lastDate != null
+        SectionTitle(
+            "What real visitors get",
+            supporting = if (hasPeriod) "Chrome visits, ${periodLabel(record.firstDate)} to ${periodLabel(record.lastDate)}" else null,
+        )
         if (record == null) {
-            Text(
-                "Chrome UX Report has no field data for this page yet. Lab results above still apply.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return@ReportCard
+            NoData("Chrome has no visitor data for this page yet. The lab results above still apply.")
+            return@Column
         }
-        val period = listOfNotNull(record.firstDate, record.lastDate)
-        if (period.size == 2) {
-            Text(
-                "Collection period ${periodLabel(record.firstDate)} – ${periodLabel(record.lastDate)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(26.dp)) { record.metrics.forEach { FieldMetric(it) } }
+        if (record.key.isNotEmpty()) {
+            SelectionContainer(Modifier.padding(top = 24.dp)) { FilledGroup { GroupItems(record.key) { ReportField(it) } } }
         }
-        record.key.forEach { ReportField(it) }
-        record.metrics.forEach { metric -> CruxMetricRow(metric) }
     }
 }
 
 @Composable
-private fun CruxMetricRow(metric: PageSpeedCruxMetric) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .testTag("pagespeed.report.crux.${metric.key}"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(metric.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+private fun FieldMetric(metric: PageSpeedCruxMetric) {
+    Column(Modifier.fillMaxWidth().testTag("pagespeed.report.crux.${metric.key}"), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                metric.label.quietTitle(),
+                modifier = Modifier.weight(1f).alignByBaseline(),
+                style = Lines.type.rowTitle,
+                color = Lines.colors.textPrimary,
+            )
             metric.p75?.let { p75 ->
-                val rating = cruxRating(metric.key, p75)
                 Text(
-                    "p75 ${formatCruxValue(p75, metric.unit)}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = when (rating) {
-                        CruxRating.GOOD -> Good
-                        CruxRating.NEEDS_IMPROVEMENT -> NeedsWork
-                        CruxRating.POOR -> Poor
-                        null -> MaterialTheme.colorScheme.onSurface
-                    },
+                    formatCruxValue(p75, metric.unit),
+                    modifier = Modifier.alignByBaseline(),
+                    style = Lines.type.rowTitle,
+                    color = cruxRating(metric.key, p75).color,
                 )
             }
         }
-        metric.percentiles.filter { it.first != "p75" }.forEach { (name, value) ->
-            Text("${name.uppercase()} ${formatCruxValue(value, metric.unit)}", style = MaterialTheme.typography.labelSmall)
-        }
         if (metric.histogram.isNotEmpty()) {
-            DistributionBar(
-                segments = metric.histogram.mapIndexed { index, bin ->
+            Distribution(
+                metric.histogram.mapIndexed { index, bin ->
                     Triple(
                         cruxBinLabel(bin.start, bin.end, metric.unit, index, metric.histogram.size),
                         bin.density ?: 0.0,
@@ -539,50 +428,32 @@ private fun CruxMetricRow(metric: PageSpeedCruxMetric) {
             )
         }
         if (metric.fractions.isNotEmpty()) {
-            DistributionBar(
-                segments = metric.fractions.mapIndexed { index, (name, value) ->
-                    Triple(PageSpeedReportFormat.humanized(name), value, binColor(index + 3, 99))
+            Distribution(
+                metric.fractions.mapIndexed { index, (name, value) ->
+                    Triple(PageSpeedReportFormat.humanized(name).quietTitle(), value, metricColor(index))
                 },
             )
         }
+        val others = metric.percentiles.filter { it.first != "p75" }
+        if (others.isNotEmpty()) NoData(others.joinToString(", ") { (name, value) -> "$name ${formatCruxValue(value, metric.unit)}" })
     }
 }
 
-/** Stacked distribution with a readable legend; densities are 0–1 fractions. */
+/** A line split by share, and what each part means. Densities are 0 to 1. */
 @Composable
-private fun DistributionBar(segments: List<Triple<String, Double, Color>>) {
-    val total = segments.sumOf { it.second.coerceAtLeast(0.0) }.takeIf { it > 0.0 } ?: 1.0
-    val description = segments.joinToString(", ") { (label, value, _) -> "$label ${percent(value)}" }
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(5.dp))
-                .semantics { contentDescription = description },
-        ) {
-            segments.forEach { (_, value, color) ->
-                val weight = (value.coerceAtLeast(0.0) / total).toFloat()
-                if (weight > 0f) {
-                    Box(
-                        Modifier
-                            .weight(weight)
-                            .fillMaxHeight()
-                            .background(color),
-                    )
+private fun Distribution(parts: List<Triple<String, Double, Color>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PartsLine(
+            parts.map { (_, value, color) -> value.toFloat() to color },
+            contentDescription = parts.joinToString(", ") { (label, value, _) -> "$label ${percent(value)}" },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            parts.forEach { (label, value, color) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(8.dp).background(color, CircleShape))
+                    Text(label, Modifier.weight(1f), style = Lines.type.small, color = Lines.colors.textSecondary)
+                    Text(percent(value), style = Lines.type.small.tabular, color = Lines.colors.textPrimary)
                 }
-            }
-        }
-        segments.forEach { (label, value, color) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .background(color, RoundedCornerShape(2.dp)),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                Text(percent(value), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -591,168 +462,111 @@ private fun DistributionBar(segments: List<Triple<String, Double, Color>>) {
 private fun percent(value: Double): String = String.format(Locale.getDefault(), "%.1f%%", value * 100)
 
 @Composable
-private fun CruxHistoryCard(history: PageSpeedCruxHistory?, view: PageSpeedReportViewState) {
-    ReportCard("pagespeed.report.history") {
-        ReportSectionTitle("CHROME UX HISTORY", history?.let { "${it.periods.size} periods" })
-        if (history == null) {
-            Text(
-                "Chrome UX history is unavailable for this page.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return@ReportCard
-        }
-        val charted = history.metrics.filter { metric -> metric.p75s.any { it != null } }
-        if (charted.isEmpty()) {
-            Text(
-                "Google returned no p75 values in the history window.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            return@ReportCard
+private fun FieldHistory(history: PageSpeedCruxHistory?, view: PageSpeedReportViewState) {
+    Column(Modifier.padding(top = SectionGap).testTag("pagespeed.report.history")) {
+        SectionTitle("Over time", supporting = history?.let { "${it.periods.size} periods of real visits" })
+        val charted = history?.metrics.orEmpty().filter { metric -> metric.p75s.any { it != null } }
+        if (history == null || charted.isEmpty()) {
+            NoData("Chrome has no visitor history for this page.")
+            return@Column
         }
         val selected = charted.firstOrNull { it.key == view.historyMetric } ?: charted.first()
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            charted.forEach { metric ->
-                SiteChoiceChip(
-                    label = "${metric.label.substringBefore(" (")} p75",
-                    selected = metric.key == selected.key,
-                    accent = PageSpeedReportAccent,
-                    onClick = {
-                        view.historyMetric = metric.key
-                        view.historyIndex = null
+        ChoiceChips(
+            choices = charted.map {
+                Choice(it.key, it.label.substringBefore(" (").quietTitle(), testTag = "pagespeed.report.history.metric.${it.key}")
+            },
+            selected = selected.key,
+            onSelected = { view.historyMetric = it },
+        )
+        val points = remember(history, selected) {
+            history.periods.mapIndexedNotNull { index, period ->
+                val value = selected.p75s.getOrNull(index) ?: return@mapIndexedNotNull null
+                val label = period.lastDate?.let { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(it) } ?: "Period ${index + 1}"
+                LinePoint(index / (history.periods.size - 1f).coerceAtLeast(1f), value, label, detail = periodLabel(period.lastDate))
+            }
+        }
+        val latest = points.last()
+        CaptionedLineChart(
+            points = points,
+            color = Lines.colors.lineSites,
+            formatValue = { formatCruxValue(it, selected.unit) },
+            idleValue = formatCruxValue(latest.value, selected.unit),
+            idleNote = "in the period to ${latest.detail}",
+            contentDescription = "${selected.label} across ${points.size} periods of Chrome visits",
+            testTag = "pagespeed.report.history.chart",
+            modifier = Modifier.padding(top = 18.dp),
+        )
+        val lastPeriod = selected.p75s.indexOfLast { it != null }
+        if (selected.histogram.any { it.densities.getOrNull(lastPeriod) != null }) {
+            Box(Modifier.padding(top = 20.dp)) {
+                Distribution(
+                    selected.histogram.mapIndexed { index, bin ->
+                        Triple(
+                            cruxBinLabel(bin.start, bin.end, selected.unit, index, selected.histogram.size),
+                            bin.densities.getOrNull(lastPeriod) ?: 0.0,
+                            binColor(index, selected.histogram.size),
+                        )
                     },
-                    testTag = "pagespeed.report.history.metric.${metric.key}",
                 )
             }
         }
-        val indexed = history.periods.indices.mapNotNull { index ->
-            selected.p75s.getOrNull(index)?.let { index to it }
-        }
-        val points = indexed.map { (index, value) ->
-            TimelineChartPoint(
-                history.periods[index].lastDate?.let { DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(it) } ?: "#${index + 1}",
-                value,
-            )
-        }
-        val scrubbed = view.historyIndex?.let(indexed::getOrNull)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val (headlineIndex, headlineValue) = scrubbed ?: indexed.last()
-            Text(formatCruxValue(headlineValue, selected.unit), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "Period ending ${periodLabel(history.periods[headlineIndex].lastDate)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        SiteTimelineChart(
-            points = points,
-            accent = PageSpeedReportAccent,
-            formatValue = { formatCruxValue(it, selected.unit) },
-            description = "${selected.label} p75 across ${points.size} Chrome UX collection periods",
-            modifier = Modifier.fillMaxWidth(),
-            chartHeight = 200.dp,
-            includeZero = true,
-            selectedIndex = view.historyIndex,
-            onSelectedIndexChange = { view.historyIndex = it },
-            testTag = "pagespeed.report.history.chart",
-        )
-        val periodIndex = (scrubbed ?: indexed.last()).first
-        val densities = selected.histogram.map { bin -> bin.densities.getOrNull(periodIndex) }
-        if (densities.any { it != null }) {
-            Text("DISTRIBUTION · ${periodLabel(history.periods[periodIndex].lastDate)}", style = MaterialTheme.typography.labelSmall)
-            DistributionBar(
-                segments = selected.histogram.mapIndexed { index, bin ->
-                    Triple(
-                        cruxBinLabel(bin.start, bin.end, selected.unit, index, selected.histogram.size),
-                        bin.densities.getOrNull(periodIndex) ?: 0.0,
-                        binColor(index, selected.histogram.size),
-                    )
-                },
-            )
-        }
-        Text(
-            "${points.size} of ${history.periods.size} periods reported · drag the chart to inspect a period",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
 private fun LazyListScope.auditItems(report: PageSpeedStrategyReport, view: PageSpeedReportViewState) {
     val visible = visiblePageSpeedAudits(report.audits, view.auditSearch, view.auditFilter, view.auditSort)
     item(key = "audits-header-${report.strategy}") {
-        Column(
-            Modifier.testTag("pagespeed.report.audits"),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-        ) {
-            ReportSectionTitle("${report.strategy.label.uppercase()} LIGHTHOUSE AUDITS", "${visible.size}/${report.audits.size}")
+        Column(Modifier.padding(top = SectionGap, bottom = 6.dp).testTag("pagespeed.report.audits")) {
+            SectionTitle(
+                "Audits",
+                supporting = if (visible.size == report.audits.size) report.strategy.label else "${visible.size} of ${report.audits.size}",
+                trailing = { AuditSortMenu(view) },
+            )
             ControlSearchField(
                 value = view.auditSearch,
                 onValueChange = {
                     view.auditSearch = it.take(200)
                     view.auditLimit = PageSpeedReportViewState.AUDIT_BATCH
                 },
-                placeholder = "Search ${report.audits.size} audits",
-                modifier = Modifier.fillMaxWidth(),
+                placeholder = "Search audits",
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 testTag = "pagespeed.report.audits.search",
             )
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PageSpeedAuditFilter.entries.forEach { filter ->
-                    val count = report.audits.count { it.matches(filter) }
-                    SiteChoiceChip(
-                        label = "${filterLabel(filter)} $count",
-                        selected = view.auditFilter == filter,
-                        accent = PageSpeedReportAccent,
-                        onClick = {
-                            view.auditFilter = filter
-                            view.auditLimit = PageSpeedReportViewState.AUDIT_BATCH
-                        },
+            ChoiceChips(
+                choices = PageSpeedAuditFilter.entries.map { filter ->
+                    Choice(
+                        filter,
+                        "${filterLabel(filter)} ${report.audits.count { it.matches(filter) }}",
                         testTag = "pagespeed.report.audits.filter.${filter.name}",
                     )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("SORT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SiteChoiceChip(
-                    label = "Impact",
-                    selected = view.auditSort == PageSpeedAuditSort.IMPACT,
-                    accent = PageSpeedReportAccent,
-                    onClick = { view.auditSort = PageSpeedAuditSort.IMPACT },
-                    testTag = "pagespeed.report.audits.sort.impact",
-                )
-                SiteChoiceChip(
-                    label = "A–Z",
-                    selected = view.auditSort == PageSpeedAuditSort.TITLE,
-                    accent = PageSpeedReportAccent,
-                    onClick = { view.auditSort = PageSpeedAuditSort.TITLE },
-                    testTag = "pagespeed.report.audits.sort.title",
-                )
-            }
+                },
+                selected = view.auditFilter,
+                onSelected = {
+                    view.auditFilter = it
+                    view.auditLimit = PageSpeedReportViewState.AUDIT_BATCH
+                },
+            )
             if (visible.isEmpty()) {
-                Text(
-                    if (view.auditSearch.isBlank()) "No audits in this group." else "No audits match “${view.auditSearch}”.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Box(Modifier.padding(top = 14.dp)) {
+                    NoData(if (view.auditSearch.isBlank()) "No audits in this group." else "No audits match “${view.auditSearch}”.")
+                }
             }
         }
     }
-    items(visible.take(view.auditLimit), key = { "audit-${report.strategy}-${it.id}" }) { audit ->
+    val shown = visible.take(view.auditLimit)
+    itemsIndexed(shown, key = { _, audit -> "audit-${report.strategy}-${audit.id}" }) { index, audit ->
+        if (index > 0) RowDivider()
         AuditRow(
             audit = audit,
-            expanded = view.expandedAudit == audit.id,
+            isExpanded = view.expandedAudit == audit.id,
             onToggle = { view.expandedAudit = if (view.expandedAudit == audit.id) null else audit.id },
         )
     }
     if (visible.size > view.auditLimit) {
         item(key = "audits-more-${report.strategy}") {
-            ThemedActionButton(
-                text = "SHOW ${minOf(PageSpeedReportViewState.AUDIT_BATCH, visible.size - view.auditLimit)} MORE AUDITS",
+            TextAction(
+                "Show ${minOf(PageSpeedReportViewState.AUDIT_BATCH, visible.size - view.auditLimit)} more",
                 onClick = { view.auditLimit += PageSpeedReportViewState.AUDIT_BATCH },
-                modifier = Modifier.fillMaxWidth(),
-                tone = ThemedActionTone.NEUTRAL,
                 testTag = "pagespeed.report.audits.more",
             )
         }
@@ -760,234 +574,128 @@ private fun LazyListScope.auditItems(report: PageSpeedStrategyReport, view: Page
 }
 
 @Composable
-private fun AuditRow(audit: PageSpeedAudit, expanded: Boolean, onToggle: () -> Unit) {
-    val outcome = audit.outcome
-    val tint = when (outcome) {
-        PageSpeedAuditOutcome.PASSED -> Good
-        PageSpeedAuditOutcome.AVERAGE -> NeedsWork
-        PageSpeedAuditOutcome.FAILED, PageSpeedAuditOutcome.ERROR -> Poor
-        else -> MaterialTheme.colorScheme.outline
-    }
-    Surface(
-        onClick = onToggle,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { stateDescription = "${outcomeLabel(outcome)}, ${if (expanded) "expanded" else "collapsed"}" }
-            .testTag("pagespeed.report.audit.${audit.id}"),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.45f)),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(10.dp)
-                        .background(tint, RoundedCornerShape(50)),
+private fun AuditSortMenu(view: PageSpeedReportViewState) {
+    var expanded by remember { mutableStateOf(false) }
+    val labels = listOf(PageSpeedAuditSort.IMPACT to "By impact", PageSpeedAuditSort.TITLE to "By name")
+    Box {
+        MenuChip(
+            labels.first { it.first == view.auditSort }.second,
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { contentDescription = "Sort audits" },
+            testTag = "pagespeed.report.audits.sort",
+        )
+        AppMenu(expanded, onDismissRequest = { expanded = false }) {
+            labels.forEach { (sort, label) ->
+                AppMenuItem(
+                    label,
+                    isSelected = sort == view.auditSort,
+                    onClick = {
+                        expanded = false
+                        view.auditSort = sort
+                    },
+                    testTag = "pagespeed.report.audits.sort.${sort.name.lowercase(Locale.ROOT)}",
                 )
-                Spacer(Modifier.width(9.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuditRow(audit: PageSpeedAudit, isExpanded: Boolean, onToggle: () -> Unit) {
+    val outcome = audit.outcome
+    val color = when (outcome) {
+        PageSpeedAuditOutcome.PASSED -> Lines.colors.success
+        PageSpeedAuditOutcome.AVERAGE -> Lines.colors.warning
+        PageSpeedAuditOutcome.FAILED, PageSpeedAuditOutcome.ERROR -> Lines.colors.danger
+        else -> Lines.colors.textTertiary
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag("pagespeed.report.audit.${audit.id}")
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = "${outcomeLabel(outcome)}, ${if (isExpanded) "expanded" else "collapsed"}" }
+            .padding(vertical = 13.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.padding(top = 6.dp).size(10.dp).background(color, CircleShape))
+            Column(Modifier.weight(1f)) {
                 Text(
                     plainMarkdown(audit.title),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                    maxLines = if (expanded) 6 else 2,
+                    style = Lines.type.body,
+                    color = Lines.colors.textPrimary,
+                    maxLines = if (isExpanded) 6 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.width(6.dp))
+                audit.displayValue?.let { Text(it, style = Lines.type.supporting, color = Lines.colors.textSecondary) }
+            }
+            audit.score?.let {
                 Text(
-                    audit.score?.let { (it * 100).roundToInt().toString() } ?: outcomeLabel(outcome),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = tint,
+                    (it * 100).roundToInt().toString(),
+                    style = Lines.type.rowTitle,
+                    color = if (outcome == PageSpeedAuditOutcome.PASSED) Lines.colors.textPrimary else color,
                 )
-                Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
             }
-            audit.displayValue?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (expanded) {
-                SelectionContainer {
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        audit.description?.let { Text(plainMarkdown(it), style = MaterialTheme.typography.bodySmall) }
-                        audit.errorMessage?.let { Text("Error: $it", style = MaterialTheme.typography.bodySmall, color = Poor) }
-                        audit.warnings.forEach { Text("Warning: $it", style = MaterialTheme.typography.bodySmall, color = NeedsWork) }
-                        val facts = listOfNotNull(
-                            "ID ${audit.id}",
-                            "Status ${outcomeLabel(outcome)}",
-                            audit.scoreDisplayMode?.let { "Mode $it" },
-                            audit.numericValue?.let { value ->
-                                "Value ${SiteServiceFormat.display(ProviderJsonValue.Num.of(value))}${audit.numericUnit?.let { " $it" }.orEmpty()}"
-                            },
-                            audit.detailsType?.let { type ->
-                                "Details $type${audit.detailsItemCount?.let { " · $it items" }.orEmpty()}"
-                            },
-                            audit.categoryIds.takeIf(List<String>::isNotEmpty)?.let { "Categories ${it.joinToString(", ")}" },
-                        )
-                        facts.forEach {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+        }
+        if (!isExpanded) return@Column
+        SelectionContainer(Modifier.padding(start = 22.dp, top = 10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                audit.description?.let { Text(plainMarkdown(it), style = Lines.type.supporting, color = Lines.colors.textSecondary) }
+                audit.errorMessage?.let { Text(it, style = Lines.type.supporting, color = Lines.colors.danger) }
+                audit.warnings.forEach { Text(it, style = Lines.type.supporting, color = Lines.colors.warning) }
+                val facts = listOfNotNull(
+                    "ID ${audit.id}",
+                    "Result ${outcomeLabel(outcome).lowercase(Locale.ROOT)}",
+                    audit.scoreDisplayMode?.let { "Mode $it" },
+                    audit.numericValue?.let { value ->
+                        "Value ${SiteServiceFormat.display(ProviderJsonValue.Num.of(value))}${audit.numericUnit?.let { " $it" }.orEmpty()}"
+                    },
+                    audit.detailsType?.let { type -> "Details $type${audit.detailsItemCount?.let { ", $it items" }.orEmpty()}" },
+                    audit.categoryIds.takeIf(List<String>::isNotEmpty)?.let { "Categories ${it.joinToString(", ")}" },
+                )
+                Column { facts.forEach { Text(it, style = Lines.type.code, color = Lines.colors.textTertiary) } }
             }
         }
     }
 }
 
-// MARK: - Raw explorer
-
-private data class RawRow(val path: String, val value: String)
-
-/** iOS `SiteDetailRawResponseExplorer` for PageSpeed: every returned leaf, per endpoint, searchable. */
+/** Every returned leaf, per endpoint, on a page of its own. */
 @Composable
 internal fun PageSpeedRawExplorerDialog(report: PageSpeedReport, onDismiss: () -> Unit) {
-    val endpoints = remember(report) { report.rawResponses.keys.toList() }
-    var endpoint by rememberSaveable { mutableStateOf(endpoints.firstOrNull().orEmpty()) }
-    var search by rememberSaveable { mutableStateOf("") }
-    val chosen = endpoint.takeIf { it in endpoints } ?: endpoints.firstOrNull().orEmpty()
-    val rows by produceState<List<RawRow>?>(initialValue = null, report, chosen) {
-        value = null
-        value = withContext(Dispatchers.Default) {
-            report.rawResponses[chosen]?.let(::flattenRaw).orEmpty().map { leaf ->
-                val text = SiteServiceFormat.display(leaf.value)
-                RawRow(
-                    leaf.path,
-                    if (text.length > RAW_VALUE_LIMIT) {
-                        text.take(RAW_VALUE_LIMIT) + "… (${text.length - RAW_VALUE_LIMIT} more characters)"
-                    } else {
-                        text
-                    },
-                )
-            }
-        }
-    }
-    val needle = search.trim().lowercase(Locale.ROOT)
-    val visible = remember(rows, needle) {
-        rows.orEmpty().filter {
-            needle.isEmpty() || it.path.lowercase(Locale.ROOT).contains(needle) || it.value.lowercase(Locale.ROOT).contains(needle)
-        }
-    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("pagespeed.raw"),
-            color = MaterialTheme.colorScheme.background,
+        LinesPage(
+            title = "API response",
+            modifier = Modifier.background(Lines.colors.canvas),
+            navigation = { BackAction(onDismiss, testTag = "pagespeed.raw.close") },
         ) {
-            LazyColumn(
-                contentPadding = PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = 48.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item(key = "raw-header") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Speed, contentDescription = null, tint = PageSpeedReportAccent)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Complete API response", style = MaterialTheme.typography.titleLarge)
-                            Text(
-                                "Google responses as returned. The API key is never part of a response.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        ThemedGlassControl(
-                            modifier = Modifier.size(48.dp),
-                            onClick = onDismiss,
-                            testTag = "pagespeed.raw.close",
-                        ) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Cancel, contentDescription = "Close raw explorer")
-                            }
-                        }
-                    }
-                }
-                item(key = "raw-endpoints") {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        endpoints.forEach { key ->
-                            SiteChoiceChip(
-                                label = key,
-                                selected = key == chosen,
-                                accent = PageSpeedReportAccent,
-                                onClick = { endpoint = key },
-                                testTag = "pagespeed.raw.endpoint.$key",
-                            )
-                        }
-                    }
-                }
-                item(key = "raw-search") {
-                    ControlSearchField(
-                        value = search,
-                        onValueChange = { search = it.take(200) },
-                        placeholder = "Search field paths and values",
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "pagespeed.raw.search",
-                    )
-                }
-                item(key = "raw-count") {
-                    if (rows == null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Reading fields…", style = MaterialTheme.typography.bodySmall)
-                        }
-                    } else {
-                        StatusPill("${visible.size} fields", PageSpeedReportAccent)
-                    }
-                }
-                items(visible.size, key = { "raw-$chosen-$it" }) { index ->
-                    val row = visible[index]
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        SelectionContainer {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    row.path,
-                                    color = PageSpeedReportAccent,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                                )
-                                Text(row.value, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
-                            }
-                        }
-                    }
-                }
-            }
+            RawFieldExplorer(
+                responses = report.rawResponses,
+                intro = "Google’s answers as returned. Your API key is never part of them.",
+                sidePadding = Rail.PageMargin,
+                testTag = "pagespeed.raw",
+            )
         }
     }
 }
-
-private const val RAW_VALUE_LIMIT = 2_000
 
 /** Missing full report (restored cache or Pro preview): run the live audit to build it. */
 @Composable
-internal fun FullReportPendingPanel(isBusy: Boolean, onRunAudit: () -> Unit) {
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = PageSpeedReportAccent.copy(alpha = 0.22f),
-        testTag = "pagespeed.report.pending",
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Full Lighthouse report", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Run a live audit to load every Lighthouse audit, report metadata, all Chrome UX metrics with distributions and the 40-period CrUX history. Saved audits keep only the summary.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ThemedActionButton(
-                text = if (isBusy) "AUDITING…" else "RUN LIVE AUDIT",
-                onClick = onRunAudit,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isBusy,
-                isBusy = isBusy,
-                testTag = "pagespeed.report.run",
-            )
-        }
+internal fun FullReportPending(isBusy: Boolean, onRunAudit: () -> Unit) {
+    Column(Modifier.padding(top = SectionGap).testTag("pagespeed.report.pending")) {
+        SectionTitle("Full Lighthouse report")
+        Text(
+            "Saved audits keep only the scores. Run a new one for every audit, how the test ran, and what real Chrome visitors get.",
+            style = Lines.type.body,
+            color = Lines.colors.textSecondary,
+        )
+        PrimaryButton(
+            if (isBusy) "Auditing" else "Run a new audit",
+            onClick = onRunAudit,
+            enabled = !isBusy,
+            isBusy = isBusy,
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
+            testTag = "pagespeed.report.run",
+        )
     }
 }
 

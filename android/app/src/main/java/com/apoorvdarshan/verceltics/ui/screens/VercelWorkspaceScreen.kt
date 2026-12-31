@@ -2,42 +2,20 @@ package com.apoorvdarshan.verceltics.ui.screens
 
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,27 +29,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
@@ -84,19 +53,30 @@ import com.apoorvdarshan.verceltics.ui.VercelConnectionViewModel
 import com.apoorvdarshan.verceltics.ui.VercelDashboardUi
 import com.apoorvdarshan.verceltics.ui.VercelProjectUi
 import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
+import com.apoorvdarshan.verceltics.ui.components.AccountMenuButton
+import com.apoorvdarshan.verceltics.ui.components.AppMenu
+import com.apoorvdarshan.verceltics.ui.components.AppMenuDivider
+import com.apoorvdarshan.verceltics.ui.components.AppMenuItem
 import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
-import com.apoorvdarshan.verceltics.ui.components.AppToolbar
-import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
 import com.apoorvdarshan.verceltics.ui.components.ProviderLogo
-import com.apoorvdarshan.verceltics.ui.components.ProviderSummaryCard
-import com.apoorvdarshan.verceltics.ui.components.SkeletonBlock
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
+import com.apoorvdarshan.verceltics.ui.components.RefreshAction
 import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
 import com.apoorvdarshan.verceltics.ui.components.ThemedAlertDialog
-import com.apoorvdarshan.verceltics.ui.components.shimmer
+import com.apoorvdarshan.verceltics.ui.components.lines.AccountRow
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.ButtonPair
+import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
+import com.apoorvdarshan.verceltics.ui.components.lines.LinesPage
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.RailPosition
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionGap
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.pageMargin
+import com.apoorvdarshan.verceltics.ui.components.lines.railItems
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import com.apoorvdarshan.verceltics.ui.vercel.LocalVercelAvatarSource
 import com.apoorvdarshan.verceltics.ui.vercel.LocalVercelFaviconSource
 import com.apoorvdarshan.verceltics.ui.vercel.VercelAccountAvatar
@@ -107,19 +87,15 @@ import com.apoorvdarshan.verceltics.ui.vercel.VercelAccountRemovalMenuItems
 import com.apoorvdarshan.verceltics.ui.vercel.VercelAddAccountScreen
 import com.apoorvdarshan.verceltics.ui.vercel.VercelAvatarSource
 import com.apoorvdarshan.verceltics.ui.vercel.VercelDeploymentDetailScreen
-import com.apoorvdarshan.verceltics.ui.vercel.VercelEmptyState
 import com.apoorvdarshan.verceltics.ui.vercel.VercelFaviconSource
-import com.apoorvdarshan.verceltics.ui.vercel.VercelFeedbackBanner
 import com.apoorvdarshan.verceltics.ui.vercel.VercelLayout
 import com.apoorvdarshan.verceltics.ui.vercel.VercelProjectAction
-import com.apoorvdarshan.verceltics.ui.vercel.VercelProjectCard
+import com.apoorvdarshan.verceltics.ui.vercel.VercelProjectRow
 import com.apoorvdarshan.verceltics.ui.vercel.VercelProjectsFirstLoad
 import com.apoorvdarshan.verceltics.ui.vercel.VercelSavedAccountsList
-import com.apoorvdarshan.verceltics.ui.vercel.VercelSkeletonCard
 import com.apoorvdarshan.verceltics.ui.vercel.isOpenableVercelUrl
-import com.apoorvdarshan.verceltics.ui.vercel.vercelProjectActions
 import com.apoorvdarshan.verceltics.ui.vercel.vercelColumnsDescription
-import com.apoorvdarshan.verceltics.ui.vercel.vercelWarningColor
+import com.apoorvdarshan.verceltics.ui.vercel.vercelProjectActions
 import com.apoorvdarshan.verceltics.ui.vercel.vercelWindowWidthDp
 import com.apoorvdarshan.verceltics.ui.vercel.visibleVercelProjects
 import kotlinx.coroutines.launch
@@ -462,9 +438,9 @@ private fun SavedVercelUnavailableWorkspace(
             onDismissRequest = { showDisconnectConfirmation = false },
             title = account?.let { "Remove ${it.displayName}?" } ?: "Remove saved Vercel account?",
             message = "The encrypted token will be removed from this device only.",
-            confirmText = "REMOVE ACCOUNT",
+            confirmText = "Remove account",
             confirmTone = ThemedActionTone.DESTRUCTIVE,
-            dismissText = "KEEP ACCOUNT",
+            dismissText = "Keep account",
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 showDisconnectConfirmation = false
@@ -475,58 +451,72 @@ private fun SavedVercelUnavailableWorkspace(
         )
     }
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier) {
         val metrics = VercelLayout.page(
             availableWidthDp = maxWidth.value,
             windowWidthDp = vercelWindowWidthDp(),
-            compactPaddingDp = 18f,
+            compactPaddingDp = 20f,
             maxContentWidthDp = VercelLayout.DETAIL_MAX_WIDTH_DP,
         )
-        val stackedActions = shouldUseStackedVercelLayout(metrics.contentWidthDp, LocalDensity.current.fontScale)
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("workspace.hosting.savedUnavailable"),
-            contentPadding = PaddingValues(horizontal = metrics.horizontalPadding, vertical = 18.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            item(key = "recovery") {
-                OffsetPanel(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 190.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        StatusPill(text = "Saved securely", color = MaterialTheme.colorScheme.tertiary)
-                        Text(
-                            account?.displayName ?: "Saved Vercel account",
-                            style = MaterialTheme.typography.headlineMedium,
+        LinesPage(title = "Hosting", horizontalPadding = metrics.horizontalPadding) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("workspace.hosting.savedUnavailable"),
+                contentPadding = PaddingValues(
+                    start = metrics.horizontalPadding,
+                    end = metrics.horizontalPadding,
+                    top = 4.dp,
+                    bottom = 28.dp,
+                ),
+            ) {
+                item(key = "recovery") {
+                    Column {
+                        AccountRow(
+                            title = account?.displayName ?: "Saved Vercel account",
+                            summary = "Saved on this device, but not loading",
+                            position = RailPosition.ONLY,
+                            lineColor = Lines.colors.lineHosting,
+                        ) { ProviderLogo(requireNotNull(IntegrationCatalog.provider("vercel")), Modifier.size(22.dp)) }
+                        Banner(
+                            title = "Couldn’t load your projects",
+                            message = error,
+                            tone = StatusTone.DANGER,
+                            isAssertive = true,
+                            modifier = Modifier.padding(top = 10.dp),
                         )
+                        searchNotice?.let { Banner(it, Modifier.padding(top = 12.dp)) }
                         Text(
-                            "The encrypted account is still on this device, but its live dashboard is unavailable. Adding another account will not overwrite it.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            "The encrypted account is still on this device. Adding another account does not overwrite it.",
+                            modifier = Modifier.padding(top = 16.dp, bottom = 20.dp),
+                            style = Lines.type.supporting,
+                            color = Lines.colors.textSecondary,
                         )
-                        HostingFeedbackBanner(error)
-                        searchNotice?.let { message -> HostingWarningBanner(message) }
-                        val retry: @Composable (Modifier) -> Unit = { buttonModifier ->
-                            ThemedActionButton(
-                                text = if (isRefreshing) "RETRYING…" else "RETRY",
+                        PrimaryButton(
+                            text = if (isRefreshing) "Trying again" else "Try again",
+                            enabled = !isRefreshing,
+                            isBusy = isRefreshing,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onRetry()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        ButtonPair(Modifier.padding(top = 10.dp)) { buttonModifier ->
+                            SecondaryButton(
+                                text = "Add account",
                                 enabled = !isRefreshing,
-                                isBusy = isRefreshing,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onRetry()
+                                    onAddAccount()
                                 },
                                 modifier = buttonModifier,
+                                testTag = "workspace.hosting.savedUnavailable.addAccount",
                             )
-                        }
-                        val remove: @Composable (Modifier) -> Unit = { buttonModifier ->
-                            ThemedActionButton(
-                                text = "REMOVE",
+                            SecondaryButton(
+                                text = "Remove",
                                 enabled = !isRefreshing,
-                                tone = ThemedActionTone.DESTRUCTIVE,
+                                isDestructive = true,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                     showDisconnectConfirmation = true
@@ -535,45 +525,19 @@ private fun SavedVercelUnavailableWorkspace(
                                 testTag = "workspace.hosting.savedUnavailable.remove",
                             )
                         }
-                        if (stackedActions) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                retry(Modifier.fillMaxWidth())
-                                remove(Modifier.fillMaxWidth())
-                            }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                retry(Modifier.weight(1f))
-                                remove(Modifier.weight(1f))
-                            }
-                        }
-                        ThemedActionButton(
-                            text = "ADD ANOTHER ACCOUNT",
-                            enabled = !isRefreshing,
-                            tone = ThemedActionTone.NEUTRAL,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onAddAccount()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "workspace.hosting.savedUnavailable.addAccount",
-                        )
                         if (accounts.size > 1) {
                             VercelSavedAccountsList(
                                 accounts = accounts,
                                 activeAccountId = account?.id,
                                 enabled = !isRefreshing,
                                 onSwitch = onSwitchAccount,
+                                modifier = Modifier.padding(top = SectionGap),
                             )
                         }
                     }
                 }
-            }
-            connectedProviderContent?.let { content ->
-                item(key = "connected-provider") {
-                    Column {
-                        Spacer(Modifier.size(12.dp))
-                        content()
-                    }
+                connectedProviderContent?.let { content ->
+                    item(key = "connected-provider") { Box(Modifier.padding(top = SectionGap)) { content() } }
                 }
             }
         }
@@ -602,152 +566,40 @@ private fun ConnectedVercelWorkspace(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var accountMenuExpanded by rememberSaveable { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
     val visibleProjects = remember(dashboard.projects, query) { visibleVercelProjects(dashboard.projects, query) }
     val nowMillis = remember(dashboard) { System.currentTimeMillis() }
-    val activeAccount = dashboard.account
-    val vercel = remember { requireNotNull(IntegrationCatalog.provider("vercel")) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("workspace.hosting.connected"),
-    ) {
-        AppToolbar(
-            title = "Hosting",
-            leading = {
-                Box {
-                    AppToolbarAction(
-                        modifier = Modifier.size(48.dp),
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            accountMenuExpanded = true
-                        },
-                        testTag = "workspace.hosting.account",
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .semantics {
-                                    contentDescription = "Switch connected hosting account"
-                                    stateDescription = activeAccount.displayName
-                                    role = Role.Button
-                                },
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            VercelAccountAvatar(
-                                account = activeAccount,
-                                size = 24.dp,
-                                modifier = Modifier.testTag("workspace.hosting.account.badge"),
-                                fallback = { ProviderLogo(vercel, Modifier.size(24.dp), monochrome = true) },
-                            )
-                            Icon(
-                                Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(12.dp),
-                            )
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = accountMenuExpanded,
-                        onDismissRequest = { accountMenuExpanded = false },
-                        modifier = Modifier
-                            .widthIn(min = 280.dp, max = 340.dp)
-                            .testTag("workspace.hosting.accountMenu"),
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(13.dp),
-                        tonalElevation = 0.dp,
-                        shadowElevation = 12.dp,
-                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
-                    ) {
-                        VercelAccountMenuSection(
-                            accounts = accounts,
-                            activeAccountId = activeAccount.id,
-                            enabled = accountActionsEnabled,
-                            onSwitch = { account ->
-                                accountMenuExpanded = false
-                                if (account.id != activeAccount.id) onSwitchAccount(account)
-                            },
-                            onAddAccount = {
-                                accountMenuExpanded = false
-                                onAddAccount()
-                            },
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        // Connected hosting platforms first, then the ones still to connect.
-                        IntegrationCatalog.providers(Workspace.HOSTING)
-                            .filter { it.id != "vercel" }
-                            .sortedBy { it.id !in connectedProviderIds }
-                            .forEach { provider ->
-                                DropdownMenuItem(
-                                    modifier = Modifier.testTag(
-                                        "workspace.hosting.connect${provider.id.replaceFirstChar(Char::uppercaseChar)}",
-                                    ),
-                                    text = {
-                                        Text(
-                                            if (provider.id in connectedProviderIds) {
-                                                provider.displayName
-                                            } else {
-                                                "Connect ${provider.displayName}"
-                                            },
-                                        )
-                                    },
-                                    leadingIcon = { ProviderLogo(provider, Modifier.size(22.dp)) },
-                                    onClick = {
-                                        accountMenuExpanded = false
-                                        onOpenHostingProvider(provider)
-                                    },
-                                )
-                            }
-                        VercelAccountRemovalMenuItems(
-                            accountCount = accounts.size,
-                            enabled = accountActionsEnabled,
-                            onRemoveCurrent = {
-                                accountMenuExpanded = false
-                                onRequestRemoval(VercelAccountRemoval.One(activeAccount.id))
-                            },
-                            onRemoveAll = {
-                                accountMenuExpanded = false
-                                onRequestRemoval(VercelAccountRemoval.All)
-                            },
-                        )
-                    }
-                }
-            },
-            trailing = {
-                AppToolbarAction(
-                    modifier = Modifier.size(48.dp),
-                    enabled = !isBusy,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onRefresh()
-                    },
-                    testTag = "workspace.hosting.refresh",
-                ) {
-                    if (isBusy) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Rounded.Refresh, "Refresh hosting projects", Modifier.size(22.dp))
-                    }
-                }
-            },
+    BoxWithConstraints(modifier) {
+        val metrics = VercelLayout.page(
+            availableWidthDp = maxWidth.value,
+            windowWidthDp = vercelWindowWidthDp(),
+            compactPaddingDp = 20f,
+            maxContentWidthDp = VercelLayout.DASHBOARD_MAX_WIDTH_DP,
         )
-
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+        val columns = VercelLayout.projectColumns(metrics)
+        LinesPage(
+            title = "Hosting",
+            modifier = Modifier.testTag("workspace.hosting.connected"),
+            horizontalPadding = metrics.horizontalPadding,
+            actions = {
+                HostingAccountMenu(
+                    activeAccount = dashboard.account,
+                    accounts = accounts,
+                    enabled = accountActionsEnabled,
+                    connectedProviderIds = connectedProviderIds,
+                    onSwitchAccount = onSwitchAccount,
+                    onAddAccount = onAddAccount,
+                    onRequestRemoval = onRequestRemoval,
+                    onOpenHostingProvider = onOpenHostingProvider,
+                )
+                RefreshAction(
+                    isWorking = isBusy,
+                    onClick = onRefresh,
+                    contentDescription = "Refresh hosting projects",
+                    testTag = "workspace.hosting.refresh",
+                )
+            },
         ) {
-            val metrics = VercelLayout.page(
-                availableWidthDp = maxWidth.value,
-                windowWidthDp = vercelWindowWidthDp(),
-                compactPaddingDp = 18f,
-                maxContentWidthDp = VercelLayout.DASHBOARD_MAX_WIDTH_DP,
-            )
-            val columns = VercelLayout.projectColumns(metrics)
             Column(Modifier.fillMaxSize()) {
                 ControlSearchField(
                     value = query,
@@ -755,11 +607,11 @@ private fun ConnectedVercelWorkspace(
                     placeholder = "Search Vercel projects",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                        .padding(horizontal = metrics.horizontalPadding)
+                        .padding(top = 6.dp, bottom = 10.dp),
                     testTag = "workspace.hosting.searchField",
                     focusRequester = searchFocusRequester,
                 )
-
                 AppPullToRefresh(
                     isRefreshing = isRefreshing,
                     onRefresh = { if (!isBusy) onRefresh() },
@@ -768,39 +620,25 @@ private fun ConnectedVercelWorkspace(
                         .weight(1f),
                     testTag = "workspace.hosting.pullToRefresh",
                 ) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
+                    LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .testTag("workspace.hosting.projectGrid")
                             .semantics { stateDescription = vercelColumnsDescription(columns) },
                         contentPadding = PaddingValues(
                             start = metrics.horizontalPadding,
-                            top = 2.dp,
                             end = metrics.horizontalPadding,
                             bottom = 28.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        fullWidthItem("account-summary") {
-                            ProviderSummaryCard(
-                                provider = vercel,
-                                title = activeAccount.displayName,
-                                subtitle = activeAccount.email ?: "Vercel account",
-                                status = "Connected",
-                                detail = if (isLoadingAccount) "Loading projects" else "${dashboard.projects.size} projects",
-                                testTag = "workspace.hosting.summary",
-                            )
-                        }
-                        projectListContent(
+                        projectRail(
                             dashboard = dashboard,
                             visibleProjects = visibleProjects,
                             query = query,
                             error = error,
                             isLoadingAccount = isLoadingAccount,
                             nowMillis = nowMillis,
-                            cardMinHeight = if (columns > 1) RegularProjectCardMinHeight else Dp.Unspecified,
+                            columns = columns,
                             onRefresh = onRefresh,
                             onClearSearch = { query = "" },
                             onOpenUrl = onOpenUrl,
@@ -814,209 +652,202 @@ private fun ConnectedVercelWorkspace(
     }
 }
 
-private val RegularProjectCardMinHeight = 184.dp
-
-private fun LazyGridScope.fullWidthItem(key: String, content: @Composable () -> Unit) {
-    item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+/** Switches between saved Vercel accounts and the other hosting platforms. */
+@Composable
+private fun HostingAccountMenu(
+    activeAccount: VercelAccountUi,
+    accounts: List<VercelAccountUi>,
+    enabled: Boolean,
+    connectedProviderIds: Set<String>,
+    onSwitchAccount: (VercelAccountUi) -> Unit,
+    onAddAccount: () -> Unit,
+    onRequestRemoval: (VercelAccountRemoval) -> Unit,
+    onOpenHostingProvider: (IntegrationProvider) -> Unit,
+) {
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val vercel = remember { requireNotNull(IntegrationCatalog.provider("vercel")) }
+    fun choose(action: () -> Unit) {
+        isExpanded = false
+        action()
+    }
+    Box {
+        AccountMenuButton(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                isExpanded = true
+            },
+            contentDescription = "Switch connected hosting account",
+            stateDescription = activeAccount.displayName,
+            testTag = "workspace.hosting.account",
+        ) {
+            VercelAccountAvatar(
+                account = activeAccount,
+                size = 26.dp,
+                modifier = Modifier.testTag("workspace.hosting.account.badge"),
+                fallback = { ProviderLogo(vercel, Modifier.size(20.dp), monochrome = true) },
+            )
+        }
+        AppMenu(isExpanded, onDismissRequest = { isExpanded = false }, testTag = "workspace.hosting.accountMenu") {
+            VercelAccountMenuSection(
+                accounts = accounts,
+                activeAccountId = activeAccount.id,
+                enabled = enabled,
+                onSwitch = { account -> choose { if (account.id != activeAccount.id) onSwitchAccount(account) } },
+                onAddAccount = { choose(onAddAccount) },
+            )
+            AppMenuDivider()
+            // Connected hosting platforms first, then the ones still to connect.
+            IntegrationCatalog.providers(Workspace.HOSTING)
+                .filter { it.id != "vercel" }
+                .sortedBy { it.id !in connectedProviderIds }
+                .forEach { provider ->
+                    AppMenuItem(
+                        text = if (provider.id in connectedProviderIds) provider.displayName else "Connect ${provider.displayName}",
+                        leading = { ProviderLogo(provider, Modifier.size(22.dp)) },
+                        testTag = "workspace.hosting.connect${provider.id.replaceFirstChar(Char::uppercaseChar)}",
+                        onClick = { choose { onOpenHostingProvider(provider) } },
+                    )
+                }
+            VercelAccountRemovalMenuItems(
+                accountCount = accounts.size,
+                enabled = enabled,
+                onRemoveCurrent = { choose { onRequestRemoval(VercelAccountRemoval.One(activeAccount.id)) } },
+                onRemoveAll = { choose { onRequestRemoval(VercelAccountRemoval.All) } },
+            )
+        }
+    }
 }
 
-private fun LazyGridScope.projectListContent(
+/** The account's line: its stop, then every project with the newest deployment first. */
+private fun LazyListScope.projectRail(
     dashboard: VercelDashboardUi,
     visibleProjects: List<VercelProjectUi>,
     query: String,
     error: String?,
     isLoadingAccount: Boolean,
     nowMillis: Long,
-    cardMinHeight: Dp,
+    columns: Int,
     onRefresh: () -> Unit,
     onClearSearch: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onProjectSelected: (VercelProjectUi) -> Unit,
     onProjectAction: (VercelProjectUi, VercelProjectAction) -> Unit,
 ) {
-    if (isLoadingAccount) {
-        // A just-switched account's projects load in place (iOS shows skeleton cards too).
-        items(SwitchingSkeletonCount, key = { "loading:$it" }) { index ->
-            VercelSkeletonCard(
-                modifier = if (index == 0) Modifier.testTag("workspace.hosting.accountLoading") else Modifier,
-            )
+    if (!isLoadingAccount && dashboard.projects.isNotEmpty()) {
+        error?.let { message ->
+            item(key = "error") {
+                Banner(
+                    title = "Couldn’t refresh projects",
+                    message = message,
+                    actionText = "Try again",
+                    onAction = onRefresh,
+                    testTag = "workspace.hosting.refreshError",
+                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                )
+            }
         }
-        return
+        dashboard.warning?.let { warning ->
+            item(key = "partial-warning") {
+                Banner(
+                    title = "Some project scopes did not load",
+                    message = warning,
+                    testTag = "workspace.hosting.partialWarning",
+                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                )
+            }
+        }
     }
-    if (dashboard.projects.isEmpty()) {
-        val failure = error ?: dashboard.warning
-        fullWidthItem("empty") {
+    item(key = "account-summary") {
+        AccountRow(
+            title = dashboard.account.displayName,
+            summary = when {
+                isLoadingAccount -> "Loading projects"
+                query.isBlank() || dashboard.projects.isEmpty() -> projectCount(dashboard.projects.size)
+                else -> "${visibleProjects.size} of ${projectCount(dashboard.projects.size)}"
+            },
+            position = if (isLoadingAccount || visibleProjects.isNotEmpty()) RailPosition.FIRST else RailPosition.ONLY,
+            lineColor = if (isLoadingAccount) Lines.colors.track else Lines.colors.lineHosting,
+            modifier = Modifier.testTag("workspace.hosting.summary"),
+        ) { ProviderLogo(requireNotNull(IntegrationCatalog.provider("vercel")), Modifier.size(22.dp)) }
+    }
+    when {
+        isLoadingAccount -> item(key = "loading") {
+            // A just-switched account's projects load in place.
+            LoadingRail(rows = 4, startsAbove = true, modifier = Modifier.testTag("workspace.hosting.accountLoading"))
+        }
+
+        dashboard.projects.isEmpty() -> item(key = "empty") {
+            val failure = error ?: dashboard.warning
             if (failure != null) {
-                VercelEmptyState(
-                    icon = Icons.Rounded.Warning,
+                EmptyState(
                     title = "Couldn’t load data",
                     message = failure,
-                    actionTitle = "Try again",
+                    actionText = "Try again",
                     onAction = onRefresh,
                     testTag = "workspace.hosting.loadError",
                 )
             } else {
-                VercelEmptyState(
-                    icon = Icons.Rounded.Folder,
-                    title = "No projects",
+                EmptyState(
+                    title = "No projects yet",
                     message = "Create a Vercel project, then refresh this screen.",
-                    actionTitle = "Open Vercel",
+                    actionText = "Open Vercel",
                     onAction = { onOpenUrl(VERCEL_NEW_PROJECT_URL) },
                     testTag = "workspace.hosting.noProjects",
                 )
             }
         }
-        return
-    }
 
-    if (error != null) {
-        fullWidthItem("error") {
-            VercelFeedbackBanner(
-                title = "Couldn’t refresh projects",
-                message = error,
-                tint = vercelWarningColor(),
-                actionTitle = "Try again",
-                onAction = onRefresh,
-                testTag = "workspace.hosting.refreshError",
-            )
-        }
-    }
-    dashboard.warning?.let { warning ->
-        fullWidthItem("partial-warning") {
-            VercelFeedbackBanner(
-                title = "Some project scopes did not load",
-                message = warning,
-                tint = vercelWarningColor(),
-                testTag = "workspace.hosting.partialWarning",
-            )
-        }
-    }
-
-    if (visibleProjects.isEmpty()) {
-        fullWidthItem("no-match") {
-            VercelEmptyState(
-                icon = Icons.Rounded.Search,
+        visibleProjects.isEmpty() -> item(key = "no-match") {
+            EmptyState(
                 title = "No matches",
                 message = "Nothing in your projects matches “$query”.",
-                actionTitle = "Clear search",
+                actionText = "Clear search",
                 onAction = onClearSearch,
                 testTag = "workspace.hosting.noMatches",
             )
         }
-        return
-    }
 
-    fullWidthItem("heading") { ProjectsHeading(visible = visibleProjects.size, total = dashboard.projects.size) }
-    items(visibleProjects, key = { "project:${it.id}" }) { project ->
-        VercelProjectCard(
-            project = project,
-            actions = remember(project, dashboard.account) { vercelProjectActions(project, dashboard.account) },
-            onOpen = { onProjectSelected(project) },
-            onAction = { action -> onProjectAction(project, action) },
-            nowMillis = nowMillis,
-            minHeight = cardMinHeight,
-        )
-    }
-}
-
-private const val SwitchingSkeletonCount = 4
-
-@Composable
-private fun ProjectsHeading(visible: Int, total: Int) {
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { heading() },
-    ) {
-        val useStackedLayout = shouldUseStackedVercelLayout(
-            availableWidthDp = maxWidth.value,
-            fontScale = LocalDensity.current.fontScale,
-        )
-        if (useStackedLayout) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Projects", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "$visible shown · $total total",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Projects", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "$visible/$total",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        else -> railItems(
+            visibleProjects,
+            key = { "project:${it.id}" },
+            columns = columns,
+            startsAbove = true,
+        ) { project, position, rowModifier ->
+            VercelProjectRow(
+                project = project,
+                position = position,
+                actions = remember(project, dashboard.account) { vercelProjectActions(project, dashboard.account) },
+                onOpen = { onProjectSelected(project) },
+                onAction = { action -> onProjectAction(project, action) },
+                nowMillis = nowMillis,
+                modifier = rowModifier,
+            )
         }
     }
 }
 
-@Composable
-private fun HostingFeedbackBanner(message: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Assertive }
-            .background(
-                MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
-                MaterialTheme.shapes.medium,
-            )
-            .padding(14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text("!", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(10.dp))
-        Text(message, style = MaterialTheme.typography.bodyMedium)
-    }
-}
+private fun projectCount(count: Int): String = if (count == 1) "1 project" else "$count projects"
 
-@Composable
-private fun HostingWarningBanner(message: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Polite }
-            .background(
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
-                MaterialTheme.shapes.medium,
-            )
-            .padding(14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text("!", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(10.dp))
-        Text(message, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-/** Shimmering search bar and project-card placeholders while the saved account restores. */
+/** The Hosting page with blank stops while the saved account restores. */
 @Composable
 private fun HostingLoadingScreen(modifier: Modifier = Modifier) {
-    Column(
+    LinesPage(
+        title = "Hosting",
         modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 12.dp)
             .testTag("workspace.hosting.loading")
             .semantics { contentDescription = "Loading Vercel projects" },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SkeletonBlock(
-            width = null,
-            height = 48.dp,
-            strong = true,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .shimmer(),
-        )
-        repeat(6) { VercelSkeletonCard() }
+        Column(Modifier.padding(horizontal = pageMargin())) {
+            Box(
+                Modifier
+                    .padding(top = 6.dp, bottom = 10.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(Lines.colors.surface, CircleShape),
+            )
+            LoadingRail(rows = 6)
+        }
     }
 }
 

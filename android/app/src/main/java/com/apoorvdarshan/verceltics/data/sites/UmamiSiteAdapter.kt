@@ -122,7 +122,7 @@ internal class UmamiSiteAdapter(private val context: SiteApiContext) {
             metrics = markPartialMetrics(aggregate(resources), hasPartialMetrics),
             status = when {
                 resources.isEmpty() -> "No sites"
-                hasPartialMetrics -> "Connected · Partial metrics"
+                hasPartialMetrics -> "Connected, partial metrics"
                 else -> "Connected"
             },
             fetchedAtMillis = context.nowMillis(),
@@ -271,7 +271,7 @@ internal class UmamiSiteAdapter(private val context: SiteApiContext) {
         return SiteDetailPayload(
             provider = SiteProvider.UMAMI,
             resourceId = request.websiteId,
-            title = "Umami · ${request.websiteId}",
+            title = "Umami, ${request.websiteId}",
             sections = sections,
             series = series,
             tables = tables,

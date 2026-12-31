@@ -96,7 +96,7 @@ class CloudflareSecurityCenterViewModel(
                 title = "Change the zone security level?",
                 message = "This immediately changes how Cloudflare challenges or blocks requests for $zoneName.\n\n" +
                     "${current?.let(::cloudflareHumanize) ?: "Not returned"} → ${cloudflareHumanize(level)}",
-                confirmLabel = "Apply Security Level",
+                confirmLabel = "Apply security level",
                 resourceId = CloudflareZoneResourceIds.securityLevel(zoneId),
                 workingId = WORKING_SECURITY_LEVEL,
             ),
@@ -127,7 +127,7 @@ class CloudflareSecurityCenterViewModel(
                 title = "Create this IP access rule?",
                 message = "The ${draft.mode.replace('_', ' ')} action applies immediately to matching traffic.\n\n" +
                     "${cloudflareHumanize(draft.target)}: ${draft.trimmedValue} on $zoneName",
-                confirmLabel = "Create Rule",
+                confirmLabel = "Create rule",
                 resourceId = CloudflareZoneResourceIds.accessRules(zoneId),
                 workingId = WORKING_ACCESS_ADD,
             ),
@@ -152,7 +152,7 @@ class CloudflareSecurityCenterViewModel(
                 title = "Delete this IP access rule?",
                 message = "${rule.title}${rule.status?.let { " ($it)" }.orEmpty()} will be removed from $zoneName. " +
                     "Traffic matching this rule will immediately stop using its current action.",
-                confirmLabel = "Delete Rule",
+                confirmLabel = "Delete rule",
                 resourceId = CloudflareZoneResourceIds.accessRule(zoneId, rule.id),
                 destructive = true,
                 workingId = accessWorkingId(rule.id),

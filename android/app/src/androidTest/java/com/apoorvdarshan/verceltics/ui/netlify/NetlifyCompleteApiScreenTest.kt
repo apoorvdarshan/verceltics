@@ -30,7 +30,7 @@ class NetlifyCompleteApiScreenTest {
         composeRule.setContent { VercelticsTheme { Screen(connected(), onOpenCompleteApi = { requests += it }) } }
         val dashboard = composeRule.onNodeWithTag("netlify.dashboard")
         dashboard.performScrollToNode(hasTestTag("netlify.completeApi"))
-        composeRule.onNodeWithTag("netlify.completeApi").assertTextContains("COMPLETE API").performClick()
+        composeRule.onNodeWithTag("netlify.completeApi").assertTextContains("Full API").performClick()
         composeRule.runOnIdle { assertEquals(listOf<String?>(null), requests) }
     }
 
@@ -41,7 +41,7 @@ class NetlifyCompleteApiScreenTest {
             VercelticsTheme { Screen(connected().copy(selectedSiteId = "site-1"), onOpenCompleteApi = { requests += it }) }
         }
         composeRule.onNodeWithTag("netlify.siteDetail").performScrollToNode(hasTestTag("netlify.siteCompleteApi"))
-        composeRule.onNodeWithText("Complete API").assertIsDisplayed()
+        composeRule.onNodeWithText("Full Netlify API").assertIsDisplayed()
         composeRule.onNodeWithTag("netlify.siteCompleteApi").performClick()
         composeRule.runOnIdle { assertEquals(listOf<String?>("site-1"), requests) }
     }

@@ -1,11 +1,5 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare.storage
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,21 +9,19 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestClient
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareStorageApi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsDomain
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsRoute
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsUnavailable
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsColors
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsEmptySection
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsPanel
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsResourceRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareUnknownOperationsScreen
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 
-/** Route factories for the Storage & databases area. Args always start with the account id. */
+/** Route factories for the Storage and databases area. Args always start with the account id. */
 object CloudflareStorageRoutes {
     const val DASHBOARD = "dashboard"
     const val D1 = "d1"
@@ -40,7 +32,7 @@ object CloudflareStorageRoutes {
     fun dashboard(accountId: String, accountName: String?) = CloudflareOperationsRoute(
         domain = CloudflareOperationsDomain.STORAGE,
         screen = DASHBOARD,
-        title = "Storage & databases",
+        title = "Storage and databases",
         args = listOf(accountId, accountName.orEmpty()),
     )
 
@@ -71,7 +63,7 @@ object CloudflareStorageRoutes {
 fun CloudflareStorageDestination(route: CloudflareOperationsRoute, context: CloudflareOperationsContext, modifier: Modifier = Modifier) {
     val client = context.client
     if (client == null) {
-        CloudflareOpsScreen("cloudflare.storage.unavailable", modifier) {
+        ProviderListPage("cloudflare.storage.unavailable", modifier) {
             item { CloudflareOperationsUnavailable() }
         }
         return
@@ -100,14 +92,10 @@ fun CloudflareStorageDestination(route: CloudflareOperationsRoute, context: Clou
             )
         } else {
             // A restored R2 route after reconnecting with a Global API Key: iOS never offers R2 there.
-            CloudflareOpsScreen("cloudflare.storage.r2.requiresToken", modifier) {
+            ProviderListPage("cloudflare.storage.r2.requiresToken", modifier) {
                 item {
-                    CloudflareOpsPanel {
-                        CloudflareOpsEmptySection(
-                            icon = Icons.Rounded.Storage,
-                            title = "R2 requires a scoped token",
-                            message = CLOUDFLARE_R2_REQUIRES_TOKEN_MESSAGE,
-                        )
+                    RowGroup {
+                        GroupNote("R2 requires a scoped token", CLOUDFLARE_R2_REQUIRES_TOKEN_MESSAGE)
                     }
                 }
             }
@@ -117,19 +105,18 @@ fun CloudflareStorageDestination(route: CloudflareOperationsRoute, context: Clou
 }
 
 /**
- * Dashboard entry for Storage & databases (iOS row in the account tools list). Wire it with
+ * Dashboard entry for Storage and databases (iOS row in the account tools list). Wire it with
  * `onOpen = { proAccess.requestPro { viewModel.openStorage() } }`.
  */
 @Composable
 fun CloudflareStorageEntryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    CloudflareOpsPanel(modifier = modifier, accent = 0.045f, testTag = "cloudflare.storage.entry") {
-        CloudflareOpsResourceRow(
-            icon = Icons.Rounded.Storage,
-            title = "Storage & databases",
+    RowGroup(modifier = modifier, testTag = "cloudflare.storage.entry") {
+        GroupRow(
+            "Storage and databases",
             subtitle = "D1 SQL, Workers KV and R2 object storage",
-            tint = CloudflareOpsColors.Amber,
-            onClick = onOpen,
+            showsChevron = true,
             testTag = "cloudflare.storage.open",
+            onClick = onOpen,
         )
     }
 }
@@ -146,14 +133,6 @@ internal fun CloudflareStorageRefreshEffect(signal: Int, onRefresh: () -> Unit) 
             handled = signal
             latest()
         }
-    }
-}
-
-/** Uppercase label above a form section. */
-@Composable
-internal fun CloudflareStorageFormColumn(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        content()
     }
 }
 

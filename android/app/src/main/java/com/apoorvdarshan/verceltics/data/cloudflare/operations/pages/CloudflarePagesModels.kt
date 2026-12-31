@@ -125,7 +125,7 @@ data class CloudflarePagesBindingReference(
         get() = listOf(name, service, dataset, indexName, projectId, id, namespaceId, certificateId, environment, entrypoint, jurisdiction)
             .filterNotNull()
             .filter(String::isNotEmpty)
-            .joinToString(" · ")
+            .joinToString(", ")
 }
 
 /** iOS `CloudflarePagesDeploymentConfiguration`. */

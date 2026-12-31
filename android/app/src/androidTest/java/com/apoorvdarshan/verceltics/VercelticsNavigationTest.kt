@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso.closeSoftKeyboard
+import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.ui.DebugVercelGatewayController
 import com.apoorvdarshan.verceltics.ui.DebugVercelScenario
 import com.apoorvdarshan.verceltics.ui.cloudflare.DebugCloudflareGatewayController
@@ -420,7 +422,8 @@ class VercelticsNavigationTest {
                     "Connected",
                 ),
             )
-        compose.onNodeWithText("Open Google Search Console").assertIsDisplayed()
+        compose.onNodeWithTag("provider.googleSearchConsole")
+            .assert(hasContentDescription("Google Search Console. Connected. Open integration"))
         // The provider row is clickable and therefore merges its child semantics. Inspect the
         // badge in the unmerged tree so this verifies the rendered badge rather than the row's
         // combined accessibility node.
@@ -436,10 +439,9 @@ class VercelticsNavigationTest {
             .assert(
                 SemanticsMatcher.expectValue(
                     SemanticsProperties.ContentDescription,
-                    listOf("Open Google Analytics connection"),
+                    listOf("Connect Google Analytics. ${requireNotNull(IntegrationCatalog.provider("googleAnalytics")).description}"),
                 ),
             )
-        compose.onNodeWithText("Connect Google Analytics").assertIsDisplayed()
         compose.onAllNodesWithTag("provider.googleAnalytics.connected", useUnmergedTree = true).assertCountEquals(0)
 
         compose.onNodeWithTag("provider.googleSearchConsole").performClick()

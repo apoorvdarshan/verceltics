@@ -47,7 +47,7 @@ interface NetlifyUiGateway {
         Result.failure(NetlifyUiException(SAMPLE_WRITE_UNAVAILABLE))
 
     /**
-     * Sends one Complete API raw request with the saved personal token. HTTP errors are returned
+     * Sends one full API raw request with the saved personal token. HTTP errors are returned
      * as responses; only validation, transport and credential problems fail.
      */
     suspend fun sendApiRequest(request: ProviderRawRequest): Result<ProviderRawResponse> =
@@ -55,7 +55,7 @@ interface NetlifyUiGateway {
 
     companion object {
         const val SAMPLE_API_UNAVAILABLE: String =
-            "Sample data can’t send live API requests. Connect an account to use the Complete API."
+            "Sample data can’t send live API requests. Connect an account to use the full API."
         const val SAMPLE_WRITE_UNAVAILABLE: String =
             "Sample data can’t send live write requests. Connect an account to redeploy."
     }

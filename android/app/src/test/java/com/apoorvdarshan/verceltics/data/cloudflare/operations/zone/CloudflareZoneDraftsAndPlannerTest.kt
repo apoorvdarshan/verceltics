@@ -328,10 +328,10 @@ class CloudflareZoneDraftsAndPlannerTest {
         fun label(granularity: CloudflareAnalyticsGranularity, seconds: Long) = CloudflareZoneAnalyticsSummary(
             "z", now.minusSeconds(seconds), now, now.minusSeconds(seconds), now, granularity, false, CloudflareAnalyticsMetrics.ZERO, emptyList(),
         ).windowLabel
-        assertEquals("LAST 8 DAYS", label(CloudflareAnalyticsGranularity.DAILY, 7L * 86_400))
-        assertEquals("LAST 1 DAY", label(CloudflareAnalyticsGranularity.HOURLY, 86_400))
-        assertEquals("LAST 6 HOURS", label(CloudflareAnalyticsGranularity.HOURLY, 6L * 3_600))
-        assertEquals("LAST 1 MINUTE", label(CloudflareAnalyticsGranularity.HOURLY, 30))
+        assertEquals("last 8 days", label(CloudflareAnalyticsGranularity.DAILY, 7L * 86_400))
+        assertEquals("last day", label(CloudflareAnalyticsGranularity.HOURLY, 86_400))
+        assertEquals("last 6 hours", label(CloudflareAnalyticsGranularity.HOURLY, 6L * 3_600))
+        assertEquals("last minute", label(CloudflareAnalyticsGranularity.HOURLY, 30))
     }
 
     @Test
@@ -340,7 +340,7 @@ class CloudflareZoneDraftsAndPlannerTest {
         assertEquals(end.minusSeconds(86_400), CloudflareAnalyticsRange.HOURS_24.dates(end, ZoneOffset.UTC)!!.first)
         assertEquals(Instant.parse("2025-03-10T12:00:00Z"), CloudflareAnalyticsRange.YEAR_1.dates(end, ZoneOffset.UTC)!!.first)
         assertNull(CloudflareAnalyticsRange.CUSTOM.dates(end))
-        assertEquals(listOf("24H", "7D", "30D", "90D", "1Y", "CUSTOM"), CloudflareAnalyticsRange.entries.map { it.displayName })
+        assertEquals(listOf("24 hours", "7 days", "30 days", "90 days", "1 year", "Custom"), CloudflareAnalyticsRange.entries.map { it.displayName })
     }
 
     @Test

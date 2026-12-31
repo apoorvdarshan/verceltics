@@ -39,7 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Complete API wiring for the generic hosting providers: gateway and ViewModel. */
+/** Full API wiring for the generic hosting providers: gateway and ViewModel. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HostingCompleteApiTest {
     private val dispatcher = StandardTestDispatcher()
@@ -88,7 +88,7 @@ class HostingCompleteApiTest {
         GatewayFixture(FakeHostingTransport { jsonResponse("{}") }, withRawApi = false).use { fixture ->
             fixture.save(HostingCredentials.Render(SecretValue.of("render-secret")))
             assertEquals(
-                "The Complete API is unavailable in this build.",
+                "The full API is unavailable in this build.",
                 fixture.gateway.sendApiRequest("render", ProviderRawRequest("GET", "/services")).exceptionOrNull()?.message,
             )
         }
@@ -118,7 +118,7 @@ class HostingCompleteApiTest {
             fixture.now += NativeHostingProviderUiGateway.RAILWAY_CATALOG_LIFETIME_MILLIS
             fixture.save(HostingCredentials.Railway(SecretValue.of("railway-token-2"), RailwayTokenType.ACCOUNT), id = "another-user")
             val fallback = fixture.gateway.loadApiCatalog("railway", bundled, forceRefresh = false).getOrThrow()
-            assertEquals("GraphQL v2 · Bundled fallback", fallback.apiVersion)
+            assertEquals("GraphQL v2, Bundled fallback", fallback.apiVersion)
             assertTrue(fallback.sourceDescription.endsWith("Not Authorized"))
             assertEquals(1, fallback.operations.size)
         }

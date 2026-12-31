@@ -25,8 +25,8 @@ data class CloudflareSecurityItem(
     val status: String?,
     val raw: ProviderJsonValue,
 ) {
-    /** "status · subtitle" as shown in iOS rows. */
-    val rowSubtitle: String get() = listOfNotNull(status, subtitle).joinToString(" · ")
+    /** "status, subtitle" as shown in iOS rows. */
+    val rowSubtitle: String get() = listOfNotNull(status, subtitle).joinToString(", ")
 }
 
 data class CloudflareSecuritySnapshot(
@@ -111,7 +111,7 @@ object CloudflareSecurityParser {
         val subtitle = listOf("description", "phase", "kind", "type")
             .mapNotNull { value.strictStr(it) }
             .filter { it.isNotEmpty() && it != title }
-            .joinToString(" · ")
+            .joinToString(", ")
         val status = value.strictStr("status")
             ?: value.strictStr("action")
             ?: value.strictStr("mode")

@@ -57,11 +57,11 @@ class CloudflareStorageScreenTest {
         compose.onNodeWithTag("cloudflare.confirmation").assertIsDisplayed()
         compose.onNodeWithText("Delete this KV key?").assertIsDisplayed()
         compose.onNodeWithText("theme will be permanently removed.").assertIsDisplayed()
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.runOnIdle { assertTrue(transport.mutations().isEmpty()) }
 
         compose.onNodeWithTag("cloudflare.storage.kv.deleteKey.theme").performClick()
-        compose.onNodeWithText("DELETE KEY").performClick()
+        compose.onNodeWithText("Delete key").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         compose.runOnIdle { assertEquals(listOf("DELETE /accounts/acc/storage/kv/namespaces/ns/values/theme"), transport.mutations()) }
     }
@@ -78,7 +78,7 @@ class CloudflareStorageScreenTest {
         compose.onNodeWithTag("cloudflare.storage.d1.run").performClick()
         compose.onNodeWithText("Run this SQL statement?").assertIsDisplayed()
         compose.runOnIdle { assertTrue(transport.mutations().isEmpty()) }
-        compose.onNodeWithText("RUN SQL").performClick()
+        compose.onNodeWithTag("cloudflare.confirmation.confirm").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         compose.onNodeWithTag("cloudflare.storage.d1Screen").performScrollToNode(hasText("Query returned 1 row."))
         compose.onNodeWithText("Query returned 1 row.").assertIsDisplayed()
@@ -101,7 +101,7 @@ class CloudflareStorageScreenTest {
         compose.onNodeWithTag("cloudflare.storage.create.submit").performClick()
         compose.onNodeWithText("Create this KV namespace?").assertIsDisplayed()
         compose.onNodeWithText("Cloudflare will create the KV namespace SESSIONS in this account.").assertIsDisplayed()
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.runOnIdle { assertTrue(transport.mutations().isEmpty()) }
     }
 
@@ -114,7 +114,7 @@ class CloudflareStorageScreenTest {
 
         compose.onNodeWithTag("cloudflare.storage.d1Screen").performScrollToNode(hasTestTag("cloudflare.storage.d1.run"))
         compose.onNodeWithTag("cloudflare.storage.d1.run").performClick()
-        compose.onNodeWithText("RUN SQL").performClick()
+        compose.onNodeWithTag("cloudflare.confirmation.confirm").performClick()
         compose.waitUntil(5_000) { viewModel.state.value.queryResults.isNotEmpty() }
 
         compose.onNodeWithTag("cloudflare.storage.d1Screen").performScrollToNode(hasTestTag("cloudflare.storage.d1.pageLabel"))
@@ -141,11 +141,11 @@ class CloudflareStorageScreenTest {
         compose.onNodeWithTag("cloudflare.storage.r2.rulesPreset.cors-public-read").performClick()
         compose.onNodeWithTag("cloudflare.storage.r2.rulesSubmit").performScrollTo().performClick()
         compose.onNodeWithText("Replace CORS rules?").assertIsDisplayed()
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.runOnIdle { assertTrue(transport.mutations().isEmpty()) }
 
         compose.onNodeWithTag("cloudflare.storage.r2.rulesSubmit").performScrollTo().performClick()
-        compose.onNodeWithText("REPLACE RULES").performClick()
+        compose.onNodeWithText("Replace rules").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         compose.runOnIdle { assertEquals(listOf("PUT /accounts/acc/r2/buckets/media/cors"), transport.mutations()) }
     }

@@ -6,30 +6,30 @@ import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthException
 import com.apoorvdarshan.verceltics.data.googleoauth.GoogleOAuthSession
 import com.apoorvdarshan.verceltics.data.network.CancelableCall
 import com.apoorvdarshan.verceltics.data.searchconsole.NativeSearchConsoleOAuthAuthorizer
+import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleAggregationType
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleAnalyticsQuery
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleAnalyticsResponse
-import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleAggregationType
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleConnectionRepository
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleConnectionStore
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDataSource
+import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDataState
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDateRange
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDimension
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDimensionFilter
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDimensionFilterGroup
-import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleFilterDimension
-import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleFilterOperator
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleFailureKind
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleFetchResult
-import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsolePropertySummary
+import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleFilterDimension
+import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleFilterOperator
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleOAuthAuthorizer
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleOAuthCredential
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleProperty
+import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsolePropertySummary
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleRestoreProblem
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleRestoreResult
+import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleSearchType
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleSitemap
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleSnapshot
-import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleSearchType
-import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleDataState
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleUrlInspectionResult
 import com.apoorvdarshan.verceltics.data.searchconsole.SearchConsoleVersionedRecord
 import com.apoorvdarshan.verceltics.data.searchconsole.toGoogleCredential
@@ -654,7 +654,7 @@ internal fun SearchConsoleUrlInspectionResult.toUi(inspectedUrl: String? = null)
                             detail = listOfNotNull(
                                 searchConsoleHumanized(detected.richResultType),
                                 item.name,
-                            ).distinct().joinToString(" · "),
+                            ).distinct().joinToString(", "),
                         )
                     },
                 )

@@ -2,6 +2,7 @@ package com.apoorvdarshan.verceltics.ui.cloudflare.storage
 
 import androidx.lifecycle.viewModelScope
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareMutationEvent
+import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestRequest
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareD1CreateInput
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareD1Database
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareKVNamespace
@@ -9,7 +10,6 @@ import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Bucket
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2CreateInput
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Jurisdictions
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareStorageApi
-import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestRequest
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationPrompt
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsViewModel
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.cloudflareUserMessage
@@ -121,7 +121,7 @@ class CloudflareStorageDashboardViewModel(
             CloudflareConfirmationPrompt(
                 title = "Create this D1 database?",
                 message = "Cloudflare will create $name in this account.",
-                confirmLabel = "Create Database",
+                confirmLabel = "Create database",
                 resourceId = name,
                 workingId = CREATE_WORKING_ID,
             ),
@@ -140,7 +140,7 @@ class CloudflareStorageDashboardViewModel(
             CloudflareConfirmationPrompt(
                 title = "Create this KV namespace?",
                 message = "Cloudflare will create the KV namespace $normalized in this account.",
-                confirmLabel = "Create Namespace",
+                confirmLabel = "Create namespace",
                 resourceId = normalized,
                 workingId = CREATE_WORKING_ID,
             ),
@@ -165,7 +165,7 @@ class CloudflareStorageDashboardViewModel(
             CloudflareConfirmationPrompt(
                 title = "Create this R2 bucket?",
                 message = "Cloudflare will create the bucket $name$scope. Bucket names cannot be changed after creation.",
-                confirmLabel = "Create Bucket",
+                confirmLabel = "Create bucket",
                 resourceId = name,
                 workingId = CREATE_WORKING_ID,
             ),
@@ -220,11 +220,11 @@ class CloudflareStorageDashboardViewModel(
 
         /** iOS `d1Subtitle`. */
         fun d1Subtitle(database: CloudflareD1Database): String =
-            listOfNotNull(database.jurisdiction?.uppercase() ?: "GLOBAL", database.version).joinToString(" · ")
+            listOfNotNull(database.jurisdiction?.uppercase() ?: "Global", database.version).joinToString(", ")
 
         /** iOS `r2Subtitle`. */
         fun r2Subtitle(bucket: CloudflareR2Bucket): String =
-            listOfNotNull(bucket.location?.uppercase() ?: bucket.jurisdiction?.uppercase() ?: "DEFAULT", bucket.storageClass)
-                .joinToString(" · ")
+            listOfNotNull(bucket.location?.uppercase() ?: bucket.jurisdiction?.uppercase() ?: "Default", bucket.storageClass)
+                .joinToString(", ")
     }
 }

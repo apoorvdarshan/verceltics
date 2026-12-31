@@ -155,7 +155,7 @@ class SiteApiSupportTest {
         )
         assertEquals(metrics, SiteApiSupport.markPartialMetrics(metrics, isPartial = false))
         val partial = SiteApiSupport.markPartialMetrics(metrics, isPartial = true, excluding = setOf("bing.sites"))
-        assertEquals(listOf("Sites", "Clicks · Partial"), partial.map { it.label })
+        assertEquals(listOf("Sites", "Clicks, partial"), partial.map { it.label })
     }
 
     @Test
@@ -230,7 +230,7 @@ class SiteApiSupportTest {
             "Example Account",
         )
         assertNull(webOnly.url)
-        assertEquals("2 web streams · Example Account", webOnly.subtitle)
+        assertEquals("2 web streams, Example Account", webOnly.subtitle)
         assertTrue(webOnly.isPropertyWide)
         assertEquals("G-ONE, G-TWO", webOnly.metadata["measurementIDs"])
 
@@ -242,7 +242,7 @@ class SiteApiSupportTest {
             "Example Account",
         )
         assertNull(mixed.url)
-        assertEquals("2 data streams · Example Account", mixed.subtitle)
+        assertEquals("2 data streams, Example Account", mixed.subtitle)
         assertEquals("2", mixed.metadata["dataStreamCount"])
         assertEquals("Example Account", GoogleAnalyticsSiteAdapter.streamAttribution(emptyList(), "Example Account").subtitle)
     }

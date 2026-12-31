@@ -8,6 +8,7 @@ import com.apoorvdarshan.verceltics.data.apicatalog.ProviderRawResponse
 import com.apoorvdarshan.verceltics.data.hosting.HostingApiException
 import com.apoorvdarshan.verceltics.data.hosting.HostingRawApi
 import com.apoorvdarshan.verceltics.data.hosting.SecureHostingHttpTransport
+import com.apoorvdarshan.verceltics.data.netlify.NetlifyApi
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyBuild
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyBuildControls
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyCollectionResult
@@ -17,13 +18,12 @@ import com.apoorvdarshan.verceltics.data.netlify.NetlifyConnectionStore
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyDataSource
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyDeployment
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyFetchResult
-import com.apoorvdarshan.verceltics.data.netlify.NetlifyApi
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyProfile
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyReadApi
-import com.apoorvdarshan.verceltics.data.netlify.NetlifySavedAccount
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyResourceResult
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyRestoreProblem
 import com.apoorvdarshan.verceltics.data.netlify.NetlifyRestoreResult
+import com.apoorvdarshan.verceltics.data.netlify.NetlifySavedAccount
 import com.apoorvdarshan.verceltics.data.netlify.NetlifySite
 import com.apoorvdarshan.verceltics.data.netlify.NetlifySiteDetails
 import com.apoorvdarshan.verceltics.data.netlify.NetlifySnapshot
@@ -51,7 +51,7 @@ class NativeNetlifyUiGateway internal constructor(
     private val storageExecutor: ExecutorService,
     private val beforeAcceptValidatedConnection: suspend () -> Unit = {},
     private val afterAcceptValidatedConnection: suspend () -> Unit = {},
-    /** Complete API raw requests (Netlify's fixed `api.netlify.com` origin). */
+    /** Full API raw requests (Netlify's fixed `api.netlify.com` origin). */
     private val rawApi: HostingRawApi = HostingRawApi(SecureHostingHttpTransport(networkExecutor)),
     /** Confirmed writes (iOS "Redeploy") on the same fixed origin. */
     private val writeApi: NetlifyWriteApi = NetlifyWriteApi(SecureHostingHttpTransport(networkExecutor)),

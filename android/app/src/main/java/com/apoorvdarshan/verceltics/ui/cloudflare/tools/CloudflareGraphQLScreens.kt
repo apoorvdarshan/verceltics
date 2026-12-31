@@ -1,34 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare.tools
 
-import com.apoorvdarshan.verceltics.ui.hosting.adaptiveRows
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderGridRow
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.FormatListNumbered
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MonitorHeart
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -45,7 +19,24 @@ import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareGraphQLDatas
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareGraphQLScope
 import com.apoorvdarshan.verceltics.data.cloudflare.tools.CloudflareToolsFormat
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.CodeBlock
+import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.MenuField
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusText
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.ValueRow
+import com.apoorvdarshan.verceltics.ui.components.lines.groupItems
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
+import com.apoorvdarshan.verceltics.ui.pagespeed.matches
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /** Port of iOS `CloudflareGraphQLDatasetCatalogView`. */
 @Composable
@@ -60,110 +51,101 @@ internal fun CloudflareGraphQLDatasetScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val filtered = remember(state.datasets, query) { state.datasets.filter { it.matches(query) } }
-    CloudflareToolsPage(
+    ProviderListPage(
         "cloudflare.graphql",
         modifier,
-        maximumContentWidth = ProviderLayout.CatalogMaxWidth,
-        spacing = 15.dp,
         isRefreshing = state.isLoading,
         onRefresh = onRetry,
-    ) { page ->
+    ) { _ ->
         item("scope") {
-            ToolPanel(accentAlpha = 0.07f) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("LIVE DATASET DISCOVERY", style = MaterialTheme.typography.labelSmall, color = CloudflareToolsColors.Orange)
-                            Text(
-                                "Availability and limits come from your current Cloudflare plan.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        StatusPill("${state.datasets.size} datasets", CloudflareToolsColors.success())
-                    }
-                    ToolSegmentedChoice(
-                        options = CloudflareGraphQLScope.entries,
-                        selected = state.scope,
-                        label = { it.label },
-                        onSelect = onSelectScope,
-                        enabled = { it != CloudflareGraphQLScope.ZONE || zones.isNotEmpty() },
-                        testTagPrefix = "cloudflare.graphql.scope",
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(
+                    "What your current Cloudflare plan can query, with its limits.",
+                    style = Lines.type.supporting,
+                    color = Lines.colors.textSecondary,
+                )
+                SegmentedChoice(
+                    choices = CloudflareGraphQLScope.entries
+                        .filter { it != CloudflareGraphQLScope.ZONE || zones.isNotEmpty() }
+                        .map { Choice(it, it.label, testTag = "cloudflare.graphql.scope.${it.label}") },
+                    selected = state.scope,
+                    onSelected = onSelectScope,
+                )
+                if (state.scope == CloudflareGraphQLScope.ZONE && zones.isNotEmpty()) {
+                    MenuField(
+                        label = "Zone",
+                        options = zones.sortedBy { it.name.lowercase() },
+                        selected = zones.firstOrNull { it.id == state.zoneId },
+                        optionLabel = CloudflareToolsZone::name,
+                        onSelect = { onSelectZone(it.id) },
+                        placeholder = "Choose a zone",
+                        testTag = "cloudflare.graphql.zone",
                     )
-                    if (state.scope == CloudflareGraphQLScope.ZONE && zones.isNotEmpty()) {
-                        ToolDropdownField(
-                            label = "Zone",
-                            value = zones.firstOrNull { it.id == state.zoneId }?.name ?: "Choose zone",
-                            options = zones.sortedBy { it.name.lowercase() }.map { it.id to it.name },
-                            selectedKey = state.zoneId,
-                            onSelect = onSelectZone,
-                            icon = Icons.Rounded.Public,
-                            testTag = "cloudflare.graphql.zone",
-                        )
-                    }
                 }
+                ControlSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Search datasets and fields",
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "cloudflare.graphql.search",
+                )
             }
         }
-        item("search") {
-            ControlSearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Search datasets and fields",
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "cloudflare.graphql.search",
-            )
+        if (state.error != null && state.datasets.isNotEmpty()) {
+            item("refresh-error") {
+                Banner(
+                    state.error,
+                    title = "Couldn’t refresh the datasets",
+                    tone = StatusTone.DANGER,
+                    actionText = "Try again",
+                    onAction = onRetry,
+                    isAssertive = true,
+                )
+            }
         }
         when {
-            state.isLoading && state.datasets.isEmpty() -> item("loading") { ToolLoadingBlock("Discovering GraphQL datasets…") }
+            state.isLoading && state.datasets.isEmpty() -> item("loading") {
+                LoadingRail(rows = 6, contentDescription = "Discovering GraphQL datasets")
+            }
             state.error != null && state.datasets.isEmpty() -> item("error") {
-                ToolBanner(state.error, isError = true, actionLabel = "Retry", onAction = onRetry, testTag = "cloudflare.graphql.error")
+                EmptyState(
+                    "Couldn’t load the datasets",
+                    state.error,
+                    actionText = "Try again",
+                    onAction = onRetry,
+                    testTag = "cloudflare.graphql.error",
+                )
+            }
+            filtered.isEmpty() -> item("empty") {
+                EmptyState(
+                    if (query.isBlank()) "No datasets" else "No matches",
+                    if (query.isBlank()) "Cloudflare returned no datasets for this scope." else "No datasets or fields match “$query”.",
+                )
             }
             else -> {
-                state.error?.let { error ->
-                    item("refresh-error") {
-                        ToolBanner(error, isError = true, title = "Dataset refresh failed", actionLabel = "Retry", onAction = onRetry)
-                    }
-                }
                 item("heading") {
-                    ToolPanel { ToolSectionHeader("Available Datasets", Icons.Rounded.QueryStats, filtered.size) }
+                    SectionTitle("Datasets", Modifier.padding(top = 18.dp), count = CloudflareToolsFormat.count(filtered.size))
                 }
-                if (filtered.isEmpty()) {
-                    item("empty") {
-                        ToolPanel {
-                            ToolEmptyBlock(
-                                "No datasets found",
-                                if (query.isBlank()) "Cloudflare returned no datasets for this scope." else "No datasets or fields match “$query”.",
-                                Icons.Rounded.Search,
-                            )
-                        }
-                    }
-                }
-                // iOS `datasetColumns`: adaptiveColumns(regularMinimum: 400, regularMaximum: 520, spacing: 10).
-                val columns = page.columns(minimumCellWidth = 400.dp, spacing = 10.dp, maximumColumns = 3)
-                items(filtered.adaptiveRows(columns), key = { row -> "dataset-${row.joinToString("+") { it.name }}" }) { row ->
-                    ProviderGridRow(row, columns, spacing = 10.dp) { dataset -> DatasetPanel(dataset, onOpenDataset) }
-                }
+                groupItems(filtered, key = { "dataset-${it.name}" }) { DatasetRow(it, onOpenDataset) }
             }
         }
     }
 }
 
 @Composable
-private fun DatasetPanel(dataset: CloudflareGraphQLDataset, onOpenDataset: (String) -> Unit) {
-    ToolPanel {
-        ToolNavigationRow(
-            title = dataset.name,
-            subtitle = if (dataset.isLocked) {
-                "Not enabled on this plan"
-            } else {
-                "${dataset.availableFields.size} fields · ${CloudflareGraphQLDatasets.durationLabel(dataset.maxDuration)} max window"
-            },
-            icon = if (dataset.isLocked) Icons.Rounded.Lock else Icons.Rounded.MonitorHeart,
-            tint = if (dataset.isLocked) MaterialTheme.colorScheme.onSurfaceVariant else CloudflareToolsColors.Orange,
-            onClick = { onOpenDataset(dataset.name) },
-            testTag = "cloudflare.graphql.dataset.${dataset.name}",
-        )
-    }
+private fun DatasetRow(dataset: CloudflareGraphQLDataset, onOpenDataset: (String) -> Unit) {
+    GroupRow(
+        dataset.name,
+        subtitle = if (dataset.isLocked) {
+            "Not enabled on this plan"
+        } else {
+            "${dataset.availableFields.size} fields, ${CloudflareGraphQLDatasets.durationLabel(dataset.maxDuration)} max window"
+        },
+        isCode = true,
+        showsChevron = true,
+        testTag = "cloudflare.graphql.dataset.${dataset.name}",
+        onClick = { onOpenDataset(dataset.name) },
+    )
 }
 
 /** Port of iOS `CloudflareGraphQLDatasetDetailView`. */
@@ -173,66 +155,47 @@ internal fun CloudflareGraphQLDatasetDetailScreen(
     onOpenQuery: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CloudflareToolsPage(
+    ProviderListPage(
         "cloudflare.graphql.detail",
         modifier,
-        maximumContentWidth = ProviderLayout.DetailMaxWidth,
-        spacing = 15.dp,
     ) { _ ->
         item("header") {
-            ToolPanel(accentAlpha = 0.07f) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.QueryStats, contentDescription = null, tint = CloudflareToolsColors.Orange)
-                        Spacer(Modifier.width(9.dp))
-                        Text(dataset.name, style = MonospaceSmall.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize), modifier = Modifier.weight(1f))
-                        StatusPill(
-                            if (dataset.isLocked) "Locked" else "Enabled",
-                            if (dataset.isLocked) CloudflareToolsColors.warning() else CloudflareToolsColors.success(),
-                        )
-                    }
-                    if (dataset.description.isNotEmpty()) {
-                        Text(dataset.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatusText(
+                    if (dataset.isLocked) "Not on this plan" else "Enabled",
+                    if (dataset.isLocked) Lines.colors.warning else Lines.colors.success,
+                )
+                CodeBlock(dataset.name)
+                if (dataset.description.isNotEmpty()) {
+                    Text(dataset.description, style = Lines.type.supporting, color = Lines.colors.textSecondary)
                 }
             }
         }
         item("limits") {
-            ToolPanel {
-                ToolSectionHeader("Plan Limits", Icons.Rounded.Speed)
-                ToolDetailRow("Maximum window", CloudflareGraphQLDatasets.durationLabel(dataset.maxDuration), Icons.Rounded.CalendarMonth)
-                ToolDetailRow("Retention", CloudflareGraphQLDatasets.durationLabel(dataset.notOlderThan), Icons.Rounded.History)
-                ToolDetailRow(
+            RowSection("Plan limits") {
+                ValueRow("Maximum window", CloudflareGraphQLDatasets.durationLabel(dataset.maxDuration))
+                ValueRow("Retention", CloudflareGraphQLDatasets.durationLabel(dataset.notOlderThan))
+                ValueRow(
                     "Maximum records",
                     dataset.maxPageSize?.let { CloudflareToolsFormat.number(it.toBigDecimal()) } ?: "Not returned",
-                    Icons.Rounded.FormatListNumbered,
                 )
-                ToolDetailRow(
+                ValueRow(
                     "Fields per query",
                     dataset.maxNumberOfFields?.let { CloudflareToolsFormat.number(it.toBigDecimal()) } ?: "Not returned",
-                    Icons.Rounded.GridView,
                 )
             }
         }
         item("fields") {
-            ToolPanel {
-                ToolSectionHeader("Available Fields", Icons.AutoMirrored.Rounded.ViewList, dataset.availableFields.size)
-                SelectionContainer {
-                    Text(
-                        dataset.availableFields.joinToString("\n").ifEmpty { "No fields returned" },
-                        style = MonospaceSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(15.dp),
-                    )
-                }
+            Column(Modifier.padding(top = 18.dp)) {
+                SectionTitle("Fields", count = CloudflareToolsFormat.count(dataset.availableFields.size))
+                CodeBlock(dataset.availableFields.joinToString("\n").ifEmpty { "No fields returned" })
             }
         }
         item("open") {
-            ToolPrimaryButton(
+            PrimaryButton(
                 text = "Open generated query",
                 onClick = onOpenQuery,
+                modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                 enabled = !dataset.isLocked,
                 testTag = "cloudflare.graphql.openQuery",
             )

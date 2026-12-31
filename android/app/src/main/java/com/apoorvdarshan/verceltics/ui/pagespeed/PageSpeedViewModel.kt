@@ -4,15 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apoorvdarshan.verceltics.data.account.SecretValue
+import com.apoorvdarshan.verceltics.ui.sites.SiteAccountOptionUi
+import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
+import com.apoorvdarshan.verceltics.ui.sites.withoutAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.apoorvdarshan.verceltics.ui.sites.SiteAccountOptionUi
-import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
-import com.apoorvdarshan.verceltics.ui.sites.withoutAccount
 
 enum class PageSpeedConnectionStatus {
     RESTORING,
@@ -391,6 +391,10 @@ class PageSpeedViewModel(
         generation += 1
         val currentGeneration = generation
         operationJob?.cancel()
+        // Set before launching: sample data answers at once, and must not be marked busy again.
+        if (operation == PageSpeedOperation.RESTORING) {
+            _uiState.value = _uiState.value.copy(operation = PageSpeedOperation.RESTORING)
+        }
         operationJob = viewModelScope.launch {
             try {
                 block(currentGeneration)
@@ -404,9 +408,6 @@ class PageSpeedViewModel(
                     )
                 }
             }
-        }
-        if (operation == PageSpeedOperation.RESTORING) {
-            _uiState.value = _uiState.value.copy(operation = PageSpeedOperation.RESTORING)
         }
     }
 

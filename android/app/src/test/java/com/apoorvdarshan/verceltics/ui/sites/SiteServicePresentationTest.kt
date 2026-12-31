@@ -46,7 +46,7 @@ class SiteServicePresentationTest {
         assertEquals("7.4", format(7.44, SiteMetricUnit.POSITION))
         assertEquals("3.14", format(3.14159, SiteMetricUnit.NONE))
         assertEquals("custom", format(1.0, SiteMetricUnit.COUNT, "custom"))
-        assertEquals("—", format(Double.NaN, SiteMetricUnit.COUNT))
+        assertEquals("None", format(Double.NaN, SiteMetricUnit.COUNT))
     }
 
     @Test
@@ -58,10 +58,10 @@ class SiteServicePresentationTest {
         assertEquals("0.123", SiteServiceFormat.display(value["ratio"]!!, us))
         assertEquals("1,200", SiteServiceFormat.display(value["whole"]!!, us))
         assertEquals("Yes", SiteServiceFormat.display(value["flag"]!!, us))
-        assertEquals("—", SiteServiceFormat.display(value["none"]!!, us))
-        assertEquals("—", SiteServiceFormat.display(value["text"]!!, us))
+        assertEquals("None", SiteServiceFormat.display(value["none"]!!, us))
+        assertEquals("None", SiteServiceFormat.display(value["text"]!!, us))
         assertEquals("1, a", SiteServiceFormat.display(value["list"]!!, us))
-        assertEquals("A: x · B Key: 2", SiteServiceFormat.display(value["obj"]!!, us))
+        assertEquals("A: x, B Key: 2", SiteServiceFormat.display(value["obj"]!!, us))
         assertEquals("[]", SiteServiceFormat.display(ProviderJsonValue.Arr(emptyList()), us))
         assertEquals("{}", SiteServiceFormat.display(ProviderJsonValue.Obj(emptyMap()), us))
     }
@@ -81,9 +81,9 @@ class SiteServicePresentationTest {
         assertEquals(SiteStatusTone.DANGER, SiteServiceFormat.tone("2 down"))
         assertEquals(SiteStatusTone.WARNING, SiteServiceFormat.tone("Unverified"))
         assertEquals(SiteStatusTone.SUCCESS, SiteServiceFormat.tone("All operational"))
-        assertEquals(SiteStatusTone.WARNING, SiteServiceFormat.tone("1 up · 1 paused or checking"))
+        assertEquals(SiteStatusTone.WARNING, SiteServiceFormat.tone("1 up, 1 paused or checking"))
         assertEquals(SiteStatusTone.SUCCESS, SiteServiceFormat.tone("Up"))
-        assertEquals(SiteStatusTone.SUCCESS, SiteServiceFormat.tone("Live insights · 3d"))
+        assertEquals(SiteStatusTone.SUCCESS, SiteServiceFormat.tone("Live insights, 3 days"))
         assertEquals(SiteStatusTone.NEUTRAL, SiteServiceFormat.tone("Property found"))
         assertEquals(SiteStatusTone.PROGRESS, SiteServiceFormat.tone("Checking"))
     }
@@ -110,7 +110,7 @@ class SiteServicePresentationTest {
     @Test
     fun headlineMetricsSkipResourceCounts() {
         val metrics = listOf(
-            SiteMetricUi("ga4.properties", "Properties · Partial", 2.0, SiteMetricUnit.COUNT),
+            SiteMetricUi("ga4.properties", "Properties, partial", 2.0, SiteMetricUnit.COUNT),
             SiteMetricUi("ga4.activeUsers", "Active Users", 10.0, SiteMetricUnit.COUNT),
             SiteMetricUi("ga4.sessions", "Sessions", 20.0, SiteMetricUnit.COUNT),
             SiteMetricUi("ga4.screenPageViews", "Page Views", 30.0, SiteMetricUnit.COUNT),

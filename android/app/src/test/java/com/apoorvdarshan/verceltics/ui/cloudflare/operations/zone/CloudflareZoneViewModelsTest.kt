@@ -85,7 +85,7 @@ class CloudflareZoneViewModelsTest {
         val prompt = model.confirmation.value!!
         assertEquals("Delete this DNS record?", prompt.title)
         assertEquals("www.example.com → 203.0.113.10 will be permanently removed.", prompt.message)
-        assertEquals("Delete A Record", prompt.confirmLabel)
+        assertEquals("Delete A record", prompt.confirmLabel)
         assertTrue(prompt.destructive)
         assertTrue(writes().isEmpty())
 
@@ -116,7 +116,7 @@ class CloudflareZoneViewModelsTest {
         assertEquals("Create this DNS record?", prompt.title)
         assertEquals("z", prompt.resourceId)
         assertTrue(prompt.message.startsWith("This changes live DNS for example.com."))
-        assertTrue(prompt.message.contains("CNAME api → origin.example.net · TTL Automatic · Proxied"))
+        assertTrue(prompt.message.contains("CNAME api → origin.example.net, TTL Automatic, Proxied"))
         assertTrue(writes().isEmpty())
 
         transport.enqueueJson(
@@ -142,7 +142,7 @@ class CloudflareZoneViewModelsTest {
         model.openEditRecord(existing)
         model.requestSaveRecord(CloudflareDnsRecordDraft.from(existing).copy(content = "203.0.113.11"))
         assertEquals("a", model.confirmation.value?.resourceId)
-        assertEquals("Save Changes", model.confirmation.value?.confirmLabel)
+        assertEquals("Save changes", model.confirmation.value?.confirmLabel)
 
         transport.enqueueJson(CloudflareHttpMethod.PUT, "/zones/z/dns_records/a", failure("An identical record already exists.", 81058), status = 400)
         model.confirmPendingMutation()

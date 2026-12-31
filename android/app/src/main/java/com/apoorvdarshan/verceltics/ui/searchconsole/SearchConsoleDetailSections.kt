@@ -1,15 +1,13 @@
 package com.apoorvdarshan.verceltics.ui.searchconsole
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,37 +20,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Rule
-import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,9 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -73,34 +47,64 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.apoorvdarshan.verceltics.ui.components.LabelChip
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.ProviderMark
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
+import com.apoorvdarshan.verceltics.data.network.map
+import com.apoorvdarshan.verceltics.ui.components.AppMenu
+import com.apoorvdarshan.verceltics.ui.components.AppMenuItem
+import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
+import com.apoorvdarshan.verceltics.ui.components.CapsuleControl
 import com.apoorvdarshan.verceltics.ui.components.ThemedAuthTextField
-import com.apoorvdarshan.verceltics.ui.components.ThemedGlassControl
-import com.apoorvdarshan.verceltics.ui.sites.SiteChoiceChip
-import com.apoorvdarshan.verceltics.ui.sites.SiteTimelineChart
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.CaptionedLineChart
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceChips
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceFlow
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailRow
+import com.apoorvdarshan.verceltics.ui.components.lines.DisclosureRow
+import com.apoorvdarshan.verceltics.ui.components.lines.DotRailRow
+import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
+import com.apoorvdarshan.verceltics.ui.components.lines.ExternalLinkIcon
+import com.apoorvdarshan.verceltics.ui.components.lines.FilledGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.FilledLine
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupItems
+import com.apoorvdarshan.verceltics.ui.components.lines.LinePoint
+import com.apoorvdarshan.verceltics.ui.components.lines.LineProgress
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.MenuChip
+import com.apoorvdarshan.verceltics.ui.components.lines.Metric
+import com.apoorvdarshan.verceltics.ui.components.lines.MetricTrio
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.RailPosition
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionGap
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusText
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.SupportingText
+import com.apoorvdarshan.verceltics.ui.components.lines.evenLinePoints
+import com.apoorvdarshan.verceltics.ui.components.lines.railItems
 import com.apoorvdarshan.verceltics.ui.sites.SiteLayout
 import com.apoorvdarshan.verceltics.ui.sites.SiteWidthClass
-import com.apoorvdarshan.verceltics.ui.sites.TimelineChartPoint
-import com.apoorvdarshan.verceltics.ui.sites.adaptiveGridItems
+import com.apoorvdarshan.verceltics.ui.sites.formatCompactAxisValue
+import com.apoorvdarshan.verceltics.ui.theme.Lines
+import com.apoorvdarshan.verceltics.ui.theme.tabular
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** One property: how it performs, its sitemaps, and Google's view of a single page. */
 @Composable
 internal fun SearchConsolePropertyDetail(
     state: SearchConsoleUiState,
@@ -115,10 +119,7 @@ internal fun SearchConsolePropertyDetail(
     performanceActions: SearchConsolePerformanceActions,
     modifier: Modifier = Modifier,
 ) {
-    val property = state.dashboard?.properties?.firstOrNull {
-        it.siteUrl == state.selectedPropertyUrl
-    }
-    val haptic = LocalHapticFeedback.current
+    val property = state.dashboard?.properties?.firstOrNull { it.siteUrl == state.selectedPropertyUrl }
     var showReportBuilder by rememberSaveable { mutableStateOf(false) }
     var showFilterEditor by rememberSaveable { mutableStateOf(false) }
     if (showReportBuilder) {
@@ -152,171 +153,92 @@ internal fun SearchConsolePropertyDetail(
         )
     }
     val breakdownPage = searchConsoleBreakdownPage(sortedRows, query.page, query.pageSize)
-    var scrubbedIndex by remember(performance?.timeline, state.selectedPerformanceMetric) { mutableStateOf<Int?>(null) }
     val wideTable = LocalConfiguration.current.screenWidthDp >= 600 && LocalDensity.current.fontScale < 1.3f
 
-    // Phones keep one 20 dp-padded column. Regular windows cap the report (iOS
-    // `dashboardMaxWidth`), widen metrics and charts, grid the sitemaps, and split inspection
-    // findings into two panes once both fit (iOS `AppAdaptiveTwoPane(430, 340)`).
+    // Phones keep one column. Regular windows cap the report, put the four metrics on one row and
+    // split inspection findings into two panes once both fit (iOS `AppAdaptiveTwoPane(430, 340)`).
     BoxWithConstraints(modifier.fillMaxWidth()) {
-    val regular = SiteWidthClass.of(maxWidth).isRegular
-    val contentWidth = SiteLayout.contentWidth(maxWidth, 20.dp, SiteLayout.DashboardMaxWidth)
-    val sitemapColumns = SiteLayout.columns(maxWidth, contentWidth, minimum = 380.dp, spacing = 14.dp, maximumColumns = 3)
-    val twoPaneInspection = regular && contentWidth >= 430.dp + 340.dp + 16.dp
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("searchConsole.detail"),
-        contentPadding = SiteLayout.padding(maxWidth, 20.dp, SiteLayout.DashboardMaxWidth, top = 8.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item {
-            OffsetPanel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 112.dp),
-                color = SearchConsoleAccent.copy(alpha = 0.14f)
-                    .compositeOver(MaterialTheme.colorScheme.surface),
-                borderColor = MaterialTheme.colorScheme.outline,
-            ) {
-                PropertyHeroContent(property, state.selectedPropertyUrl, onRequestPropertySwitcher)
+        val regular = SiteWidthClass.of(maxWidth).isRegular
+        val contentWidth = SiteLayout.contentWidth(maxWidth, Rail.PageMargin, SiteLayout.DashboardMaxWidth)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().testTag("searchConsole.detail"),
+            contentPadding = SiteLayout.padding(maxWidth, Rail.PageMargin, SiteLayout.DashboardMaxWidth, top = 0.dp, bottom = 40.dp),
+        ) {
+            item(key = "property") {
+                PropertyHeader(
+                    kind = (property?.siteUrl ?: state.selectedPropertyUrl.orEmpty()).propertyKind,
+                    permission = property?.permission,
+                    onSwitch = onRequestPropertySwitcher,
+                )
             }
-        }
-        item {
-            DetailSectionPicker(
-                selectedSection = state.selectedSection,
-                onSelect = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    onSelectSection(it)
-                },
-            )
-        }
-        state.propertyError?.let { message ->
-            item { FeedbackPanel("Property unavailable", message, MaterialTheme.colorScheme.error) }
-        }
-        if (state.isLoadingProperty && state.propertyWorkspace == null) {
-            item {
-                LoadingPanel("Loading ${state.selectedSection.displayLabel.lowercase()}…")
+            item(key = "sections") {
+                SegmentedChoice(
+                    choices = SearchConsoleDetailSection.entries.map {
+                        Choice(it, it.displayLabel, testTag = "searchConsole.section.${it.name.lowercase()}")
+                    },
+                    selected = state.selectedSection,
+                    onSelected = onSelectSection,
+                    modifier = Modifier.padding(top = 14.dp, bottom = 24.dp).widthIn(max = 520.dp),
+                )
             }
-        } else {
+            state.propertyError?.let { problem("Couldn’t load this property", it) }
+            if (state.isLoadingProperty && state.propertyWorkspace == null) {
+                item { LoadingRail(rows = 4, contentDescription = "Loading ${state.selectedSection.displayLabel.lowercase()}") }
+                return@LazyColumn
+            }
             when (state.selectedSection) {
                 SearchConsoleDetailSection.PERFORMANCE -> performanceItems(
                     state = state,
                     breakdownPage = breakdownPage,
                     wideTable = wideTable,
-                    scrubbedIndex = scrubbedIndex,
-                    onScrub = { scrubbedIndex = it },
+                    regular = regular,
                     onOpenReportBuilder = { showReportBuilder = true },
                     onOpenFilterEditor = { showFilterEditor = true },
                     actions = performanceActions,
                     onSelectMetric = onSelectPerformanceMetric,
                     onPreviousPage = onPreviousPerformancePage,
                     onNextPage = onNextPerformancePage,
-                    regular = regular,
                 )
-                SearchConsoleDetailSection.SITEMAPS -> sitemapItems(state.propertyWorkspace?.sitemaps, sitemapColumns)
+                SearchConsoleDetailSection.SITEMAPS -> sitemapItems(
+                    resource = state.propertyWorkspace?.sitemaps,
+                    columns = SiteLayout.columns(maxWidth, contentWidth, minimum = 380.dp, spacing = 28.dp, maximumColumns = 3),
+                )
                 SearchConsoleDetailSection.INSPECT -> inspectionItems(
                     state = state,
                     onInspectionUrlChange = onInspectionUrlChange,
                     onInspect = onInspect,
-                    twoPane = twoPaneInspection,
+                    twoPane = regular && contentWidth >= 430.dp + 340.dp + 16.dp,
                 )
             }
         }
     }
-    }
+}
+
+private fun LazyListScope.problem(title: String, message: String, tone: StatusTone = StatusTone.DANGER) {
+    item { Banner(message, Modifier.padding(bottom = 16.dp), title = title, tone = tone, isAssertive = tone == StatusTone.DANGER) }
 }
 
 @Composable
-private fun PropertyHeroContent(property: SearchConsolePropertyUi?, selectedPropertyUrl: String?, onSwitch: () -> Unit) {
-    val siteUrl = property?.siteUrl ?: selectedPropertyUrl.orEmpty()
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProviderMark(searchConsoleProvider(), size = 36.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SelectionContainer {
-                    Text(
-                        property?.displayName ?: selectedPropertyUrl.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (siteUrl.startsWith("sc-domain:")) "Domain property" else "URL-prefix property",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    property?.permission?.let { LabelChip(it) }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Read-only Google data", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ThemedActionButton(text = "Switch property", onClick = onSwitch, tone = ThemedActionTone.NEUTRAL, testTag = "searchConsole.switchProperty")
-        }
+private fun PropertyHeader(kind: String, permission: String?, onSwitch: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            listOfNotNull(kind, permission?.lowercase(Locale.getDefault())).joinToString(", "),
+            modifier = Modifier.weight(1f),
+            style = Lines.type.supporting,
+            color = Lines.colors.textSecondary,
+        )
+        MenuChip(
+            "Switch",
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onSwitch()
+            },
+            modifier = Modifier.semantics { contentDescription = "Switch property" },
+            testTag = "searchConsole.switchProperty",
+        )
     }
 }
-
-@Composable
-private fun DetailSectionPicker(
-    selectedSection: SearchConsoleDetailSection,
-    onSelect: (SearchConsoleDetailSection) -> Unit,
-) {
-    if (LocalDensity.current.fontScale >= 1.35f) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchConsoleDetailSection.entries.forEach { section ->
-                DetailSectionTab(section, section == selectedSection, onSelect, Modifier.fillMaxWidth())
-            }
-        }
-    } else {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchConsoleDetailSection.entries.forEach { section ->
-                DetailSectionTab(section, section == selectedSection, onSelect, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailSectionTab(
-    section: SearchConsoleDetailSection,
-    selected: Boolean,
-    onSelect: (SearchConsoleDetailSection) -> Unit,
-    modifier: Modifier,
-) {
-    Surface(
-        onClick = { onSelect(section) },
-        modifier = modifier
-            .heightIn(min = 54.dp)
-            .semantics {
-                role = Role.Tab
-                this.selected = selected
-            }
-            .testTag("searchConsole.section.${section.name.lowercase()}"),
-        shape = RoundedCornerShape(13.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Icon(section.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(section.displayLabel, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-private val SearchConsoleDetailSection.icon: ImageVector
-    get() = when (this) {
-        SearchConsoleDetailSection.PERFORMANCE -> Icons.Rounded.Analytics
-        SearchConsoleDetailSection.SITEMAPS -> Icons.AutoMirrored.Rounded.Rule
-        SearchConsoleDetailSection.INSPECT -> Icons.AutoMirrored.Rounded.FactCheck
-    }
 
 // MARK: - Performance
 
@@ -324,20 +246,17 @@ private fun LazyListScope.performanceItems(
     state: SearchConsoleUiState,
     breakdownPage: SearchConsoleBreakdownPageUi,
     wideTable: Boolean,
-    scrubbedIndex: Int?,
-    onScrub: (Int?) -> Unit,
+    regular: Boolean,
     onOpenReportBuilder: () -> Unit,
     onOpenFilterEditor: () -> Unit,
     actions: SearchConsolePerformanceActions,
     onSelectMetric: (SearchConsoleMetricUi) -> Unit,
     onPreviousPage: () -> Unit,
     onNextPage: () -> Unit,
-    regular: Boolean = false,
 ) {
-    val resource = state.propertyWorkspace?.performance
     val query = state.performanceQuery
     item(key = "performance.controls") {
-        PerformanceControlsPanel(
+        PerformanceControls(
             query = query,
             returnedAggregation = state.performance?.returnedAggregationType,
             isLoading = state.isLoadingPerformance,
@@ -345,992 +264,653 @@ private fun LazyListScope.performanceItems(
             onOpenReportBuilder = onOpenReportBuilder,
         )
     }
-    state.performanceError?.let { message ->
-        item { FeedbackPanel("Performance refresh failed", message, MaterialTheme.colorScheme.error) }
-    }
-    when (resource) {
-        null -> item { EmptyPanel("Performance has not loaded yet.") }
-        is SearchConsoleResourceUi.Unavailable -> item {
-            FeedbackPanel("Performance unavailable", resource.message, MaterialTheme.colorScheme.error)
+    state.performanceError?.let { problem("Couldn’t refresh performance", it) }
+    val performance = when (val resource = state.propertyWorkspace?.performance) {
+        null -> {
+            item { EmptyState("No performance data yet", message = null) }
+            return
         }
-        is SearchConsoleResourceUi.Available -> {
-            val performance = resource.value
-            performance.timelineError?.let { message ->
-                item { FeedbackPanel("Performance timeline unavailable", message, MaterialTheme.colorScheme.error) }
-            }
-            item(key = "performance.metrics") {
-                AdaptiveMetrics(performance, state.selectedPerformanceMetric, onSelectMetric, regular)
-            }
-            item(key = "performance.chart") {
-                PerformanceChartCard(
-                    performance = performance,
-                    metric = state.selectedPerformanceMetric,
-                    isUpdating = state.isLoadingPerformance,
-                    scrubbedIndex = scrubbedIndex,
-                    onScrub = onScrub,
-                    chartHeight = if (regular) 310.dp else 220.dp,
-                )
-            }
-            performance.firstIncompleteHour?.let { hour ->
-                item {
-                    FeedbackPanel(
-                        "Recent hourly data is still settling",
-                        "Google marks results from ${formatSearchConsoleTimestamp(hour)} onward as incomplete. " +
-                            "They can change as processing finishes.",
-                        SearchConsoleWarning,
-                    )
-                }
-            } ?: performance.firstIncompleteDate?.let { date ->
-                item {
-                    FeedbackPanel(
-                        "Fresh data is still settling",
-                        "Google marks results from $date onward as incomplete. They can change as processing finishes.",
-                        SearchConsoleWarning,
-                    )
-                }
-            }
-            item(key = "breakdown.header") {
-                BreakdownHeader(
-                    query = query,
-                    rowCount = performance.breakdownRows.size,
-                    onOpenFilterEditor = onOpenFilterEditor,
-                    onToggleDimension = actions.onToggleDimension,
-                    onSelectDimension = actions.onSelectDimension,
-                    onRemoveFilter = actions.onRemoveFilter,
-                )
-            }
-            performance.breakdownError?.let { message ->
-                item { FeedbackPanel("Breakdown unavailable", message, MaterialTheme.colorScheme.error) }
-            }
-            if (performance.breakdownLimitReached) {
-                item {
-                    FeedbackPanel(
-                        "Showing the first 100,000 rows",
-                        "Narrow the date window or add a filter to inspect a more specific result set.",
-                        SearchConsoleWarning,
-                    )
-                }
-            }
-            if (performance.breakdownRows.isEmpty()) {
-                item {
-                    EmptyPanel(
-                        title = "No breakdown rows",
-                        message = "Google returned no ${query.dimensions.first().displayLabel.lowercase()} rows for this query.",
-                    )
-                }
-            } else {
-                item(key = "breakdown.sort") {
-                    BreakdownSortHeader(query, wideTable, actions.onToggleSort)
-                }
-                itemsIndexed(
-                    breakdownPage.rows,
-                    key = { index, row -> "row-${breakdownPage.page}-$index-${row.keys.joinToString("\u0000")}" },
-                ) { index, row ->
-                    BreakdownRow(row, query.dimensions, wideTable, index)
-                }
-                item(key = "breakdown.pagination") {
-                    PerformancePagination(
-                        page = breakdownPage,
-                        isLoading = state.isLoadingPerformance,
-                        onPrevious = onPreviousPage,
-                        onNext = onNextPage,
-                    )
-                }
-            }
+        is SearchConsoleResourceUi.Unavailable -> {
+            problem("Couldn’t load performance", resource.message)
+            return
+        }
+        is SearchConsoleResourceUi.Available -> resource.value
+    }
+    performance.timelineError?.let { problem("Couldn’t load the chart", it) }
+    item(key = "performance.chart") {
+        PerformanceTrend(
+            performance = performance,
+            metric = state.selectedPerformanceMetric,
+            onSelectMetric = onSelectMetric,
+            isUpdating = state.isLoadingPerformance,
+            regular = regular,
+        )
+    }
+    val unsettledSince = performance.firstIncompleteHour?.let(::formatSearchConsoleTimestamp) ?: performance.firstIncompleteDate
+    unsettledSince?.let {
+        item {
+            Banner(
+                title = "The latest numbers can still change",
+                message = "Google marks results from $it onward as incomplete.",
+                tone = StatusTone.NEUTRAL,
+                modifier = Modifier.padding(top = 20.dp),
+            )
+        }
+    }
+    item(key = "breakdown.header") {
+        BreakdownHeader(query, performance.breakdownRows.size, wideTable, onOpenFilterEditor, actions)
+    }
+    performance.breakdownError?.let { problem("Couldn’t load the breakdown", it) }
+    if (performance.breakdownLimitReached) {
+        problem(
+            "Showing the first 100,000 rows",
+            "Pick a shorter period or add a filter to see the rest.",
+            StatusTone.WARNING,
+        )
+    }
+    if (performance.breakdownRows.isEmpty()) {
+        item {
+            EmptyState(
+                title = "No rows",
+                message = "Google returned no ${query.dimensions.first().displayLabel.lowercase()} rows for this period.",
+            )
+        }
+        return
+    }
+    if (wideTable) item(key = "breakdown.sort") { BreakdownTableHeader(query, actions.onToggleSort) }
+    val lineMetric = query.lineMetric
+    val largest = breakdownPage.rows.maxOfOrNull { row -> lineMetric?.let(row::value) ?: 0.0 } ?: 0.0
+    itemsIndexed(
+        breakdownPage.rows,
+        key = { index, row -> "row-${breakdownPage.page}-$index-${row.keys.joinToString("\u0000")}" },
+    ) { index, row ->
+        val share = lineMetric?.takeIf { largest > 0.0 }?.let { (row.value(it) / largest).toFloat() }
+        BreakdownRow(row, query, share, wideTable, Modifier.testTag("searchConsole.breakdown.row.$index"))
+    }
+    if (breakdownPage.hasPrevious || breakdownPage.hasNext) {
+        item(key = "breakdown.pagination") {
+            PerformancePagination(breakdownPage, state.isLoadingPerformance, onPreviousPage, onNextPage)
         }
     }
 }
 
 @Composable
-private fun PerformanceControlsPanel(
+private fun PerformanceControls(
     query: SearchConsolePerformanceQueryUi,
     returnedAggregation: String?,
     isLoading: Boolean,
     actions: SearchConsolePerformanceActions,
     onOpenReportBuilder: () -> Unit,
 ) {
-    var advanced by rememberSaveable { mutableStateOf(false) }
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = SearchConsoleAccent.copy(alpha = 0.20f),
-        testTag = "searchConsole.performance.query",
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    SectionEyebrow("PERFORMANCE WINDOW")
-                    Text(
-                        dateRangeLabel(query),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        Modifier
-                            .size(20.dp)
-                            .semantics { contentDescription = "Updating performance" },
-                        strokeWidth = 2.dp,
-                        color = SearchConsoleAccent,
-                    )
-                }
-            }
-            ChipRow {
-                SearchConsoleDatePresetUi.entries.forEach { preset ->
-                    SiteChoiceChip(
-                        label = preset.displayLabel,
-                        selected = query.preset == preset,
-                        accent = SearchConsoleAccent,
-                        onClick = {
-                            if (preset == SearchConsoleDatePresetUi.CUSTOM) onOpenReportBuilder() else actions.onSelectDatePreset(preset)
-                        },
-                        testTag = "searchConsole.performance.preset.${preset.name}",
-                    )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionEyebrow("SEARCH SURFACE")
-                ChipRow {
-                    SearchConsoleSearchTypeUi.entries.forEach { type ->
-                        SiteChoiceChip(
-                            label = type.displayLabel,
-                            selected = query.searchType == type,
-                            accent = SearchConsoleAccent,
-                            onClick = { actions.onSelectSearchType(type) },
-                            testTag = "searchConsole.performance.searchType.${type.name}",
-                        )
-                    }
-                }
-            }
-            Surface(
-                onClick = { advanced = !advanced },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-                    .semantics { stateDescription = if (advanced) "Expanded" else "Collapsed" }
-                    .testTag("searchConsole.performance.advanced"),
-                color = Color.Transparent,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Advanced query", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(
-                        "${query.dataState.displayLabel} · ${query.aggregation.displayLabel}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Icon(if (advanced) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
-                }
-            }
-            if (advanced) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionEyebrow("DATA FRESHNESS")
-                    Text(
-                        query.dataState.explanation,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ChipRow {
-                        SearchConsoleDataStateUi.entries.forEach { dataState ->
-                            SiteChoiceChip(
-                                label = dataState.displayLabel,
-                                selected = query.dataState == dataState,
-                                accent = SearchConsoleAccent,
-                                onClick = { actions.onSelectDataState(dataState) },
-                                testTag = "searchConsole.performance.dataState.${dataState.name}",
-                            )
-                        }
-                    }
-                    if (query.dataState == SearchConsoleDataStateUi.HOURLY_ALL) {
-                        Text(
-                            "Hourly data adds the Hour dimension; Google keeps hourly rows for recent days only.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionEyebrow("AGGREGATION")
-                    Text(
-                        "Choose how Google groups result rows.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ChipRow {
-                        SearchConsoleAggregationUi.entries.forEach { aggregation ->
-                            SiteChoiceChip(
-                                label = aggregation.displayLabel,
-                                selected = query.aggregation == aggregation,
-                                accent = SearchConsoleAccent,
-                                enabled = query.canSelectAggregation(aggregation),
-                                onClick = { actions.onSelectAggregation(aggregation) },
-                                testTag = "searchConsole.performance.aggregation.${aggregation.name}",
-                            )
-                        }
-                    }
-                    SearchConsoleAggregationUi.entries
-                        .mapNotNull(query::aggregationRestriction)
-                        .distinct()
-                        .forEach { restriction ->
-                            Text(
-                                restriction,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    returnedAggregation?.let { returned ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.testTag("searchConsole.performance.returnedAggregation"),
-                        ) {
-                            Icon(Icons.Rounded.Verified, contentDescription = null, tint = SearchConsoleSuccess, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                "Google returned ${searchConsoleHumanized(returned)} aggregation",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                ThemedActionButton(
-                    text = "OPEN REPORT BUILDER",
-                    onClick = onOpenReportBuilder,
-                    modifier = Modifier.fillMaxWidth(),
-                    tone = ThemedActionTone.NEUTRAL,
-                    testTag = "searchConsole.performance.reportBuilder",
+    var showsMore by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(bottom = 22.dp).testTag("searchConsole.performance.query")) {
+        ChoiceChips(
+            choices = SearchConsoleDatePresetUi.entries.map {
+                Choice(it, it.displayLabel, testTag = "searchConsole.performance.preset.${it.name}")
+            },
+            selected = query.preset,
+            onSelected = { if (it == SearchConsoleDatePresetUi.CUSTOM) onOpenReportBuilder() else actions.onSelectDatePreset(it) },
+        )
+        Row(
+            Modifier.padding(top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SearchTypeMenu(query.searchType, actions.onSelectSearchType)
+            Text(
+                dateRangeLabel(query),
+                modifier = Modifier.weight(1f),
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
+            )
+            if (isLoading) LineProgress(color = Lines.colors.lineSites, contentDescription = "Updating performance")
+        }
+        DisclosureRow(
+            title = "More options",
+            isExpanded = showsMore,
+            onToggle = { showsMore = !showsMore },
+            testTag = "searchConsole.performance.advanced",
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        if (!showsMore) return@Column
+        OptionGroup(
+            title = "Data freshness",
+            note = if (query.dataState == SearchConsoleDataStateUi.HOURLY_ALL) {
+                "Hourly data adds the Hour dimension. Google keeps hourly rows for recent days only."
+            } else {
+                query.dataState.explanation
+            },
+        ) {
+            ChoiceChips(
+                choices = SearchConsoleDataStateUi.entries.map {
+                    Choice(it, it.displayLabel, testTag = "searchConsole.performance.dataState.${it.name}")
+                },
+                selected = query.dataState,
+                onSelected = actions.onSelectDataState,
+            )
+        }
+        OptionGroup(
+            title = "Aggregation",
+            note = SearchConsoleAggregationUi.entries.mapNotNull(query::aggregationRestriction).distinct().joinToString(" ")
+                .ifEmpty { "How Google groups the result rows." },
+        ) {
+            ChoiceFlow(
+                values = SearchConsoleAggregationUi.entries,
+                isSelected = { it == query.aggregation },
+                label = { it.displayLabel },
+                onSelect = actions.onSelectAggregation,
+                enabled = query::canSelectAggregation,
+                testTag = { "searchConsole.performance.aggregation.${it.name}" },
+            )
+            returnedAggregation?.let {
+                Text(
+                    "Google returned ${searchConsoleHumanized(it).lowercase()} aggregation",
+                    modifier = Modifier.padding(top = 8.dp).testTag("searchConsole.performance.returnedAggregation"),
+                    style = Lines.type.supporting,
+                    color = Lines.colors.textSecondary,
                 )
             }
         }
+        SecondaryButton(
+            "Open report builder",
+            onClick = onOpenReportBuilder,
+            modifier = Modifier.padding(top = 18.dp),
+            testTag = "searchConsole.performance.reportBuilder",
+        )
+    }
+}
+
+/** A labelled choice inside a form or a disclosure. */
+@Composable
+internal fun OptionGroup(title: String, modifier: Modifier = Modifier, note: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Text(
+            title,
+            modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp),
+            style = Lines.type.rowTitle,
+            color = Lines.colors.textPrimary,
+        )
+        content()
+        note?.let { Text(it, Modifier.padding(top = 8.dp), style = Lines.type.supporting, color = Lines.colors.textSecondary) }
     }
 }
 
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) { content() }
+private fun SearchTypeMenu(selected: SearchConsoleSearchTypeUi, onSelect: (SearchConsoleSearchTypeUi) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        MenuChip(
+            selected.displayLabel,
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { contentDescription = "Search type, ${selected.displayLabel}" },
+            testTag = "searchConsole.performance.searchType",
+        )
+        AppMenu(expanded, onDismissRequest = { expanded = false }) {
+            SearchConsoleSearchTypeUi.entries.forEach { type ->
+                AppMenuItem(
+                    type.displayLabel,
+                    onClick = {
+                        expanded = false
+                        onSelect(type)
+                    },
+                    isSelected = type == selected,
+                    testTag = "searchConsole.performance.searchType.${type.name}",
+                )
+            }
+        }
+    }
 }
 
 private fun dateRangeLabel(query: SearchConsolePerformanceQueryUi, locale: Locale = Locale.getDefault()): String {
-    val start = runCatching { LocalDate.parse(query.startDate) }.getOrNull() ?: return "${query.startDate} – ${query.endDate}"
-    val end = runCatching { LocalDate.parse(query.endDate) }.getOrNull() ?: return "${query.startDate} – ${query.endDate}"
-    return "${DateTimeFormatter.ofPattern("MMM d", locale).format(start)} – " +
+    val fallback = "${query.startDate} to ${query.endDate}"
+    val start = runCatching { LocalDate.parse(query.startDate) }.getOrNull() ?: return fallback
+    val end = runCatching { LocalDate.parse(query.endDate) }.getOrNull() ?: return fallback
+    return "${DateTimeFormatter.ofPattern("MMM d", locale).format(start)} to " +
         DateTimeFormatter.ofPattern("MMM d, yyyy", locale).format(end)
 }
 
+/** Four metrics that switch the line below them. */
 @Composable
-private fun AdaptiveMetrics(
-    performance: SearchConsolePerformanceUi,
-    selectedMetric: SearchConsoleMetricUi,
-    onSelectMetric: (SearchConsoleMetricUi) -> Unit,
-    regular: Boolean = false,
-) {
-    val values = listOf(
-        SearchConsoleMetricUi.CLICKS to performance.clicks,
-        SearchConsoleMetricUi.IMPRESSIONS to performance.impressions,
-        SearchConsoleMetricUi.CTR to performance.ctr,
-        SearchConsoleMetricUi.POSITION to performance.position,
-    )
-    // iOS uses four metric columns in regular width and two in compact width.
-    val columns = when {
-        LocalDensity.current.fontScale >= 1.35f -> 1
-        regular -> 4
-        else -> 2
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        values.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (metric, value) ->
-                    MetricCard(
-                        label = if (metric == SearchConsoleMetricUi.POSITION) "AVERAGE POSITION" else metric.displayLabel.uppercase(),
-                        value = metric.format(value),
-                        modifier = Modifier.weight(1f),
-                        selected = selectedMetric == metric,
-                        tint = metric.color,
-                        testTag = "searchConsole.performance.metric.${metric.name}",
-                    ) { onSelectMetric(metric) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MetricCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    selected: Boolean = false,
-    tint: Color = SearchConsoleAccent,
-    testTag: String? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    OffsetPanel(
-        modifier = modifier.heightIn(min = 102.dp),
-        color = (if (selected) tint else MaterialTheme.colorScheme.primary)
-            .copy(alpha = if (selected) 0.16f else 0.06f)
-            .compositeOver(MaterialTheme.colorScheme.surface),
-        borderColor = if (selected) tint else MaterialTheme.colorScheme.outline,
-        shadowColor = if (selected) tint else MaterialTheme.colorScheme.outline,
-        onClick = onClick,
-        testTag = testTag,
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-                .semantics {
-                    stateDescription = "$label, $value${if (selected) ", selected chart metric" else ""}"
-                    if (onClick != null) this.selected = selected
-                },
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                if (selected) {
-                    Box(
-                        Modifier
-                            .size(7.dp)
-                            .background(tint, RoundedCornerShape(50)),
-                    )
-                }
-            }
-            Text(value, style = MaterialTheme.typography.headlineLarge)
-        }
-    }
-}
-
-@Composable
-private fun PerformanceChartCard(
+private fun PerformanceTrend(
     performance: SearchConsolePerformanceUi,
     metric: SearchConsoleMetricUi,
+    onSelectMetric: (SearchConsoleMetricUi) -> Unit,
     isUpdating: Boolean,
-    scrubbedIndex: Int?,
-    onScrub: (Int?) -> Unit,
-    chartHeight: Dp = 220.dp,
+    regular: Boolean,
 ) {
-    val hourly = performance.timelineIsHourly ||
-        performance.timeline.firstOrNull()?.label?.contains('T') == true
-    val cadence = if (hourly) "Hourly" else "Daily"
-    val points = remember(performance.timeline, metric) {
-        performance.timeline.map { point ->
-            TimelineChartPoint(formatSearchConsoleTimelineLabel(point.label), point.metricValue(metric))
+    val isHourly = performance.timelineIsHourly || performance.timeline.firstOrNull()?.label?.contains('T') == true
+    val cadence = if (isHourly) "Hourly" else "Daily"
+    Column(Modifier.fillMaxWidth().testTag("searchConsole.performance.chartCard")) {
+        MetricTrio(
+            metrics = SearchConsoleMetricUi.entries.map {
+                Metric(it.displayLabel, it.format(performance.total(it)), testTag = "searchConsole.performance.metric.${it.name}")
+            },
+            selectedIndex = metric.ordinal,
+            onSelected = { onSelectMetric(SearchConsoleMetricUi.entries[it]) },
+            columns = if (regular) 4 else 2,
+        )
+        if (performance.timeline.size < 2) {
+            Text(
+                if (isUpdating) "Loading ${cadence.lowercase()} data." else "Google has no ${cadence.lowercase()} data for this property and period.",
+                modifier = Modifier.padding(top = 24.dp),
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
+            )
+            return@Column
         }
-    }
-    val selected = scrubbedIndex?.let(points::getOrNull)
-    val headline = selected?.value ?: searchConsoleHeadlineValue(performance.timeline, metric)
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = metric.color.copy(alpha = 0.35f),
-        testTag = "searchConsole.performance.chartCard",
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    SectionEyebrow("SEARCH PULSE")
-                    Text("$cadence ${metric.displayLabel.lowercase()}", style = MaterialTheme.typography.titleMedium)
-                }
-                if (isUpdating && points.isNotEmpty()) {
-                    Text("Updating", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (points.isEmpty()) {
-                Text(
-                    if (isUpdating) {
-                        "Loading ${cadence.lowercase()} performance…"
-                    } else {
-                        "Google returned no ${cadence.lowercase()} rows for this property, surface and date range."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.heightIn(min = 120.dp),
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(metric.format(headline), style = MaterialTheme.typography.headlineMedium)
-                    Spacer(Modifier.width(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (selected != null) metric.color.copy(alpha = 0.12f) else Color.Transparent,
-                    ) {
-                        Text(
-                            selected?.label ?: "Drag across the chart",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (selected != null) metric.color else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                SiteTimelineChart(
-                    points = points,
-                    accent = metric.color,
-                    formatValue = metric::format,
-                    description = "$cadence ${metric.displayLabel} chart. ${points.size} ${cadence.lowercase()} points. " +
-                        "Total ${metric.format(searchConsoleHeadlineValue(performance.timeline, metric))}.",
-                    modifier = Modifier.fillMaxWidth(),
-                    chartHeight = chartHeight,
-                    showArea = metric == SearchConsoleMetricUi.CLICKS || metric == SearchConsoleMetricUi.IMPRESSIONS,
-                    includeZero = metric != SearchConsoleMetricUi.POSITION,
-                    selectedIndex = scrubbedIndex,
-                    onSelectedIndexChange = onScrub,
-                    testTag = "searchConsole.performance.chart",
-                )
-                if (metric == SearchConsoleMetricUi.POSITION) {
-                    Text(
-                        "A lower average position is better.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        val points = remember(performance.timeline, metric) {
+            evenLinePoints(performance.timeline.map { formatSearchConsoleTimelineLabel(it.label) to it.metricValue(metric) })
         }
+        val isPosition = metric == SearchConsoleMetricUi.POSITION
+        val best = points.filter { it.value > 0.0 || !isPosition }.let { shown ->
+            if (isPosition) shown.minByOrNull(LinePoint::value) else shown.maxByOrNull(LinePoint::value)
+        } ?: points.last()
+        CaptionedLineChart(
+            points = points,
+            color = metric.color,
+            formatValue = metric::format,
+            formatAxis = { if (metric == SearchConsoleMetricUi.CTR) metric.format(it) else formatCompactAxisValue(it) },
+            idleValue = metric.format(best.value),
+            idleNote = if (isPosition) "at best on ${best.detail}, lower is better" else "at the peak on ${best.detail}",
+            contentDescription = "$cadence ${metric.displayLabel} chart. ${points.size} points. " +
+                "Overall ${metric.format(searchConsoleHeadlineValue(performance.timeline, metric))}.",
+            testTag = "searchConsole.performance.chart",
+            height = if (regular) 280.dp else 210.dp,
+            isInverted = isPosition,
+            modifier = Modifier.padding(top = 24.dp),
+        )
     }
 }
+
+private fun SearchConsolePerformanceUi.total(metric: SearchConsoleMetricUi): Double = when (metric) {
+    SearchConsoleMetricUi.CLICKS -> clicks
+    SearchConsoleMetricUi.IMPRESSIONS -> impressions
+    SearchConsoleMetricUi.CTR -> ctr
+    SearchConsoleMetricUi.POSITION -> position
+}
+
+private fun SearchConsoleBreakdownRowUi.value(metric: SearchConsoleMetricUi): Double = when (metric) {
+    SearchConsoleMetricUi.CLICKS -> clicks
+    SearchConsoleMetricUi.IMPRESSIONS -> impressions
+    SearchConsoleMetricUi.CTR -> ctr
+    SearchConsoleMetricUi.POSITION -> position
+}
+
+private val SearchConsoleSortFieldUi.metric: SearchConsoleMetricUi
+    get() = when (this) {
+        SearchConsoleSortFieldUi.DIMENSION, SearchConsoleSortFieldUi.CLICKS -> SearchConsoleMetricUi.CLICKS
+        SearchConsoleSortFieldUi.IMPRESSIONS -> SearchConsoleMetricUi.IMPRESSIONS
+        SearchConsoleSortFieldUi.CTR -> SearchConsoleMetricUi.CTR
+        SearchConsoleSortFieldUi.POSITION -> SearchConsoleMetricUi.POSITION
+    }
+
+/** The metric whose size the row lines show. A rank has no length, so sorting by it draws none. */
+private val SearchConsolePerformanceQueryUi.lineMetric: SearchConsoleMetricUi?
+    get() = sortField.metric.takeIf { it != SearchConsoleMetricUi.POSITION }
 
 @Composable
 private fun BreakdownHeader(
     query: SearchConsolePerformanceQueryUi,
     rowCount: Int,
+    wideTable: Boolean,
     onOpenFilterEditor: () -> Unit,
-    onToggleDimension: (SearchConsoleDimensionUi) -> Unit,
-    onSelectDimension: (SearchConsoleDimensionUi) -> Unit,
-    onRemoveFilter: (Int) -> Unit,
+    actions: SearchConsolePerformanceActions,
 ) {
-    var dimensionsMenu by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionEyebrow("BREAKDOWN", Modifier.weight(1f))
-            LabelChip(compactWholeNumber(rowCount.toLong()))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(
-                text = if (query.filters.isEmpty()) "Filter" else "Filters ${query.filters.size}",
-                icon = Icons.Rounded.FilterList,
+    Column(Modifier.padding(top = SectionGap, bottom = 12.dp)) {
+        SectionTitle("Breakdown", supporting = "${compactWholeNumber(rowCount.toLong())} ${if (rowCount == 1) "row" else "rows"}")
+        ChoiceChips(
+            choices = SearchConsoleDimensionUi.entries.map {
+                Choice<SearchConsoleDimensionUi?>(it, it.displayLabel, testTag = "searchConsole.breakdown.dimension.${it.name}")
+            },
+            // Several dimensions at once are a combination, not one of these.
+            selected = query.dimensions.singleOrNull(),
+            onSelected = { it?.let(actions.onSelectDimension) },
+        )
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuChip(
+                if (query.filters.isEmpty()) "Filter" else "Filters (${query.filters.size})",
                 onClick = onOpenFilterEditor,
                 testTag = "searchConsole.breakdown.filter",
             )
-            Box {
-                PillButton(
-                    text = "Dimensions ${query.dimensions.size}",
-                    icon = Icons.Rounded.GridView,
-                    onClick = { dimensionsMenu = true },
-                    testTag = "searchConsole.breakdown.dimensionsMenu",
-                )
-                DropdownMenu(expanded = dimensionsMenu, onDismissRequest = { dimensionsMenu = false }) {
-                    SearchConsoleDimensionUi.entries.forEach { dimension ->
-                        val checked = dimension in query.dimensions
-                        DropdownMenuItem(
-                            text = { Text(dimension.displayLabel) },
-                            leadingIcon = {
-                                Icon(
-                                    if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (checked) SearchConsoleAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            onClick = { onToggleDimension(dimension) },
-                            modifier = Modifier
-                                .semantics { selected = checked }
-                                .testTag("searchConsole.breakdown.dimensionToggle.${dimension.name}"),
-                        )
-                    }
-                }
-            }
-        }
-        ChipRow {
-            SearchConsoleDimensionUi.entries.forEach { dimension ->
-                SiteChoiceChip(
-                    label = dimension.displayLabel,
-                    selected = query.dimensions == listOf(dimension),
-                    accent = SearchConsoleAccent,
-                    onClick = { onSelectDimension(dimension) },
-                    testTag = "searchConsole.breakdown.dimension.${dimension.name}",
-                )
-            }
+            DimensionsMenu(query.dimensions, actions.onToggleDimension)
+            if (!wideTable) SortMenu(query, actions.onToggleSort)
         }
         if (query.dimensions.size > 1) {
             Text(
-                "Grouped by ${query.dimensions.joinToString(" + ") { it.displayLabel }}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                "Grouped by ${query.dimensions.joinToString(" and ") { it.displayLabel.lowercase() }}",
+                modifier = Modifier.padding(top = 6.dp),
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
             )
         }
-        if (query.filters.isNotEmpty()) {
-            ChipRow {
-                query.filters.forEachIndexed { index, filter ->
-                    AppliedFilterChip(filter, index) { onRemoveFilter(index) }
-                }
+        query.filters.forEachIndexed { index, filter ->
+            FilterRow(filter, onRemove = { actions.onRemoveFilter(index) }, Modifier.testTag("searchConsole.breakdown.filterChip.$index"))
+        }
+    }
+}
+
+@Composable
+private fun DimensionsMenu(selected: List<SearchConsoleDimensionUi>, onToggle: (SearchConsoleDimensionUi) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        MenuChip(
+            if (selected.size > 1) "Group by ${selected.size}" else "Group by",
+            onClick = { expanded = true },
+            testTag = "searchConsole.breakdown.dimensionsMenu",
+        )
+        AppMenu(expanded, onDismissRequest = { expanded = false }) {
+            SearchConsoleDimensionUi.entries.forEach { dimension ->
+                val isChecked = dimension in selected
+                AppMenuItem(
+                    dimension.displayLabel,
+                    onClick = { onToggle(dimension) },
+                    isSelected = isChecked,
+                    modifier = Modifier.semantics { this.selected = isChecked },
+                    testTag = "searchConsole.breakdown.dimensionToggle.${dimension.name}",
+                )
+            }
+        }
+    }
+}
+
+/** Choosing the current field again turns its direction around. */
+@Composable
+private fun SortMenu(query: SearchConsolePerformanceQueryUi, onToggleSort: (SearchConsoleSortFieldUi) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        MenuChip(
+            "Sort by ${query.sortField.displayLabel(query.dimensions).let { if (it == "CTR") it else it.lowercase() }}",
+            onClick = { expanded = true },
+            testTag = "searchConsole.breakdown.sortMenu",
+        )
+        AppMenu(expanded, onDismissRequest = { expanded = false }) {
+            SearchConsoleSortFieldUi.entries.forEach { field ->
+                val isActive = field == query.sortField
+                AppMenuItem(
+                    field.displayLabel(query.dimensions),
+                    onClick = {
+                        expanded = false
+                        onToggleSort(field)
+                    },
+                    trailing = if (isActive) ({ SortArrow(query.sortAscending) }) else null,
+                    modifier = Modifier.sortSemantics(isActive, query.sortAscending),
+                    testTag = "searchConsole.breakdown.sort.${field.name}",
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PillButton(text: String, icon: ImageVector, onClick: () -> Unit, testTag: String) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .heightIn(min = 40.dp)
-            .testTag(testTag),
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(text, style = MaterialTheme.typography.labelMedium)
-        }
+private fun SortArrow(isAscending: Boolean, modifier: Modifier = Modifier) {
+    Icon(
+        if (isAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+        contentDescription = null,
+        modifier = modifier.size(16.dp),
+        tint = Lines.colors.textPrimary,
+    )
+}
+
+private fun Modifier.sortSemantics(isActive: Boolean, isAscending: Boolean): Modifier = semantics {
+    selected = isActive
+    stateDescription = when {
+        !isActive -> "Not sorted"
+        isAscending -> "Sorted ascending"
+        else -> "Sorted descending"
+    }
+}
+
+private val TableColumns = listOf(
+    SearchConsoleSortFieldUi.CLICKS to 90.dp,
+    SearchConsoleSortFieldUi.IMPRESSIONS to 116.dp,
+    SearchConsoleSortFieldUi.CTR to 80.dp,
+    SearchConsoleSortFieldUi.POSITION to 90.dp,
+)
+
+@Composable
+private fun BreakdownTableHeader(query: SearchConsolePerformanceQueryUi, onToggleSort: (SearchConsoleSortFieldUi) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        SortHeader(SearchConsoleSortFieldUi.DIMENSION, query, onToggleSort, Modifier.weight(1f), Arrangement.Start)
+        TableColumns.forEach { (field, width) -> SortHeader(field, query, onToggleSort, Modifier.width(width), Arrangement.End) }
     }
 }
 
 @Composable
-private fun AppliedFilterChip(filter: SearchConsoleFilterUi, index: Int, onRemove: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = SearchConsoleAccent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface),
-        border = BorderStroke(0.5.dp, SearchConsoleAccent.copy(alpha = 0.5f)),
-        modifier = Modifier.testTag("searchConsole.breakdown.filterChip.$index"),
-    ) {
-        Row(Modifier.padding(start = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${filter.dimension.displayLabel} ${filter.operator.displayLabel.lowercase()} “${filter.expression}”",
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = filterChipTextWidth(filter)),
-            )
-            Surface(onClick = onRemove, color = Color.Transparent, modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Cancel, contentDescription = "Remove filter", modifier = Modifier.size(18.dp))
-                }
-            }
-        }
-    }
-}
-
-/** Keeps long regex filters from stretching the chip row; the full text is in the filter editor. */
-private fun filterChipTextWidth(filter: SearchConsoleFilterUi): Dp {
-    val characters = filter.dimension.displayLabel.length + filter.operator.displayLabel.length + filter.expression.length + 4
-    return (characters * 7).coerceIn(80, 260).dp
-}
-
-@Composable
-private fun BreakdownSortHeader(
-    query: SearchConsolePerformanceQueryUi,
-    wideTable: Boolean,
-    onToggleSort: (SearchConsoleSortFieldUi) -> Unit,
-) {
-    if (wideTable) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 46.dp)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SortHeaderCell(SearchConsoleSortFieldUi.DIMENSION, query, onToggleSort, Modifier.weight(1f), TextAlign.Start)
-                SortHeaderCell(SearchConsoleSortFieldUi.CLICKS, query, onToggleSort, Modifier.width(90.dp))
-                SortHeaderCell(SearchConsoleSortFieldUi.IMPRESSIONS, query, onToggleSort, Modifier.width(110.dp))
-                SortHeaderCell(SearchConsoleSortFieldUi.CTR, query, onToggleSort, Modifier.width(78.dp))
-                SortHeaderCell(SearchConsoleSortFieldUi.POSITION, query, onToggleSort, Modifier.width(86.dp))
-            }
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                "SORT BY · ${if (query.sortAscending) "ASCENDING" else "DESCENDING"}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ChipRow {
-                SearchConsoleSortFieldUi.entries.forEach { field ->
-                    SortHeaderCell(field, query, onToggleSort, Modifier, TextAlign.Center, chip = true)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SortHeaderCell(
+private fun SortHeader(
     field: SearchConsoleSortFieldUi,
     query: SearchConsolePerformanceQueryUi,
     onToggleSort: (SearchConsoleSortFieldUi) -> Unit,
     modifier: Modifier,
-    align: TextAlign = TextAlign.End,
-    chip: Boolean = false,
+    arrangement: Arrangement.Horizontal,
 ) {
-    val active = query.sortField == field
-    val label = field.displayLabel(query.dimensions)
-    Surface(
-        onClick = { onToggleSort(field) },
+    val isActive = query.sortField == field
+    Row(
         modifier = modifier
-            .heightIn(min = 40.dp)
-            .semantics {
-                role = Role.Button
-                selected = active
-                stateDescription = when {
-                    !active -> "Not sorted"
-                    query.sortAscending -> "Sorted ascending"
-                    else -> "Sorted descending"
-                }
-            }
-            .testTag("searchConsole.breakdown.sort.${field.name}"),
-        shape = RoundedCornerShape(if (chip) 50 else 8),
-        color = when {
-            chip && active -> SearchConsoleAccent.copy(alpha = 0.16f).compositeOver(MaterialTheme.colorScheme.surface)
-            chip -> MaterialTheme.colorScheme.surface
-            else -> Color.Transparent
-        },
-        border = if (chip) BorderStroke(0.5.dp, if (active) SearchConsoleAccent else MaterialTheme.colorScheme.outline) else null,
+            .testTag("searchConsole.breakdown.sort.${field.name}")
+            .clip(Lines.shapes.control)
+            .clickable(role = Role.Button) { onToggleSort(field) }
+            .sortSemantics(isActive, query.sortAscending)
+            .heightIn(min = 48.dp),
+        horizontalArrangement = arrangement,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.padding(horizontal = if (chip) 12.dp else 2.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = when (align) {
-                TextAlign.Start -> Arrangement.Start
-                TextAlign.Center -> Arrangement.Center
-                else -> Arrangement.End
-            },
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            if (active) {
-                Spacer(Modifier.width(3.dp))
-                Icon(
-                    if (query.sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
+        Text(
+            field.displayLabel(query.dimensions),
+            style = Lines.type.small,
+            color = if (isActive) Lines.colors.textPrimary else Lines.colors.textSecondary,
+            maxLines = 1,
+        )
+        if (isActive) SortArrow(query.sortAscending, Modifier.padding(start = 2.dp))
     }
 }
 
+/** A result row: its value, a line for its size, and the other numbers. */
 @Composable
 private fun BreakdownRow(
     row: SearchConsoleBreakdownRowUi,
-    dimensions: List<SearchConsoleDimensionUi>,
+    query: SearchConsolePerformanceQueryUi,
+    share: Float?,
     wideTable: Boolean,
-    index: Int,
+    modifier: Modifier,
 ) {
-    val value = remember(row, dimensions) { searchConsoleDimensionValue(row.keys, dimensions) }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("searchConsole.breakdown.row.$index"),
-        shape = RoundedCornerShape(12.dp),
-        color = if (index % 2 == 0) {
-            MaterialTheme.colorScheme.surface
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f).compositeOver(MaterialTheme.colorScheme.surface)
-        },
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+    val label = remember(row, query.dimensions) { searchConsoleDimensionValue(row.keys, query.dimensions) }
+    val color = query.sortField.metric.color
+    Column(modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SelectionContainer(Modifier.weight(1f).alignByBaseline()) {
+                Text(
+                    label,
+                    style = Lines.type.body,
+                    color = Lines.colors.textPrimary,
+                    maxLines = if (wideTable) 2 else 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (wideTable) {
+                TableColumns.forEach { (field, width) ->
+                    Text(
+                        field.metric.format(row.value(field.metric)),
+                        modifier = Modifier.width(width).alignByBaseline(),
+                        textAlign = TextAlign.End,
+                        style = Lines.type.supporting.tabular,
+                        color = if (field == query.sortField) Lines.colors.textPrimary else Lines.colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                Text(
+                    query.sortField.metric.format(row.value(query.sortField.metric)),
+                    modifier = Modifier.alignByBaseline(),
+                    style = Lines.type.supporting.copy(fontWeight = FontWeight.SemiBold).tabular,
+                    color = Lines.colors.textPrimary,
+                    maxLines = 1,
+                )
+            }
+        }
+        share?.let { FilledLine(it, color, Modifier.padding(top = 7.dp)) }
+        if (!wideTable) {
+            Text(
+                SearchConsoleMetricUi.entries.filter { it != query.sortField.metric }.joinToString(", ") { metric ->
+                    val value = metric.format(row.value(metric))
+                    when (metric) {
+                        SearchConsoleMetricUi.CLICKS -> "$value clicks"
+                        SearchConsoleMetricUi.IMPRESSIONS -> "$value impressions"
+                        SearchConsoleMetricUi.CTR -> "$value CTR"
+                        SearchConsoleMetricUi.POSITION -> "position $value"
+                    }
+                },
+                modifier = Modifier.padding(top = 7.dp),
+                style = Lines.type.small,
+                color = Lines.colors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PerformancePagination(page: SearchConsoleBreakdownPageUi, isLoading: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (wideTable) {
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SelectionContainer(Modifier.weight(1f)) {
-                    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                MetricCell(SearchConsoleMetricUi.CLICKS.format(row.clicks), 90.dp)
-                MetricCell(SearchConsoleMetricUi.IMPRESSIONS.format(row.impressions), 110.dp)
-                MetricCell(SearchConsoleMetricUi.CTR.format(row.ctr), 78.dp)
-                MetricCell(SearchConsoleMetricUi.POSITION.format(row.position), 86.dp)
-            }
-        } else {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SelectionContainer {
-                    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    RowMetric("Clicks", SearchConsoleMetricUi.CLICKS.format(row.clicks), Modifier.weight(1f))
-                    RowMetric("Impressions", SearchConsoleMetricUi.IMPRESSIONS.format(row.impressions), Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    RowMetric("CTR", SearchConsoleMetricUi.CTR.format(row.ctr), Modifier.weight(1f))
-                    RowMetric("Position", SearchConsoleMetricUi.POSITION.format(row.position), Modifier.weight(1f))
-                }
-            }
+        Column(Modifier.weight(1f)) {
+            Text(
+                "${compactWholeNumber(page.firstRow.toLong())} to ${compactWholeNumber(page.lastRow.toLong())} " +
+                    "of ${compactWholeNumber(page.totalRows.toLong())}",
+                style = Lines.type.supporting,
+                color = Lines.colors.textPrimary,
+            )
+            Text(
+                "Page ${page.page + 1} of ${page.totalPages.coerceAtLeast(1)}",
+                style = Lines.type.small,
+                color = Lines.colors.textSecondary,
+            )
         }
-    }
-}
-
-@Composable
-private fun MetricCell(text: String, width: Dp) {
-    Text(
-        text,
-        modifier = Modifier.width(width),
-        textAlign = TextAlign.End,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-    )
-}
-
-@Composable
-private fun RowMetric(label: String, value: String, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun PerformancePagination(
-    page: SearchConsoleBreakdownPageUi,
-    isLoading: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-) {
-    OffsetPanel(modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)) {
-        Row(
-            Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ThemedGlassControl(
-                modifier = Modifier.size(48.dp),
-                enabled = page.hasPrevious && !isLoading,
-                onClick = onPrevious,
-                testTag = "searchConsole.performance.previousPage",
-            ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous report page")
-                }
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "${compactWholeNumber(page.firstRow.toLong())}–${compactWholeNumber(page.lastRow.toLong())} of ${compactWholeNumber(page.totalRows.toLong())}",
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Text(
-                    "Page ${page.page + 1} of ${page.totalPages.coerceAtLeast(1)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ThemedGlassControl(
-                modifier = Modifier.size(48.dp),
-                enabled = page.hasNext && !isLoading,
-                onClick = onNext,
-                testTag = "searchConsole.performance.nextPage",
-            ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next report page")
-                }
-            }
-        }
+        CapsuleControl(
+            onClick = onPrevious,
+            modifier = Modifier.size(48.dp),
+            enabled = page.hasPrevious && !isLoading,
+            testTag = "searchConsole.performance.previousPage",
+        ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous report page") }
+        CapsuleControl(
+            onClick = onNext,
+            modifier = Modifier.size(48.dp),
+            enabled = page.hasNext && !isLoading,
+            testTag = "searchConsole.performance.nextPage",
+        ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next report page") }
     }
 }
 
 // MARK: - Sitemaps
 
-private fun LazyListScope.sitemapItems(
-    resource: SearchConsoleResourceUi<List<SearchConsoleSitemapUi>>?,
-    columns: Int = 1,
-) {
-    when (resource) {
-        null -> item { EmptyPanel("Sitemaps have not loaded yet.") }
-        is SearchConsoleResourceUi.Unavailable -> item {
-            FeedbackPanel("Couldn’t load sitemaps", resource.message, MaterialTheme.colorScheme.error)
+private fun LazyListScope.sitemapItems(resource: SearchConsoleResourceUi<List<SearchConsoleSitemapUi>>?, columns: Int) {
+    val available = when (resource) {
+        null -> {
+            item { EmptyState("No sitemap data yet", message = null) }
+            return
         }
-        is SearchConsoleResourceUi.Available -> {
-            resource.warning?.let { warning ->
-                item { FeedbackPanel("Partial sitemaps", warning, SearchConsoleWarning) }
-            }
-            val sitemaps = resource.value.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.path })
-            item { SitemapAggregateSummary(sitemaps) }
-            if (sitemaps.isEmpty()) {
-                item {
-                    EmptyPanel(
-                        title = "No submitted sitemaps",
-                        message = "Search Console did not return any submitted sitemaps for this property.",
-                    )
-                }
-            } else {
-                adaptiveGridItems(sitemaps, columns, key = SearchConsoleSitemapUi::path, spacing = 14.dp) { sitemap ->
-                    SitemapCard(sitemap)
-                }
-            }
+        is SearchConsoleResourceUi.Unavailable -> {
+            problem("Couldn’t load sitemaps", resource.message)
+            return
         }
+        is SearchConsoleResourceUi.Available -> resource
     }
+    available.warning?.let { problem("Some sitemaps are missing", it, StatusTone.WARNING) }
+    val sitemaps = available.value.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.path })
+    if (sitemaps.isEmpty()) {
+        item { EmptyState("No sitemaps submitted", "Submit one in Search Console to help Google find your pages.") }
+        return
+    }
+    item { SitemapTotals(sitemaps) }
+    railItems(sitemaps, SearchConsoleSitemapUi::path, columns) { sitemap, position, modifier -> SitemapRow(sitemap, position, modifier) }
 }
 
 @Composable
-private fun SitemapAggregateSummary(sitemaps: List<SearchConsoleSitemapUi>) {
+private fun SitemapTotals(sitemaps: List<SearchConsoleSitemapUi>) {
     val submitted = sitemaps.sumOf { sitemap -> sitemap.contents.sumOf(SearchConsoleSitemapContentUi::submitted) }
     val indexed = sitemaps.sumOf { sitemap -> sitemap.contents.sumOf { it.indexed ?: 0L } }
     val issues = sitemaps.sumOf { it.errors + it.warnings }
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        borderColor = SearchConsoleAccent.copy(alpha = 0.20f),
-        testTag = "searchConsole.sitemaps.summary",
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                SectionEyebrow("SITEMAP COVERAGE")
-                Text("Submitted discovery files", style = MaterialTheme.typography.titleMedium)
-            }
-            val stats = listOf(
-                Triple("Sitemaps", compactWholeNumber(sitemaps.size.toLong()), SearchConsoleAccent),
-                Triple("Submitted URLs", compactNumber(submitted.toDouble()), SearchConsoleAccent),
-                Triple("Indexed URLs", compactNumber(indexed.toDouble()), SearchConsoleAccent),
-                Triple("Issues", compactWholeNumber(issues), if (issues > 0) SearchConsoleWarning else SearchConsoleSuccess),
+    Column(Modifier.padding(bottom = 16.dp).testTag("searchConsole.sitemaps.summary")) {
+        MetricTrio(
+            listOf(
+                Metric("Submitted", compactNumber(submitted.toDouble())),
+                Metric("Indexed", compactNumber(indexed.toDouble())),
+                Metric("Issues", compactWholeNumber(issues)),
+            ),
+        )
+        Text(
+            if (sitemaps.size == 1) "URLs from 1 sitemap" else "URLs from ${compactWholeNumber(sitemaps.size.toLong())} sitemaps",
+            modifier = Modifier.padding(top = 12.dp),
+            style = Lines.type.supporting,
+            color = Lines.colors.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun SitemapRow(sitemap: SearchConsoleSitemapUi, position: RailPosition, modifier: Modifier) {
+    var isExpanded by rememberSaveable(sitemap.path) { mutableStateOf(false) }
+    val problem = when {
+        sitemap.errors > 0 -> countLabel(sitemap.errors, "error") to StatusTone.DANGER
+        sitemap.warnings > 0 -> countLabel(sitemap.warnings, "warning") to StatusTone.WARNING
+        sitemap.isPending -> "Waiting for Google to process it" to StatusTone.PROGRESS
+        else -> null
+    }
+    DotRailRow(position, Lines.colors.lineSites, modifier.testTag("searchConsole.sitemap.${sitemap.path}")) {
+        SelectionContainer {
+            Text(
+                sitemap.path,
+                style = Lines.type.rowTitle,
+                color = Lines.colors.textPrimary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
-            stats.chunked(if (LocalDensity.current.fontScale >= 1.35f) 1 else 2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    row.forEach { (label, value, tint) -> CompactStat(label, value, Modifier.weight(1f), tint) }
-                }
-            }
+        }
+        SupportingText(
+            listOfNotNull(
+                sitemap.kind,
+                sitemap.lastDownloaded?.let { "read ${formatSearchConsoleTimelineLabel(it)}" },
+            ).joinToString(", "),
+        )
+        problem?.let { (text, tone) -> StatusText(text, tone, Modifier.padding(top = 5.dp)) }
+        DisclosureRow(
+            title = "Details",
+            isExpanded = isExpanded,
+            onToggle = { isExpanded = !isExpanded },
+            testTag = "searchConsole.sitemap.details.${sitemap.path}",
+        )
+        if (!isExpanded) return@DotRailRow
+        FilledGroup {
+            GroupItems(
+                listOf(
+                    "Type" to sitemap.kind,
+                    "Pending" to if (sitemap.isPending) "Yes" else "No",
+                    "Last submitted" to formatSearchConsoleTimestamp(sitemap.lastSubmitted),
+                    "Last read" to formatSearchConsoleTimestamp(sitemap.lastDownloaded),
+                    "Warnings" to compactWholeNumber(sitemap.warnings),
+                    "Errors" to compactWholeNumber(sitemap.errors),
+                ) + sitemap.contents.map { content ->
+                    val indexed = content.indexed?.let { ", ${compactWholeNumber(it)} indexed" }.orEmpty()
+                    searchConsoleHumanized(content.type) to "${compactWholeNumber(content.submitted)} submitted$indexed"
+                },
+            ) { (label, value) -> DetailRow(label, value) }
+        }
+        if (sitemap.contents.isEmpty()) {
+            Text(
+                "Google didn’t include content counts for this sitemap.",
+                modifier = Modifier.padding(top = 10.dp),
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
+            )
         }
     }
 }
 
-@Composable
-private fun SitemapCard(sitemap: SearchConsoleSitemapUi) {
-    var expanded by rememberSaveable(sitemap.path) { mutableStateOf(false) }
-    val issueCount = sitemap.errors + sitemap.warnings
-    val (statusText, statusColor) = when {
-        sitemap.isPending -> "Pending" to SearchConsoleAccent
-        sitemap.errors > 0 -> "Errors" to SearchConsoleDanger
-        sitemap.warnings > 0 -> "Warnings" to SearchConsoleWarning
-        else -> "Processed" to SearchConsoleSuccess
-    }
-    OffsetPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 128.dp),
-        color = if (sitemap.errors > 0) {
-            MaterialTheme.colorScheme.error.copy(alpha = 0.06f).compositeOver(MaterialTheme.colorScheme.surface)
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        testTag = "searchConsole.sitemap.${sitemap.path}",
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                IconTile(Icons.AutoMirrored.Rounded.Rule, SearchConsoleAccent, size = 40)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SelectionContainer {
-                        Text(
-                            sitemap.path,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        if (sitemap.isIndex) "Sitemap index" else searchConsoleHumanized(sitemap.type ?: "Sitemap"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                StatusPill(statusText, statusColor)
-            }
-            Row(Modifier.fillMaxWidth()) {
-                SitemapStat("Contents", sitemap.contents.size.toLong(), Modifier.weight(1f))
-                SitemapStat("Warnings", sitemap.warnings, Modifier.weight(1f))
-                SitemapStat("Errors", sitemap.errors, Modifier.weight(1f))
-            }
-            Surface(
-                onClick = { expanded = !expanded },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-                    .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-                    .testTag("searchConsole.sitemap.details.${sitemap.path}"),
-                color = Color.Transparent,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (expanded) "Hide complete details" else "Show complete details",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = SearchConsoleAccent,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (issueCount > 0) {
-                        Text("${compactWholeNumber(issueCount)} issues", style = MaterialTheme.typography.labelMedium, color = statusColor)
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Icon(
-                        if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = if (expanded) "Collapse sitemap" else "Expand sitemap",
-                    )
-                }
-            }
-            if (expanded) {
-                LabeledValue("Pending", if (sitemap.isPending) "Yes" else "No")
-                LabeledValue("Sitemap index", if (sitemap.isIndex) "Yes" else "No")
-                LabeledValue("Type", searchConsoleHumanized(sitemap.type ?: "Not reported"))
-                LabeledValue("Last submitted", formatSearchConsoleTimestamp(sitemap.lastSubmitted))
-                LabeledValue("Last downloaded", formatSearchConsoleTimestamp(sitemap.lastDownloaded))
-                LabeledValue("Warnings", compactWholeNumber(sitemap.warnings))
-                LabeledValue("Errors", compactWholeNumber(sitemap.errors))
-                SectionEyebrow("CONTENT COUNTS")
-                if (sitemap.contents.isEmpty()) {
-                    Text(
-                        "Google did not include content counts for this sitemap.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                sitemap.contents.forEach { content ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(searchConsoleHumanized(content.type), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(compactWholeNumber(content.submitted), style = MaterialTheme.typography.labelLarge)
-                            Text("Submitted", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(content.indexed?.let(::compactWholeNumber) ?: "—", style = MaterialTheme.typography.labelLarge)
-                            Text("Indexed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                SelectionContainer {
-                    Text(
-                        sitemap.path,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
+private val SearchConsoleSitemapUi.kind: String
+    get() = if (isIndex) "Sitemap index" else searchConsoleHumanized(type ?: "Sitemap")
 
-@Composable
-private fun SitemapStat(label: String, value: Long, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(compactWholeNumber(value), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+private fun countLabel(count: Long, noun: String): String = "${compactWholeNumber(count)} $noun${if (count == 1L) "" else "s"}"
 
 // MARK: - URL inspection
 
@@ -1338,263 +918,154 @@ private fun LazyListScope.inspectionItems(
     state: SearchConsoleUiState,
     onInspectionUrlChange: (String) -> Unit,
     onInspect: () -> Unit,
-    twoPane: Boolean = false,
+    twoPane: Boolean,
 ) {
-    item {
-        OffsetPanel(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 178.dp),
-            borderColor = SearchConsoleAccent.copy(alpha = 0.20f),
-        ) {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    SectionEyebrow("URL INSPECTION")
-                    Text("Check Google’s latest indexed view", style = MaterialTheme.typography.titleMedium)
-                }
-                ThemedAuthTextField(
-                    value = state.inspectionUrl,
-                    onValueChange = onInspectionUrlChange,
-                    label = "Fully-qualified URL",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("searchConsole.inspectionUrl"),
-                    enabled = !state.isInspecting,
-                )
-                ThemedActionButton(
-                    text = if (state.isInspecting) "INSPECTING…" else "INSPECT URL",
-                    onClick = onInspect,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.inspectionUrl.isNotBlank() && !state.isInspecting,
-                    isBusy = state.isInspecting,
-                    testTag = "searchConsole.inspect",
-                )
-            }
+    item(key = "inspection.input") {
+        Column(Modifier.padding(bottom = 12.dp).widthIn(max = 620.dp)) {
+            SectionTitle("Inspect a page", supporting = "See how Google last crawled and indexed it.")
+            ThemedAuthTextField(
+                value = state.inspectionUrl,
+                onValueChange = onInspectionUrlChange,
+                label = "Full address of the page",
+                modifier = Modifier.fillMaxWidth().testTag("searchConsole.inspectionUrl"),
+                enabled = !state.isInspecting,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search, autoCorrectEnabled = false),
+            )
+            PrimaryButton(
+                if (state.isInspecting) "Inspecting" else "Inspect page",
+                onClick = onInspect,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                enabled = state.inspectionUrl.isNotBlank() && !state.isInspecting,
+                isBusy = state.isInspecting,
+                testTag = "searchConsole.inspect",
+            )
         }
     }
-    state.inspectionError?.let { message ->
-        item { FeedbackPanel("URL inspection failed", message, MaterialTheme.colorScheme.error) }
-    }
-    val inspection = state.inspection
-    if (inspection == null) {
-        if (!state.isInspecting) {
-            item {
-                EmptyPanel(
-                    title = "Inspect any URL",
-                    message = "Enter a URL inside the selected property to see Google’s index, AMP, mobile usability and rich-result findings.",
-                )
-            }
-        }
-        return
-    }
-    item { InspectionSummaryCard(inspection, state.inspectionUrl) }
+    state.inspectionError?.let { problem("Couldn’t inspect this page", it) }
+    val inspection = state.inspection ?: return
+    item(key = "inspection.summary") { InspectionSummary(inspection, state.inspectionUrl) }
     if (twoPane) {
         item(key = "inspection.panes") {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .testTag("searchConsole.inspection.twoPane"),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (inspection.hasIndexStatus) {
-                        IndexStatusCard(inspection)
-                    } else {
-                        EmptyPanel(title = "Index status", message = "Google did not return an index-status result.")
-                    }
-                    inspection.amp?.let { amp -> AmpCard(amp) }
+            Row(Modifier.testTag("searchConsole.inspection.twoPane"), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                Column(Modifier.weight(1.2f)) {
+                    IndexStatus(inspection)
+                    inspection.amp?.let { AmpFindings(it) }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (inspection.hasMobileResult) {
-                        InspectionCard(
-                            icon = Icons.Rounded.PhoneAndroid,
-                            title = "Mobile usability",
-                            verdict = inspection.mobileVerdict,
-                            testTag = "searchConsole.inspection.mobile",
-                        ) {
-                            IssueList("Mobile issues", inspection.issues.filter { it.area == SearchConsoleInspectionAreaUi.MOBILE })
-                        }
-                    }
-                    if (inspection.hasRichResults) RichResultsCard(inspection)
-                    if (inspection.amp == null && !inspection.hasMobileResult && !inspection.hasRichResults) {
-                        EmptyPanel(
-                            title = "Enhancements",
-                            message = "Google did not return AMP, mobile-usability or rich-result findings for this URL.",
-                        )
-                    }
-                }
+                Column(Modifier.weight(1f)) { Enhancements(inspection) }
             }
         }
-        return
-    }
-    item {
-        if (inspection.hasIndexStatus) {
-            IndexStatusCard(inspection)
-        } else {
-            EmptyPanel(title = "Index status", message = "Google did not return an index-status result.")
-        }
-    }
-    inspection.amp?.let { amp -> item { AmpCard(amp) } }
-    if (inspection.hasMobileResult) {
-        item {
-            InspectionCard(
-                icon = Icons.Rounded.PhoneAndroid,
-                title = "Mobile usability",
-                verdict = inspection.mobileVerdict,
-                testTag = "searchConsole.inspection.mobile",
-            ) {
-                IssueList("Mobile issues", inspection.issues.filter { it.area == SearchConsoleInspectionAreaUi.MOBILE })
-            }
-        }
-    }
-    if (inspection.hasRichResults) {
-        item { RichResultsCard(inspection) }
-    }
-    if (inspection.amp == null && !inspection.hasMobileResult && !inspection.hasRichResults) {
-        item {
-            EmptyPanel(
-                title = "Enhancements",
-                message = "Google did not return AMP, mobile-usability or rich-result findings for this URL.",
-            )
-        }
+    } else {
+        item(key = "inspection.index") { IndexStatus(inspection) }
+        inspection.amp?.let { amp -> item(key = "inspection.amp") { AmpFindings(amp) } }
+        item(key = "inspection.enhancements") { Column { Enhancements(inspection) } }
     }
 }
 
 @Composable
-private fun InspectionSummaryCard(inspection: SearchConsoleInspectionUi, fallbackUrl: String) {
+private fun InspectionSummary(inspection: SearchConsoleInspectionUi, fallbackUrl: String) {
     val uriHandler = LocalUriHandler.current
     val haptic = LocalHapticFeedback.current
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = SearchConsoleAccent.copy(alpha = 0.08f).compositeOver(MaterialTheme.colorScheme.surface),
-        borderColor = SearchConsoleAccent.copy(alpha = 0.25f),
-        testTag = "searchConsole.inspection.summary",
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                IconTile(Icons.AutoMirrored.Rounded.FactCheck, SearchConsoleAccent, size = 42)
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SectionEyebrow("INSPECTED URL")
+    Column(Modifier.padding(top = SectionGap - 12.dp).testTag("searchConsole.inspection.summary")) {
+        inspection.coverageState?.let { Text(it, style = Lines.type.title, color = Lines.colors.textPrimary) }
+        SelectionContainer {
+            Text(
+                inspection.inspectedUrl ?: fallbackUrl,
+                modifier = Modifier.padding(top = 6.dp),
+                style = Lines.type.code,
+                color = Lines.colors.textSecondary,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        inspection.inspectionResultLink?.let { link ->
+            SecondaryButton(
+                "Open in Search Console",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    uriHandler.openUri(link)
+                },
+                modifier = Modifier.padding(top = 16.dp),
+                testTag = "searchConsole.inspection.openResult",
+                trailing = { ExternalLinkIcon(tint = Lines.colors.textSecondary) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun IndexStatus(inspection: SearchConsoleInspectionUi) {
+    InspectionSection("Index status", inspection.verdict, "searchConsole.inspection.index") {
+        if (!inspection.hasIndexStatus) {
+            Note("Google returned no index status for this page.")
+            return@InspectionSection
+        }
+        Findings(
+            "Coverage" to inspection.coverageState,
+            "Indexing" to inspection.indexingState?.let(::searchConsoleHumanized),
+            "Robots.txt" to inspection.robotsTxtState?.let(::searchConsoleHumanized),
+            "Page fetch" to inspection.pageFetchState?.let(::searchConsoleHumanized),
+            "Crawled as" to inspection.crawledAs?.let(::searchConsoleHumanized),
+            "Last crawl" to formatSearchConsoleTimestamp(inspection.lastCrawlTime),
+            "Google’s canonical address" to inspection.googleCanonical,
+            "Your canonical address" to inspection.userCanonical,
+            "Sitemaps" to inspection.sitemaps.joinToString("\n").ifEmpty { "None reported" },
+            "Pages that link here" to inspection.referringUrls.joinToString("\n").ifEmpty { "None reported" },
+        )
+    }
+}
+
+@Composable
+private fun AmpFindings(amp: SearchConsoleAmpInspectionUi) {
+    InspectionSection("AMP", amp.verdict, "searchConsole.inspection.amp") {
+        Findings(
+            "AMP address" to amp.ampUrl,
+            "Index status" to amp.indexStatusVerdict?.let(::searchConsoleHumanized),
+            "Indexing" to amp.indexingState?.let(::searchConsoleHumanized),
+            "Robots.txt" to amp.robotsTxtState?.let(::searchConsoleHumanized),
+            "Page fetch" to amp.pageFetchState?.let(::searchConsoleHumanized),
+            "Last crawl" to formatSearchConsoleTimestamp(amp.lastCrawlTime),
+        )
+        IssueList(amp.issues)
+    }
+}
+
+@Composable
+private fun Enhancements(inspection: SearchConsoleInspectionUi) {
+    if (inspection.hasMobileResult) {
+        InspectionSection("Mobile usability", inspection.mobileVerdict, "searchConsole.inspection.mobile") {
+            IssueList(inspection.issues.filter { it.area == SearchConsoleInspectionAreaUi.MOBILE })
+        }
+    }
+    if (inspection.hasRichResults) RichResults(inspection)
+    if (inspection.amp == null && !inspection.hasMobileResult && !inspection.hasRichResults) {
+        InspectionSection("Enhancements", verdict = null, testTag = "searchConsole.inspection.enhancements") {
+            Note("Google returned no AMP, mobile usability or rich result findings for this page.")
+        }
+    }
+}
+
+@Composable
+private fun RichResults(inspection: SearchConsoleInspectionUi) {
+    InspectionSection("Rich results", inspection.richResultsVerdict, "searchConsole.inspection.richResults") {
+        if (inspection.richResultTypes.isEmpty()) Note("Google found no rich result types on this page.")
+        inspection.richResultTypes.forEachIndexed { index, type ->
+            Column(Modifier.padding(top = if (index == 0) 0.dp else 18.dp).testTag("searchConsole.inspection.richType.${type.type}")) {
+                Text(searchConsoleHumanized(type.type), style = Lines.type.rowTitle, color = Lines.colors.textPrimary)
+                Text(
+                    "${countLabel(type.items.size.toLong(), "item")}, ${countLabel(type.issueCount.toLong(), "issue")}",
+                    style = Lines.type.supporting,
+                    color = if (type.issueCount > 0) Lines.colors.warning else Lines.colors.textSecondary,
+                )
+                type.items.forEachIndexed { itemIndex, item ->
                     SelectionContainer {
                         Text(
-                            inspection.inspectedUrl ?: fallbackUrl,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
+                            item.name ?: "Item ${itemIndex + 1}",
+                            modifier = Modifier.padding(top = 8.dp),
+                            style = Lines.type.body,
+                            color = Lines.colors.textPrimary,
                         )
                     }
-                }
-            }
-            ChipRow {
-                inspection.verdict?.let { StatusPill("Index ${searchConsoleHumanized(it)}", searchConsoleVerdictColor(it)) }
-                inspection.ampVerdict?.let { StatusPill("AMP ${searchConsoleHumanized(it)}", searchConsoleVerdictColor(it)) }
-                inspection.richResultsVerdict?.let {
-                    StatusPill("Rich results ${searchConsoleHumanized(it)}", searchConsoleVerdictColor(it))
-                }
-            }
-            inspection.inspectionResultLink?.let { link ->
-                ThemedActionButton(
-                    text = "OPEN THIS RESULT IN SEARCH CONSOLE",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        uriHandler.openUri(link)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    tone = ThemedActionTone.NEUTRAL,
-                    testTag = "searchConsole.inspection.openResult",
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun IndexStatusCard(inspection: SearchConsoleInspectionUi) {
-    InspectionCard(
-        icon = Icons.Rounded.Verified,
-        title = "Index status",
-        verdict = inspection.verdict,
-        testTag = "searchConsole.inspection.index",
-    ) {
-        LabeledValue("Coverage", inspection.coverageState ?: "Not reported")
-        LabeledValue("Indexing", searchConsoleHumanized(inspection.indexingState ?: "Not reported"))
-        LabeledValue("Robots.txt", searchConsoleHumanized(inspection.robotsTxtState ?: "Not reported"))
-        LabeledValue("Page fetch", searchConsoleHumanized(inspection.pageFetchState ?: "Not reported"))
-        LabeledValue("Crawled as", searchConsoleHumanized(inspection.crawledAs ?: "Not reported"))
-        LabeledValue("Last crawl", formatSearchConsoleTimestamp(inspection.lastCrawlTime))
-        LabeledValue("Google canonical", inspection.googleCanonical ?: "Not reported", monospace = inspection.googleCanonical != null)
-        LabeledValue("User canonical", inspection.userCanonical ?: "Not reported", monospace = inspection.userCanonical != null)
-        StringList("Sitemaps", inspection.sitemaps)
-        StringList("Referring URLs", inspection.referringUrls)
-    }
-}
-
-@Composable
-private fun AmpCard(amp: SearchConsoleAmpInspectionUi) {
-    InspectionCard(
-        icon = Icons.Rounded.Bolt,
-        title = "AMP",
-        verdict = amp.verdict,
-        testTag = "searchConsole.inspection.amp",
-    ) {
-        LabeledValue("AMP URL", amp.ampUrl ?: "Not reported", monospace = amp.ampUrl != null)
-        LabeledValue("Index status", searchConsoleHumanized(amp.indexStatusVerdict ?: "Not reported"))
-        LabeledValue("Indexing", searchConsoleHumanized(amp.indexingState ?: "Not reported"))
-        LabeledValue("Robots.txt", searchConsoleHumanized(amp.robotsTxtState ?: "Not reported"))
-        LabeledValue("Page fetch", searchConsoleHumanized(amp.pageFetchState ?: "Not reported"))
-        LabeledValue("Last crawl", formatSearchConsoleTimestamp(amp.lastCrawlTime))
-        IssueList("AMP issues", amp.issues)
-    }
-}
-
-@Composable
-private fun RichResultsCard(inspection: SearchConsoleInspectionUi) {
-    InspectionCard(
-        icon = Icons.Rounded.AutoAwesome,
-        title = "Rich results",
-        verdict = inspection.richResultsVerdict,
-        testTag = "searchConsole.inspection.richResults",
-    ) {
-        if (inspection.richResultTypes.isEmpty()) {
-            Text(
-                "Google did not report any detected rich-result types.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        inspection.richResultTypes.forEach { type ->
-            Column(
-                Modifier.testTag("searchConsole.inspection.richType.${type.type}"),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(searchConsoleHumanized(type.type), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(
-                        "${compactWholeNumber(type.items.size.toLong())} item${if (type.items.size == 1) "" else "s"} · " +
-                            "${type.issueCount} issue${if (type.issueCount == 1) "" else "s"}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (type.issueCount > 0) SearchConsoleWarning else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                type.items.forEachIndexed { index, item ->
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SelectionContainer {
-                                Text(item.name ?: "Detected item ${index + 1}", style = MaterialTheme.typography.labelLarge)
-                            }
-                            IssueList("Item issues", item.issues)
-                        }
-                    }
+                    if (item.issues.isNotEmpty()) IssueList(item.issues)
                 }
             }
         }
@@ -1602,206 +1073,67 @@ private fun RichResultsCard(inspection: SearchConsoleInspectionUi) {
 }
 
 @Composable
-private fun InspectionCard(
-    icon: ImageVector,
-    title: String,
-    verdict: String?,
-    testTag: String,
-    content: @Composable () -> Unit,
-) {
-    val tone = searchConsoleVerdictColor(verdict)
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        borderColor = if (verdict == null) MaterialTheme.colorScheme.outline else tone.copy(alpha = 0.55f),
-        testTag = testTag,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(icon, if (verdict == null) MaterialTheme.colorScheme.outline else tone, size = 36)
-                Spacer(Modifier.width(10.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                verdict?.let { StatusPill(searchConsoleHumanized(it), tone) }
-            }
-            content()
-        }
-    }
-}
-
-@Composable
-private fun StringList(title: String, values: List<String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-        if (values.isEmpty()) {
-            Text("None reported", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    values.forEach { value ->
-                        Text(
-                            "• $value",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IssueList(title: String, issues: List<SearchConsoleInspectionIssueUi>) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-        if (issues.isEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SearchConsoleSuccess, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("No issues reported", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        issues.forEach { issue ->
-            val severe = issue.severity?.lowercase(Locale.ROOT)?.let { severity ->
-                listOf("error", "fail", "critical", "invalid").any(severity::contains)
-            } == true
-            val tint = if (severe) SearchConsoleDanger else SearchConsoleWarning
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(
-                    if (severe) Icons.Rounded.ErrorOutline else Icons.Rounded.WarningAmber,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .padding(top = 2.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                SelectionContainer(Modifier.weight(1f)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(issue.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-                        issue.detail?.takeIf(String::isNotBlank)?.let {
-                            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        issue.severity?.let {
-                            Text(searchConsoleHumanized(it), style = MaterialTheme.typography.labelSmall, color = tint)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Dialog helpers shared by the report builder and filter editor
-
-@Composable
-internal fun DialogHeader(title: String, subtitle: String, icon: ImageVector, onDismiss: () -> Unit, closeTag: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconTile(icon, SearchConsoleAccent)
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(
-                subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        ThemedGlassControl(
-            modifier = Modifier.size(48.dp),
-            onClick = onDismiss,
-            testTag = closeTag,
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Cancel, contentDescription = "Close")
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ControlGroup(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        SectionEyebrow(title)
-        Spacer(Modifier.height(6.dp))
+private fun InspectionSection(title: String, verdict: String?, testTag: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.padding(top = SectionGap).testTag(testTag)) {
+        SectionTitle(
+            title,
+            trailing = verdict?.let { { StatusText(searchConsoleHumanized(it), searchConsoleVerdictColor(it)) } },
+        )
         content()
     }
 }
 
+/** Findings Google left out read "Not reported". */
 @Composable
-internal fun <T> ChoiceGrid(
-    values: List<T>,
-    selected: (T) -> Boolean,
-    label: (T) -> String,
-    onSelect: (T) -> Unit,
-    enabled: (T) -> Boolean = { true },
-) {
-    val singleColumn = LocalDensity.current.fontScale >= 1.3f
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        values.chunked(if (singleColumn) 1 else 2).forEach { rowValues ->
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                rowValues.forEach { value ->
-                    val isSelected = selected(value)
-                    val isEnabled = enabled(value)
-                    Surface(
-                        onClick = { onSelect(value) },
-                        enabled = isEnabled,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 46.dp)
-                            .semantics {
-                                role = Role.RadioButton
-                                this.selected = isSelected
-                            },
-                        shape = RoundedCornerShape(13.dp),
-                        color = if (isSelected) SearchConsoleAccent else MaterialTheme.colorScheme.surface,
-                        contentColor = when {
-                            !isEnabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            isSelected -> Color.Black
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-                    ) {
-                        Box(Modifier.padding(horizontal = 10.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
-                            Text(label(value), style = MaterialTheme.typography.labelMedium)
-                        }
+private fun Findings(vararg rows: Pair<String, String?>) {
+    SelectionContainer {
+        FilledGroup { GroupItems(rows.toList()) { (label, value) -> DetailRow(label, value ?: "Not reported") } }
+    }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text, style = Lines.type.supporting, color = Lines.colors.textSecondary)
+}
+
+@Composable
+private fun IssueList(issues: List<SearchConsoleInspectionIssueUi>) {
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (issues.isEmpty()) StatusText("No issues reported", StatusTone.HEALTHY)
+        issues.forEach { issue ->
+            val isSevere = issue.severity?.lowercase(Locale.ROOT)?.let { severity ->
+                listOf("error", "fail", "critical", "invalid").any(severity::contains)
+            } == true
+            SelectionContainer {
+                Column {
+                    StatusText(
+                        issue.severity?.let(::searchConsoleHumanized) ?: "Issue",
+                        if (isSevere) StatusTone.DANGER else StatusTone.WARNING,
+                    )
+                    Text(issue.title, Modifier.padding(top = 3.dp), style = Lines.type.body, color = Lines.colors.textPrimary)
+                    issue.detail?.takeIf(String::isNotBlank)?.let {
+                        Text(it, style = Lines.type.supporting, color = Lines.colors.textSecondary)
                     }
                 }
-                if (!singleColumn && rowValues.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
+/** An applied filter in words, with a way to take it off. */
 @Composable
-internal fun FilterSummaryRow(filter: SearchConsoleFilterUi, onRemove: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(13.dp),
-        color = SearchConsoleAccent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, SearchConsoleAccent),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(filter.dimension.displayLabel, style = MaterialTheme.typography.titleSmall)
-                SelectionContainer {
-                    Text(
-                        "${filter.operator.displayLabel}: ${filter.expression}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Surface(onClick = onRemove, color = Color.Transparent) {
-                Icon(
-                    Icons.Rounded.Cancel,
-                    contentDescription = "Remove filter",
-                    modifier = Modifier.padding(8.dp),
-                )
-            }
+internal fun FilterRow(filter: SearchConsoleFilterUi, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "${filter.dimension.displayLabel} ${filter.operator.displayLabel.lowercase()} “${filter.expression}”",
+            modifier = Modifier.weight(1f),
+            style = Lines.type.supporting,
+            color = Lines.colors.textPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        AppToolbarAction(onClick = onRemove) {
+            Icon(Icons.Rounded.Close, contentDescription = "Remove filter", Modifier.size(20.dp), tint = Lines.colors.textSecondary)
         }
     }
 }

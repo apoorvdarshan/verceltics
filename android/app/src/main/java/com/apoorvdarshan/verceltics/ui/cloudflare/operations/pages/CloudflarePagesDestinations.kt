@@ -6,9 +6,9 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflarePagesProjectUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsRoute
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsUnavailable
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareReadOnlyPagesDetail
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareUnknownOperationsScreen
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 
 /** Root Pages project detail (iOS `CloudflarePagesProjectDetailView`). */
 @Composable
@@ -31,7 +31,7 @@ fun CloudflarePagesProjectDetailDestination(
 fun CloudflarePagesDestination(route: CloudflareOperationsRoute, context: CloudflareOperationsContext, modifier: Modifier = Modifier) {
     val client = context.client
     if (client == null) {
-        CloudflareOpsScreen("cloudflare.pages.unavailable", modifier) {
+        ProviderListPage("cloudflare.pages.unavailable", modifier) {
             item { CloudflareOperationsUnavailable() }
         }
         return

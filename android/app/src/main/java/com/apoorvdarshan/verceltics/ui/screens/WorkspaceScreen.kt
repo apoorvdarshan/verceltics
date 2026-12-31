@@ -1,99 +1,96 @@
 package com.apoorvdarshan.verceltics.ui.screens
 
-import com.apoorvdarshan.verceltics.ui.components.ProviderSummaryCard
-import com.apoorvdarshan.verceltics.ui.components.AccountMenuButton
-import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
-import com.apoorvdarshan.verceltics.ui.components.AppToolbar
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.flow.first
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.domain.IntegrationProvider
 import com.apoorvdarshan.verceltics.domain.Workspace
+import com.apoorvdarshan.verceltics.ui.components.AccountMenuButton
+import com.apoorvdarshan.verceltics.ui.components.AddConnectionRow
+import com.apoorvdarshan.verceltics.ui.components.AppMenu
+import com.apoorvdarshan.verceltics.ui.components.AppMenuDivider
+import com.apoorvdarshan.verceltics.ui.components.AppMenuItem
 import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.ProviderMark
+import com.apoorvdarshan.verceltics.ui.components.AppToolbar
+import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
-import com.apoorvdarshan.verceltics.ui.components.ThemedGlassControl
+import com.apoorvdarshan.verceltics.ui.components.ProviderLogo
+import com.apoorvdarshan.verceltics.ui.components.ProviderMark
+import com.apoorvdarshan.verceltics.ui.components.SheetHandle
+import com.apoorvdarshan.verceltics.ui.components.fadeAtBottom
+import com.apoorvdarshan.verceltics.ui.components.focusSearch
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.Chevron
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
+import com.apoorvdarshan.verceltics.ui.components.lines.PageTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusText
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.SupportingText
+import com.apoorvdarshan.verceltics.ui.components.lines.pageMargin
+import com.apoorvdarshan.verceltics.ui.components.lines.pressableRow
+import com.apoorvdarshan.verceltics.ui.theme.Lines
+import kotlinx.coroutines.flow.first
 
 /**
  * Native Android counterpart to the SwiftUI workspace roots.
@@ -129,6 +126,7 @@ fun WorkspaceScreen(
     val showsHubSearch = hubSearchQuery != null && connectedContent != null
     val activeHubQuery = hubSearchQuery?.takeIf { showsHubSearch }?.trim().orEmpty()
     val hubSearchFocusRequester = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(searchRequestId) {
@@ -136,8 +134,7 @@ fun WorkspaceScreen(
             lastHandledSearchRequestId = searchRequestId
             if (showsHubSearch) {
                 // Search the connected hub like iOS `.searchable`; the catalog is only for adding.
-                withFrameNanos { }
-                if (runCatching { hubSearchFocusRequester.requestFocus() }.isSuccess) keyboard?.show()
+                listState.focusSearch(hubSearchFocusRequester, keyboard)
             } else {
                 selectedCategoryId = workspace.id
                 showsConnectionCatalog = true
@@ -162,27 +159,6 @@ fun WorkspaceScreen(
             },
         )
 
-        if (showsHubSearch) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 18.dp, top = 4.dp, end = 18.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                ControlSearchField(
-                    value = hubSearchQuery.orEmpty(),
-                    onValueChange = onHubSearchQueryChange,
-                    placeholder = workspaceHubSearchPlaceholder(workspace),
-                    focusRequester = hubSearchFocusRequester,
-                    onSearch = { keyboard?.hide() },
-                    modifier = Modifier
-                        .widthIn(max = WorkspaceConnectedMaxWidth)
-                        .fillMaxWidth(),
-                    testTag = "workspace.${workspace.id}.hubSearch",
-                )
-            }
-        }
-
         AppPullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = { onRefresh?.invoke() },
@@ -193,6 +169,7 @@ fun WorkspaceScreen(
             testTag = "workspace.${workspace.id}.refresh",
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(
@@ -202,41 +179,57 @@ fun WorkspaceScreen(
                             "workspace.${workspace.id}.connected"
                         },
                     ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 24.dp),
-                verticalArrangement = if (connectedContent == null) {
-                    Arrangement.Center
-                } else {
-                    Arrangement.spacedBy(16.dp)
-                },
-                horizontalAlignment = Alignment.CenterHorizontally,
+                contentPadding = PaddingValues(start = pageMargin(), end = pageMargin(), bottom = 32.dp),
+                verticalArrangement = if (connectedContent == null) Arrangement.Center else Arrangement.Top,
+                horizontalAlignment = if (connectedContent == null) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 if (persistenceError != null) {
                     item(key = "persistence-error") {
-                        PersistenceErrorBanner(
-                            workspace = workspace,
+                        Banner(
+                            title = persistenceErrorTitle(workspace),
                             message = persistenceError,
+                            tone = StatusTone.DANGER,
+                            isAssertive = true,
+                            testTag = "workspace.${workspace.id}.persistenceError",
                             modifier = Modifier
                                 .widthIn(max = if (connectedContent == null) WorkspaceEmptyMaxWidth else WorkspaceConnectedMaxWidth)
-                                .fillMaxWidth(),
+                                .padding(top = 8.dp, bottom = 16.dp),
                         )
-                        Spacer(Modifier.height(16.dp))
                     }
                 }
 
                 if (connectedContent == null) {
                     item(key = "empty-state") {
-                        WorkspaceEmptyState(
-                            workspace = workspace,
-                            onConnect = {
+                        val copy = workspaceEmptyCopy(workspace)
+                        EmptyState(
+                            title = copy.title,
+                            message = copy.message,
+                            actionText = copy.actionTitle,
+                            onAction = {
                                 selectedCategoryId = workspace.id
                                 showsConnectionCatalog = true
                             },
-                            modifier = Modifier
-                                .widthIn(max = WorkspaceEmptyMaxWidth)
-                                .fillMaxWidth(),
+                            actionTestTag = "workspace.${workspace.id}.connect",
+                            modifier = Modifier.widthIn(max = WorkspaceEmptyMaxWidth),
                         )
                     }
                 } else {
+                    if (showsHubSearch) {
+                        item(key = "hub-search") {
+                            ControlSearchField(
+                                value = hubSearchQuery.orEmpty(),
+                                onValueChange = onHubSearchQueryChange,
+                                placeholder = workspaceHubSearchPlaceholder(workspace),
+                                focusRequester = hubSearchFocusRequester,
+                                onSearch = { keyboard?.hide() },
+                                modifier = Modifier
+                                    .widthIn(max = WorkspaceConnectedMaxWidth)
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp, bottom = 10.dp),
+                                testTag = "workspace.${workspace.id}.hubSearch",
+                            )
+                        }
+                    }
                     if (activeHubQuery.isNotEmpty() && hubSearchMatchCount == 0) {
                         item(key = "hub-search-empty") {
                             Text(
@@ -244,34 +237,30 @@ fun WorkspaceScreen(
                                 modifier = Modifier
                                     .widthIn(max = WorkspaceConnectedMaxWidth)
                                     .fillMaxWidth()
-                                    .padding(horizontal = 4.dp, vertical = 12.dp)
+                                    .padding(vertical = 14.dp)
                                     .testTag("workspace.${workspace.id}.hubSearchEmpty"),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center,
+                                color = Lines.colors.textSecondary,
+                                style = Lines.type.body,
                             )
                         }
                     }
+                    // One item: the last stop continues the line of the services above it.
                     item(key = "connected-content") {
-                        Box(
-                            modifier = Modifier
-                                .widthIn(max = WorkspaceConnectedMaxWidth)
-                                .fillMaxWidth(),
-                        ) {
+                        Column(Modifier.widthIn(max = WorkspaceConnectedMaxWidth)) {
                             connectedContent()
+                            val copy = workspaceAdditionalConnectionCopy(workspace)
+                            AddConnectionRow(
+                                workspace = workspace,
+                                title = copy.title,
+                                message = copy.message,
+                                continuesLine = activeHubQuery.isEmpty() || hubSearchMatchCount > 0,
+                                onClick = {
+                                    selectedCategoryId = workspace.id
+                                    showsConnectionCatalog = true
+                                },
+                                testTag = "workspace.${workspace.id}.connect",
+                            )
                         }
-                    }
-                    item(key = "additional-connection") {
-                        WorkspaceAdditionalConnectionState(
-                            workspace = workspace,
-                            onConnect = {
-                                selectedCategoryId = workspace.id
-                                showsConnectionCatalog = true
-                            },
-                            modifier = Modifier
-                                .widthIn(max = WorkspaceEmptyMaxWidth)
-                                .fillMaxWidth(),
-                        )
                     }
                 }
             }
@@ -320,7 +309,7 @@ fun WorkspaceScreen(
                     .fillMaxSize()
                     .graphicsLayer { translationY = animatedOffset }
                     .testTag("connection.catalog"),
-                color = MaterialTheme.colorScheme.background,
+                color = Lines.colors.canvas,
             ) {
                 ConnectionCatalog(
                     selectedCategory = selectedCategory,
@@ -340,61 +329,6 @@ fun WorkspaceScreen(
 }
 
 @Composable
-private fun WorkspaceAdditionalConnectionState(
-    workspace: Workspace,
-    onConnect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val copy = workspaceAdditionalConnectionCopy(workspace)
-    val haptic = LocalHapticFeedback.current
-    Column(
-        modifier = modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Text(
-            text = copy.title,
-            modifier = Modifier.semantics { heading() },
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = copy.message,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-        )
-        Surface(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onConnect()
-            },
-            modifier = Modifier
-                .heightIn(min = 46.dp)
-                .testTag("workspace.${workspace.id}.connect")
-                .semantics { role = Role.Button },
-            shape = RoundedCornerShape(13.dp),
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-            tonalElevation = 0.dp,
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = copy.actionTitle,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun WorkspaceTopBar(
     workspace: Workspace,
     onAccountAction: () -> Unit,
@@ -403,171 +337,44 @@ private fun WorkspaceTopBar(
 ) {
     val haptic = LocalHapticFeedback.current
     var expanded by rememberSaveable(workspace.id) { mutableStateOf(false) }
-    AppToolbar(title = workspace.displayName, leading = {
-        Box {
-            if (connectedProviders.isEmpty()) {
-                WorkspaceAccountControl(workspace, onClick = {
+    AppToolbar(title = workspace.displayName) {
+        if (connectedProviders.isEmpty()) {
+            AccountMenuButton(
+                onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onAccountAction()
-                })
-            } else {
-                AccountMenuButton(connectedProviders.first(), onClick = { expanded = true }, contentDescription = "Switch connected ${workspace.displayName.lowercase()} account", testTag = "workspace.${workspace.id}.account")
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    connectedProviders.forEach { provider ->
-                        DropdownMenuItem(text = { Text(provider.displayName) }, onClick = { expanded = false; onSelectProvider(provider) })
-                    }
-                    DropdownMenuItem(text = { Text("Add account") }, onClick = { expanded = false; onAccountAction() })
-                }
-            }
+                },
+                contentDescription = "Manage ${workspace.displayName.lowercase()} accounts",
+                testTag = "workspace.${workspace.id}.account",
+            ) { Icon(Icons.Rounded.AccountCircle, contentDescription = null, Modifier.size(22.dp)) }
+            return@AppToolbar
         }
-    })
-}
-
-/** Pure layout policy so accessibility and narrow-window behavior can be regression tested. */
-internal fun usesAdaptiveWorkspaceTopBar(
-    availableWidthDp: Float,
-    fontScale: Float,
-): Boolean = availableWidthDp < 340f || fontScale >= 1.3f
-
-@Composable
-private fun WorkspaceAccountControl(workspace: Workspace, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    AppToolbarAction(onClick = onClick, modifier = modifier.size(48.dp), testTag = "workspace.${workspace.id}.account") {
-        Row(Modifier.fillMaxSize().semantics {
-            contentDescription = "Manage ${workspace.displayName.lowercase()} accounts"
-            role = Role.Button
-        }, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            Icon(workspaceIcon(workspace), null, Modifier.size(22.dp))
-            Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun WorkspaceEmptyState(
-    workspace: Workspace,
-    onConnect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val copy = workspaceEmptyCopy(workspace)
-    val haptic = LocalHapticFeedback.current
-
-    Column(
-        modifier = modifier.padding(horizontal = 18.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Surface(
-            modifier = Modifier.size(54.dp),
-            shape = RoundedCornerShape(13.dp),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                .compositeOver(MaterialTheme.colorScheme.surface),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary),
-            tonalElevation = 0.dp,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = workspaceIcon(workspace),
-                    contentDescription = null,
-                    modifier = Modifier.size(29.dp),
-                )
-            }
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = copy.title,
-                modifier = Modifier.semantics { heading() },
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
+        Box {
+            AccountMenuButton(
+                connectedProviders.first(),
+                onClick = { expanded = true },
+                contentDescription = "Switch connected ${workspace.displayName.lowercase()} account",
+                testTag = "workspace.${workspace.id}.account",
             )
-            Text(
-                text = copy.message,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        Surface(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onConnect()
-            },
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .widthIn(min = 154.dp)
-                .testTag("workspace.${workspace.id}.connect")
-                .semantics { role = Role.Button },
-            shape = RoundedCornerShape(13.dp),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            tonalElevation = 0.dp,
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = copy.actionTitle,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PersistenceErrorBanner(
-    workspace: Workspace,
-    message: String,
-    modifier: Modifier = Modifier,
-) {
-    OffsetPanel(
-        modifier = modifier.heightIn(min = 104.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        borderColor = MaterialTheme.colorScheme.error,
-        shadowColor = MaterialTheme.colorScheme.error,
-        shadowOffset = 4.dp,
-        testTag = "workspace.${workspace.id}.persistenceError",
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(15.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Surface(
-                modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(13.dp),
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                contentColor = MaterialTheme.colorScheme.errorContainer,
-                tonalElevation = 0.dp,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp),
+            AppMenu(expanded, onDismissRequest = { expanded = false }) {
+                connectedProviders.forEach { provider ->
+                    AppMenuItem(
+                        text = provider.displayName,
+                        leading = { ProviderLogo(provider, Modifier.size(20.dp)) },
+                        onClick = {
+                            expanded = false
+                            onSelectProvider(provider)
+                        },
                     )
                 }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = persistenceErrorTitle(workspace),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = message,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall,
+                AppMenuDivider()
+                AppMenuItem(
+                    text = "Add account",
+                    icon = Icons.Rounded.Add,
+                    onClick = {
+                        expanded = false
+                        onAccountAction()
+                    },
                 )
             }
         }
@@ -575,9 +382,9 @@ private fun PersistenceErrorBanner(
 }
 
 /**
- * Hosting / Registrars / Sites provider picker shared by the "Connect an integration" sheet and the
- * full-screen first-connection flow (iOS `LoginView` welcome catalog). [onDismiss] adds a close
- * button, [showsDragHandle] the sheet handle, and [footer] optional content pinned below the list.
+ * Hosting / Registrars / Sites provider picker shared by the "connect" sheet and the full-screen
+ * first-connection flow (iOS `LoginView`). [onDismiss] adds a close button, [showsDragHandle] the
+ * sheet handle, and [footer] optional content pinned below the list.
  */
 @Composable
 internal fun ConnectionCatalog(
@@ -587,7 +394,7 @@ internal fun ConnectionCatalog(
     connectedProviderIds: Set<String>,
     onProviderSelected: (IntegrationProvider) -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "Connect an integration",
+    title: String = connectionSectionTitle(selectedCategory),
     subtitle: String? = null,
     onDismiss: (() -> Unit)? = null,
     headerModifier: Modifier = Modifier,
@@ -637,57 +444,37 @@ internal fun ConnectionCatalog(
             .widthIn(max = WorkspaceCatalogMaxWidth)
             .fillMaxWidth(),
     ) {
-        Column(
-            modifier = headerModifier.fillMaxWidth().testTag("connection.catalog.dragHandle"),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (showsDragHandle) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 8.dp, bottom = 4.dp)
-                        .width(44.dp)
-                        .height(5.dp)
-                        .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(50)),
-                )
-            }
+        Column(headerModifier.fillMaxWidth().testTag("connection.catalog.dragHandle")) {
+            if (showsDragHandle) SheetHandle(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(start = Rail.PageMargin, end = 8.dp, top = if (showsDragHandle) 8.dp else 20.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.semantics { heading() },
-                        color = MaterialTheme.colorScheme.onBackground,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                Column(Modifier.weight(1f).padding(top = 6.dp)) {
+                    PageTitle(title)
+                    subtitle?.let {
+                        Text(it, Modifier.padding(top = 6.dp), style = Lines.type.body, color = Lines.colors.textSecondary)
                     }
                 }
                 if (onDismiss != null) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.testTag("connection.catalog.close")) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close integration picker")
+                    AppToolbarAction(onClick = onDismiss, testTag = "connection.catalog.close") {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close", Modifier.size(24.dp))
                     }
                 }
             }
         }
-        ConnectionCategoryPicker(
-            selectedCategory = selectedCategory,
+        SegmentedChoice(
+            choices = Workspace.entries.map {
+                Choice(it, it.displayName, testTag = "connection.category.${it.id}", contentDescription = it.displayName)
+            },
+            selected = selectedCategory,
             onSelected = onCategorySelected,
+            stacked = usesStackedConnectionCategoryLayout(LocalDensity.current.fontScale),
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(start = Rail.PageMargin, end = Rail.PageMargin, top = 20.dp)
+                .testTag("connection.categoryPicker"),
         )
         ControlSearchField(
             value = query,
@@ -697,7 +484,7 @@ internal fun ConnectionCatalog(
             onSearch = { keyboard?.hide() },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, top = 16.dp, end = 20.dp),
+                .padding(start = Rail.PageMargin, top = 12.dp, end = Rail.PageMargin),
             testTag = "connection.catalog.search",
         )
 
@@ -706,25 +493,13 @@ internal fun ConnectionCatalog(
                 .fillMaxWidth()
                 .weight(1f)
                 .clipToBounds()
+                .fadeAtBottom(Lines.colors.canvas)
                 .testTag("connection.catalog.${selectedCategory.id}"),
-            contentPadding = PaddingValues(start = 18.dp, top = 24.dp, end = 18.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = Rail.PageMargin, top = 10.dp, end = Rail.PageMargin, bottom = 32.dp),
         ) {
-            item(key = "section-heading") {
-                Text(
-                    text = connectionSectionTitle(selectedCategory),
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .semantics { heading() },
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.sp,
-                    ),
-                )
-            }
-            items(visibleProviders, key = IntegrationProvider::id) { provider ->
+            itemsIndexed(visibleProviders, key = { _, provider -> provider.id }) { index, provider ->
                 val isSupported = provider.id in SupportedProviderIds
+                if (index > 0) HorizontalDivider(Modifier.padding(start = CatalogTextStart), color = Lines.colors.divider)
                 ConnectionProviderRow(
                     provider = provider,
                     isSupported = isSupported,
@@ -735,13 +510,10 @@ internal fun ConnectionCatalog(
             if (visibleProviders.isEmpty()) {
                 item(key = "no-results") {
                     Text(
-                        text = "No ${selectedCategory.displayName.lowercase()} integrations match “$query”.",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
+                        text = "No ${selectedCategory.displayName.lowercase()} services match “$query”.",
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        color = Lines.colors.textSecondary,
+                        style = Lines.type.body,
                     )
                 }
             }
@@ -749,6 +521,8 @@ internal fun ConnectionCatalog(
         footer?.invoke()
     }
 }
+
+private val CatalogTextStart = 58.dp
 
 @Composable
 private fun ConnectionProviderRow(
@@ -758,272 +532,64 @@ private fun ConnectionProviderRow(
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val accent = Color(provider.accentColor)
-    Surface(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onClick()
-        },
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
             .testTag("provider.${provider.id}")
             .semantics {
-                when {
-                    !isSupported -> {
-                        contentDescription = "${provider.displayName}. Planned integration"
-                    }
-                    isConnected -> {
-                        contentDescription = "${provider.displayName}. Connected. Open integration"
-                        stateDescription = "Connected"
-                    }
+                contentDescription = when {
+                    !isSupported -> "${provider.displayName}. Planned integration"
+                    isConnected -> "${provider.displayName}. Connected. Open integration"
+                    else -> "Connect ${provider.displayName}. ${provider.description}"
                 }
-            },
-        enabled = isSupported,
-        shape = MaterialTheme.shapes.medium,
-        color = accent.copy(alpha = 0.08f).compositeOver(MaterialTheme.colorScheme.surface),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+                if (isConnected) stateDescription = "Connected"
+            }
+            .pressableRow(enabled = isSupported) {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClick()
+            }
+            .heightIn(min = 72.dp)
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ProviderMark(
-                provider = provider,
-                size = 42.dp,
-            )
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = if (isConnected) {
-                        "Open ${provider.displayName}"
-                    } else {
-                        "Connect ${provider.displayName}"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = provider.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            if (isConnected) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Surface(
-                        modifier = Modifier.testTag("provider.${provider.id}.connected"),
-                        shape = RoundedCornerShape(10.dp),
-                        color = ConnectedProviderGreen.copy(alpha = 0.18f)
-                            .compositeOver(MaterialTheme.colorScheme.surface),
-                        contentColor = ConnectedProviderGreen,
-                        border = BorderStroke(1.dp, ConnectedProviderGreen),
-                        tonalElevation = 0.dp,
-                    ) {
-                        Text(
-                            text = "CONNECTED",
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                letterSpacing = 0.4.sp,
-                            ),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            } else if (isSupported) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open ${provider.displayName} connection",
-                    modifier = Modifier.size(20.dp),
-                )
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    tonalElevation = 0.dp,
-                ) {
-                    Text(
-                        text = "PLANNED",
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 0.6.sp,
-                        ),
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
+        ProviderMark(provider, size = 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(provider.displayName, style = Lines.type.rowTitle, color = Lines.colors.textPrimary)
+            SupportingText(provider.description, maxLines = 3)
         }
-    }
-}
-
-@Composable
-private fun ConnectionCategoryPicker(
-    selectedCategory: Workspace,
-    onSelected: (Workspace) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptic = LocalHapticFeedback.current
-    val fontScale = LocalDensity.current.fontScale
-    val usesStackedLayout = usesStackedConnectionCategoryLayout(fontScale)
-    Surface(
-        modifier = modifier
-            .heightIn(min = 52.dp)
-            .testTag("connection.categoryPicker"),
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
-        tonalElevation = 0.dp,
-    ) {
-        if (usesStackedLayout) {
-            Column(Modifier.fillMaxWidth()) {
-                Workspace.entries.forEach { category ->
-                    ConnectionCategoryButton(
-                        category = category,
-                        isSelected = category == selectedCategory,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onSelected(category)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        showsIcon = true,
-                    )
-                }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth()) {
-                Workspace.entries.forEach { category ->
-                    ConnectionCategoryButton(
-                        category = category,
-                        isSelected = category == selectedCategory,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onSelected(category)
-                        },
-                        modifier = Modifier.weight(1f),
-                        showsIcon = false,
-                    )
-                }
-            }
+        when {
+            isConnected -> StatusText("Connected", StatusTone.HEALTHY, Modifier.testTag("provider.${provider.id}.connected"))
+            isSupported -> Chevron()
+            else -> Text("Planned", style = Lines.type.small, color = Lines.colors.textTertiary)
         }
     }
 }
 
 internal fun usesStackedConnectionCategoryLayout(fontScale: Float): Boolean = fontScale >= 1.3f
 
-@Composable
-private fun ConnectionCategoryButton(
-    category: Workspace,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    showsIcon: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = { if (!isSelected) onClick() },
-        modifier = modifier
-            .heightIn(min = 50.dp)
-            .testTag("connection.category.${category.id}")
-            .semantics {
-                contentDescription = category.displayName
-                role = Role.Tab
-                selected = isSelected
-            },
-        shape = RoundedCornerShape(13.dp),
-        color = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
-        contentColor = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
-        tonalElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (showsIcon) {
-                Icon(
-                    imageVector = workspaceIcon(category),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(9.dp))
-            }
-            Text(
-                text = category.displayName,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+private data class WorkspaceCopy(val title: String, val message: String, val actionTitle: String = "")
+
+private fun workspaceAdditionalConnectionCopy(workspace: Workspace): WorkspaceCopy = when (workspace) {
+    Workspace.HOSTING -> WorkspaceCopy("Connect another host", "Vercel, Cloudflare, Netlify and seven more")
+    Workspace.REGISTRARS -> WorkspaceCopy("Connect another registrar", "Your saved accounts stay connected")
+    Workspace.SITES -> WorkspaceCopy("Connect another service", "Search, analytics, speed and uptime")
 }
 
-private data class WorkspaceEmptyCopy(
-    val title: String,
-    val message: String,
-    val actionTitle: String,
-)
-
-private fun workspaceAdditionalConnectionCopy(workspace: Workspace): WorkspaceEmptyCopy =
-    when (workspace) {
-        Workspace.HOSTING -> WorkspaceEmptyCopy(
-            title = "Add another hosting account",
-            message = "Keep each provider in its own focused dashboard.",
-            actionTitle = "Connect another",
-        )
-        Workspace.REGISTRARS -> WorkspaceEmptyCopy(
-            title = "Add another registrar",
-            message = "Connect another registrar without replacing your saved account.",
-            actionTitle = "Connect another",
-        )
-        Workspace.SITES -> WorkspaceEmptyCopy(
-            title = "Add another site service",
-            message = "Connect search, analytics, uptime, or another performance provider.",
-            actionTitle = "Connect another",
-        )
-    }
-
-private fun workspaceEmptyCopy(workspace: Workspace): WorkspaceEmptyCopy = when (workspace) {
-    Workspace.HOSTING -> WorkspaceEmptyCopy(
-        title = "No hosting account",
-        message = "Connect a hosting platform to see projects, deployments, logs, domains, and analytics.",
+private fun workspaceEmptyCopy(workspace: Workspace): WorkspaceCopy = when (workspace) {
+    Workspace.HOSTING -> WorkspaceCopy(
+        title = "No hosting connected",
+        message = "Connect a host to see your projects, deployments, logs and analytics.",
         actionTitle = "Connect hosting",
     )
-
-    Workspace.REGISTRARS -> WorkspaceEmptyCopy(
-        title = "No registrar account",
-        message = "Connect a registrar to track expiry, renewal, privacy, locks, and nameservers.",
+    Workspace.REGISTRARS -> WorkspaceCopy(
+        title = "No registrar connected",
+        message = "Connect a registrar to see when your domains expire and how they are set up.",
         actionTitle = "Connect registrar",
     )
-
-    Workspace.SITES -> WorkspaceEmptyCopy(
-        title = "Connect a site service",
-        message = "View search, analytics, performance, and uptime providers in separate focused dashboards.",
+    Workspace.SITES -> WorkspaceCopy(
+        title = "No site service connected",
+        message = "Connect search, analytics, speed or uptime for your sites.",
         actionTitle = "Connect a service",
     )
 }
@@ -1031,7 +597,7 @@ private fun workspaceEmptyCopy(workspace: Workspace): WorkspaceEmptyCopy = when 
 /** Empty states and single-column prompts stay narrow, like the iOS 560pt empty state frame. */
 internal val WorkspaceEmptyMaxWidth: Dp = 560.dp
 
-/** Connected hub cards stay readable on tablets and wide windows instead of stretching. */
+/** Connected hub rows stay readable on tablets and wide windows instead of stretching. */
 internal val WorkspaceConnectedMaxWidth: Dp = 720.dp
 
 /** Provider picker width cap on tablets and wide windows. */
@@ -1044,21 +610,21 @@ internal fun workspaceHubSearchPlaceholder(workspace: Workspace): String = when 
 }
 
 internal fun workspaceHubSearchEmptyMessage(workspace: Workspace, query: String): String = when (workspace) {
-    Workspace.HOSTING -> "No connected hosting accounts match “$query”."
+    Workspace.HOSTING -> "No connected hosts match “$query”."
     Workspace.REGISTRARS -> "No connected registrars or domains match “$query”."
     Workspace.SITES -> "No connected site services match “$query”."
 }
 
 private fun persistenceErrorTitle(workspace: Workspace): String = when (workspace) {
-    Workspace.HOSTING -> "Saved hosting accounts need attention"
-    Workspace.REGISTRARS -> "Saved registrar accounts need attention"
-    Workspace.SITES -> "Saved site services need attention"
+    Workspace.HOSTING -> "Couldn’t open saved hosting accounts"
+    Workspace.REGISTRARS -> "Couldn’t open saved registrar accounts"
+    Workspace.SITES -> "Couldn’t open saved site services"
 }
 
 private fun connectionSectionTitle(workspace: Workspace): String = when (workspace) {
-    Workspace.HOSTING -> "CONNECT A HOSTING PLATFORM"
-    Workspace.REGISTRARS -> "CONNECT A REGISTRAR"
-    Workspace.SITES -> "CONNECT A SITE SERVICE"
+    Workspace.HOSTING -> "Connect a hosting platform"
+    Workspace.REGISTRARS -> "Connect a registrar"
+    Workspace.SITES -> "Connect a site service"
 }
 
 private val SupportedProviderIds = setOf(
@@ -1090,5 +656,3 @@ private val SupportedProviderIds = setOf(
     "uptimeRobot",
     "betterStack",
 )
-
-private val ConnectedProviderGreen = Color(0xFF2E9E58)

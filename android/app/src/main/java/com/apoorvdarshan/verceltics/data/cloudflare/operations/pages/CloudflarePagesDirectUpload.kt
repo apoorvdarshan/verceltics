@@ -46,9 +46,9 @@ data class CloudflarePagesDirectUploadProgress(
     val message: String
         get() = when (stage) {
             Stage.AUTHORIZING -> "Authorizing the Pages upload…"
-            Stage.HASHING -> if (total > 0) "Preparing files · $completed of $total" else "Reading the build folder…"
+            Stage.HASHING -> if (total > 0) "Preparing files, $completed of $total" else "Reading the build folder…"
             Stage.CHECKING -> "Checking which assets Cloudflare already has…"
-            Stage.UPLOADING -> "Uploading assets · $completed of $total"
+            Stage.UPLOADING -> "Uploading assets, $completed of $total"
             Stage.DEPLOYING -> "Creating the Pages deployment…"
         }
 }

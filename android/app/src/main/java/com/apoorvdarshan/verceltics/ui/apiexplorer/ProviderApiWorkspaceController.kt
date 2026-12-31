@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** One screen in the Complete API stack (iOS navigation destinations). */
+/** One screen in the full API stack (iOS navigation destinations). */
 sealed interface ProviderApiDestination {
     data object Catalog : ProviderApiDestination
 
@@ -116,7 +116,7 @@ data class ProviderApiWorkspaceState(
 }
 
 /**
- * State holder for one provider's Complete API workspace: catalog browsing, operation detail,
+ * State holder for one provider's full API workspace: catalog browsing, operation detail,
  * the raw explorer and the multipart composer. It lives inside the provider's ViewModel (so sample
  * and live data never share it), runs requests on that ViewModel's [scope] (navigating away never
  * cancels a write that may already have been applied), and persists navigation and small drafts in
@@ -598,7 +598,7 @@ class ProviderApiWorkspaceController(
                 multipart = null,
                 explorer = current.explorer?.copy(
                     contentType = body.contentType,
-                    attachment = ProviderApiAttachmentUi("Multipart form · ${draft.parts.size} fields", body.size, isMultipart = true),
+                    attachment = ProviderApiAttachmentUi("Multipart form, ${draft.parts.size} fields", body.size, isMultipart = true),
                 ),
                 requestError = null,
             )

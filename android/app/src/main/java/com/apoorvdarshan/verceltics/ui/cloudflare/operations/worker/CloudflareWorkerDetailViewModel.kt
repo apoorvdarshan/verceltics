@@ -124,7 +124,7 @@ class CloudflareWorkerDetailViewModel(
             title = "Delete this deployment?",
             message = "This permanently removes the selected Worker deployment from Cloudflare. " +
                 "Deployment ${deployment.id.take(14)} of $scriptName will be deleted.",
-            confirmLabel = "Delete Deployment",
+            confirmLabel = "Delete deployment",
             resourceId = deployment.id,
             destructive = true,
         ),

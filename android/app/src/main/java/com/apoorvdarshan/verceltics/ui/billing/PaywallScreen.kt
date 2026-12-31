@@ -2,96 +2,85 @@ package com.apoorvdarshan.verceltics.ui.billing
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.apoorvdarshan.verceltics.R
 import com.apoorvdarshan.verceltics.billing.BillingProducts
 import com.apoorvdarshan.verceltics.billing.ProAccessUiState
 import com.apoorvdarshan.verceltics.billing.ProPlan
 import com.apoorvdarshan.verceltics.billing.ProPlanKind
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.domain.Workspace
+import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
+import com.apoorvdarshan.verceltics.ui.components.ProviderLogo
 import com.apoorvdarshan.verceltics.ui.components.ThemedAlertDialog
-
-private val CardShape = RoundedCornerShape(18.dp)
-private val PlanShape = RoundedCornerShape(16.dp)
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.FilledGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.LineProgress
+import com.apoorvdarshan.verceltics.ui.components.lines.PageTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.TextAction
+import com.apoorvdarshan.verceltics.ui.components.lines.horizontal
+import com.apoorvdarshan.verceltics.ui.components.lines.lineColor
+import com.apoorvdarshan.verceltics.ui.components.rememberReducedMotion
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /**
- * Verceltics Pro paywall, matching the iOS sheet: hero, access scope, benefits, plan cards, and a
- * pinned purchase bar with the exact renewal terms for the selected plan.
+ * Verceltics Pro paywall in the order of the iOS sheet: the promise, every service on its
+ * workspace's line, the plans, what Pro adds, and a pinned purchase bar with the exact renewal
+ * terms of the selected plan.
  */
 @Composable
 fun PaywallScreen(
@@ -109,58 +98,16 @@ fun PaywallScreen(
     val showsPurchaseBar = state.isLoadingPlans || state.selectedPlan != null
     BackHandler(enabled = !busy, onBack = onClose)
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .testTag("paywall"),
-    ) {
+    Column(modifier.fillMaxSize().background(Lines.colors.canvas).testTag("paywall")) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.End,
-        ) {
-            Surface(
-                onClick = onClose,
-                enabled = !busy,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("paywall.close")
-                    .semantics {
-                        contentDescription = if (busy) {
-                            "Close, available when the Google Play transaction finishes"
-                        } else {
-                            "Close Verceltics Pro"
-                        }
-                    },
-                shape = CircleShape,
-                color = Color.Transparent,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (busy) 0.38f else 1f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
-        }
+        ) { CloseButton(enabled = !busy, onClick = onClose) }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth >= 800.dp
             Column(
                 modifier = Modifier
@@ -176,42 +123,34 @@ fun PaywallScreen(
                             },
                         ),
                     )
-                    .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 28.dp),
+                    .padding(start = Rail.PageMargin, end = Rail.PageMargin, top = 4.dp, bottom = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (wide) {
-                    Row(
-                        modifier = Modifier.widthIn(max = 980.dp),
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Row(Modifier.widthIn(max = 980.dp), horizontalArrangement = Arrangement.spacedBy(56.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(32.dp)) {
                             PaywallHero()
-                            ProAccessScope()
+                            ProviderLines()
                             ProBenefits()
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(28.dp)) {
                             PlansSection(state, onSelectPlan, onRetryPlans)
                             PurchaseFooter(state, onRestore, onOpenUri)
                         }
                     }
                 } else {
-                    Column(
-                        modifier = Modifier.widthIn(max = 620.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                    ) {
+                    Column(Modifier.widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
                         PaywallHero()
-                        ProAccessScope()
-                        ProBenefits()
+                        ProviderLines()
                         PlansSection(state, onSelectPlan, onRetryPlans)
+                        ProBenefits()
                         PurchaseFooter(state, onRestore, onOpenUri)
                     }
                 }
             }
         }
 
-        if (showsPurchaseBar) {
-            PurchaseBar(state = state, onPurchase = onPurchase)
-        }
+        if (showsPurchaseBar) PurchaseBar(state = state, onPurchase = onPurchase)
     }
 
     state.alert?.let { alert ->
@@ -227,127 +166,85 @@ fun PaywallScreen(
 }
 
 @Composable
-private fun PaywallHero() {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppLogoTile(size = 50)
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = "VERCELTICS PRO",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "ONE ENTITLEMENT · EVERY CONNECTION",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                )
+private fun CloseButton(enabled: Boolean, onClick: () -> Unit) {
+    AppToolbarAction(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp).semantics {
+            contentDescription = if (enabled) {
+                "Close Verceltics Pro"
+            } else {
+                "Close, available when the Google Play transaction finishes"
             }
-        }
-        Text(
-            text = "Open the whole stack.",
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = "Open projects, deployments, domains, site services, provider dashboards, and advanced tools across all ${IntegrationCatalog.all.size} integrations.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun AppLogoTile(size: Int) {
-    Box(
-        modifier = Modifier
-            .size(size.dp)
-            .clip(RoundedCornerShape((size * 0.26f).dp))
-            .background(colorResource(R.color.launcher_black)),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Adaptive-icon foregrounds keep their artwork inside the central 72 of 108 units.
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            modifier = Modifier.requiredSize((size * 1.5f).dp),
-        )
-    }
-}
-
-private data class ScopeLane(
-    val icon: ImageVector,
-    val label: String,
-    val detail: String,
-    val count: Int,
-)
-
-@Composable
-private fun ProAccessScope() {
-    val lanes = remember {
-        listOf(
-            ScopeLane(Icons.Rounded.Dns, "Hosting", "Projects · deploys · logs", IntegrationCatalog.providers(Workspace.HOSTING).size),
-            ScopeLane(Icons.Rounded.Public, "Registrars", "Domains · DNS · renewals", IntegrationCatalog.providers(Workspace.REGISTRARS).size),
-            ScopeLane(Icons.AutoMirrored.Rounded.ShowChart, "Site services", "Search · speed · uptime", IntegrationCatalog.providers(Workspace.SITES).size),
-        )
-    }
-    val total = lanes.sumOf { it.count }
-    var revealed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { revealed = true }
-    val dotScale by animateFloatAsState(if (revealed) 1f else 0.01f, tween(620), label = "scopeDots")
-
-    PaywallCard(
-        modifier = Modifier.clearAndSetSemantics {
-            contentDescription = "Pro includes $total integrations: ${lanes[0].count} hosting platforms, " +
-                "${lanes[1].count} registrars, and ${lanes[2].count} site services"
         },
+        testTag = "paywall.close",
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = "PRO ACCESS SCOPE",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "$total CONNECTIONS",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Column {
-                lanes.forEachIndexed { index, lane ->
-                    Row(
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconTile(lane.icon, size = 34)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(lane.label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                            Text(lane.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.size(36.dp).background(Lines.colors.surfaceRaised, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun PaywallHero() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle("Open the whole stack.")
+        Text(
+            "Verceltics Pro opens every project, domain, report and provider tool behind the lists you already see.",
+            style = Lines.type.body,
+            color = Lines.colors.textSecondary,
+        )
+    }
+}
+
+/** Every service the app connects to, as stops on its workspace's line. */
+@Composable
+private fun ProviderLines() {
+    val lanes = remember { Workspace.entries.map { it to IntegrationCatalog.providers(it) } }
+    val counts = lanes.map { (_, providers) -> providers.size }
+    val reducedMotion = rememberReducedMotion()
+    val progress = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(900, easing = EaseInOut)) }
+    Column(
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = "Pro includes ${counts.sum()} integrations: ${counts[0]} hosting platforms, " +
+                "${counts[1]} registrars, and ${counts[2]} site services"
+        },
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        lanes.forEach { (workspace, providers) ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        workspace.laneTitle,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                        style = Lines.type.rowTitle,
+                        color = Lines.colors.textPrimary,
+                    )
+                    Text(
+                        workspace.laneDetail,
+                        modifier = Modifier.alignByBaseline(),
+                        style = Lines.type.supporting,
+                        color = Lines.colors.textSecondary,
+                    )
+                }
+                val color = lineColor(workspace)
+                Row(
+                    Modifier.fillMaxWidth().drawBehind {
+                        horizontal(color, 0f, size.width * progress.value, size.height / 2f)
+                    },
+                ) {
+                    providers.forEach { provider ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier
+                                    .background(Lines.colors.canvas, CircleShape)
+                                    .padding(3.dp)
+                                    .size(28.dp)
+                                    .background(Lines.colors.surfaceRaised, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) { ProviderLogo(provider, Modifier.size(16.dp)) }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = lane.count.toString(),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            Modifier
-                                .size((6 * dotScale).dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
-                        )
-                    }
-                    if (index < lanes.lastIndex) {
-                        HorizontalDivider(Modifier.padding(start = 46.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
@@ -355,34 +252,39 @@ private fun ProAccessScope() {
     }
 }
 
+private val Workspace.laneTitle: String
+    get() = when (this) {
+        Workspace.HOSTING -> "Hosting"
+        Workspace.REGISTRARS -> "Registrars"
+        Workspace.SITES -> "Site services"
+    }
+
+private val Workspace.laneDetail: String
+    get() = when (this) {
+        Workspace.HOSTING -> "Projects, deploys, logs"
+        Workspace.REGISTRARS -> "Domains, DNS, renewals"
+        Workspace.SITES -> "Search, speed, uptime"
+    }
+
 @Composable
 private fun ProBenefits() {
-    PaywallCard {
-        Column {
-            BenefitRow(
-                icon = Icons.Rounded.Hub,
-                title = "Details and provider tools",
-                subtitle = "Open dashboards, reports, API catalogs, and confirmed provider actions.",
-            )
-            HorizontalDivider(Modifier.padding(start = 66.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            BenefitRow(
-                icon = Icons.Rounded.Shield,
-                title = "Private connections",
-                subtitle = "Credentials stay encrypted on this device with Android Keystore; requests go directly to provider APIs.",
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Benefit(
+            "The full tools of every provider",
+            "Dashboards, reports, API catalogs and actions that ask before they change anything.",
+        )
+        Benefit(
+            "Your credentials stay with you",
+            "They are encrypted on this device with Android Keystore and go straight to each provider’s API.",
+        )
     }
 }
 
 @Composable
-private fun BenefitRow(icon: ImageVector, title: String, subtitle: String) {
-    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-        IconTile(icon, size = 36)
-        Spacer(Modifier.width(14.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+private fun Benefit(title: String, message: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = Lines.type.rowTitle, color = Lines.colors.textPrimary)
+        Text(message, style = Lines.type.supporting, color = Lines.colors.textSecondary)
     }
 }
 
@@ -392,45 +294,28 @@ private fun PlansSection(
     onSelectPlan: (String) -> Unit,
     onRetryPlans: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "Choose your access",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = "Every option unlocks the same Pro features.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
+    Column(Modifier.fillMaxWidth()) {
+        SectionTitle("Choose a plan", supporting = "They all open the same features.")
         when {
-            state.isLoadingPlans -> PaywallCard {
+            state.isLoadingPlans -> FilledGroup {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 28.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "Loading Google Play plans…",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    LineProgress(color = Lines.colors.lineHosting)
+                    Text("Loading plans from Google Play", style = Lines.type.supporting, color = Lines.colors.textSecondary)
                 }
             }
 
-            state.plans.isEmpty() -> PlansUnavailable(
+            state.plans.isEmpty() -> Banner(
+                title = "Plans unavailable",
                 message = state.plansError
                     ?: "Google Play did not return any plans. Check your connection and try again.",
-                onRetry = onRetryPlans,
-            )
+                testTag = "paywall.plansUnavailable",
+            ) {
+                TextAction("Try again", onClick = onRetryPlans, testTag = "paywall.retryPlans")
+            }
 
             else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 state.plan(ProPlanKind.YEARLY)?.let { yearly ->
@@ -471,43 +356,7 @@ private fun PlansSection(
     }
 }
 
-@Composable
-private fun PlansUnavailable(message: String, onRetry: () -> Unit) {
-    val warning = MaterialTheme.colorScheme.error
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("paywall.plansUnavailable"),
-        shape = CardShape,
-        color = warning.copy(alpha = 0.08f).compositeOver(MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, warning.copy(alpha = 0.22f)),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = warning, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(12.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Plans unavailable", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                    Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Surface(
-                onClick = onRetry,
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .testTag("paywall.retryPlans"),
-            ) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
-                    Text("Try again", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
-    }
-}
-
+/** A plan as a radio button. The ring marks the selection, as on iOS. */
 @Composable
 private fun PlanCard(
     plan: ProPlan,
@@ -519,24 +368,14 @@ private fun PlanCard(
     onSelect: (String) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val colors = MaterialTheme.colorScheme
-    val showTrial = plan.freeTrial != null
-    val container by animateColorAsState(
-        if (isSelected) colors.primary.copy(alpha = 0.09f).compositeOver(colors.surface) else colors.surface,
-        tween(180),
-        label = "planContainer",
-    )
-    val border by animateColorAsState(
-        if (isSelected) colors.primary.copy(alpha = 0.7f) else colors.outline,
-        tween(180),
-        label = "planBorder",
-    )
-    val billingDetail = if (showTrial) "$detail after trial" else detail
-
-    Surface(
+    val hasTrial = plan.freeTrial != null
+    val ring by animateColorAsState(if (isSelected) Lines.colors.lineHosting else Color.Transparent, tween(180), label = "planRing")
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(PlanShape)
+            .clip(Lines.shapes.group)
+            .background(Lines.colors.surface)
+            .border(2.dp, ring, Lines.shapes.group)
             .selectable(
                 selected = isSelected,
                 enabled = enabled,
@@ -547,71 +386,38 @@ private fun PlanCard(
                 },
             )
             .semantics {
-                contentDescription = "$label, ${if (showTrial) "free trial, then " else ""}${plan.price}, $detail"
+                contentDescription = "$label, ${if (hasTrial) "free trial, then " else ""}${plan.price}, $detail"
                 stateDescription = if (isSelected) "Selected" else "Not selected"
             }
-            .testTag("paywall.plan.${plan.kind.name.lowercase()}"),
-        shape = PlanShape,
-        color = container,
-        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, border),
+            .testTag("paywall.plan.${plan.kind.name.lowercase()}")
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box {
-            if (isSelected) {
-                Box(
-                    Modifier
-                        .padding(start = 1.dp, top = 13.dp, bottom = 13.dp)
-                        .width(3.dp)
-                        .height(44.dp)
-                        .align(Alignment.CenterStart)
-                        .background(colors.primary, RoundedCornerShape(50)),
-                )
-            }
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.onSurface)
-                        if (badge != null) {
-                            Spacer(Modifier.width(8.dp))
-                            PlanBadge(badge)
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(plan.price, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.onSurface)
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            billingDetail,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 2.dp),
-                        )
-                    }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(label, modifier = Modifier.alignByBaseline(), style = Lines.type.rowTitle, color = Lines.colors.textPrimary)
+                badge?.let {
+                    Text(it, modifier = Modifier.alignByBaseline(), style = Lines.type.small, color = Lines.colors.success)
                 }
-                Spacer(Modifier.width(12.dp))
-                Icon(
-                    imageVector = if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                    contentDescription = null,
-                    tint = if (isSelected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(26.dp),
-                )
             }
+            Price(plan.price, if (hasTrial) "$detail after trial" else detail)
         }
+        Icon(
+            if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            contentDescription = null,
+            modifier = Modifier.size(26.dp),
+            tint = if (isSelected) Lines.colors.lineHosting else Lines.colors.textTertiary,
+        )
     }
 }
 
 @Composable
-private fun PlanBadge(text: String) {
-    val success = MaterialTheme.colorScheme.tertiary
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.35.sp),
-        color = success,
-        modifier = Modifier
-            .background(success.copy(alpha = 0.12f), RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
+private fun Price(amount: String, period: String, modifier: Modifier = Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(amount, modifier = Modifier.alignByBaseline(), style = Lines.type.section, color = Lines.colors.textPrimary)
+        Text(period, modifier = Modifier.alignByBaseline(), style = Lines.type.supporting, color = Lines.colors.textSecondary)
+    }
 }
 
 @Composable
@@ -620,186 +426,73 @@ private fun PurchaseFooter(
     onRestore: () -> Unit,
     onOpenUri: (String) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Surface(
-            onClick = onRestore,
-            enabled = !state.isTransactionInFlight,
-            color = Color.Transparent,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .testTag("paywall.restore"),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (state.isRestoring) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    "Restore purchases",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TextAction(
+                "Restore purchases",
+                onClick = onRestore,
+                enabled = !state.isTransactionInFlight,
+                testTag = "paywall.restore",
+            )
+            if (state.isRestoring) LineProgress(color = Lines.colors.textSecondary)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FooterLink("Privacy Policy") { onOpenUri(BillingProducts.PRIVACY_POLICY_URI) }
-            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FooterLink("Terms of Use") { onOpenUri(BillingProducts.TERMS_OF_USE_URI) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            FooterLink("Privacy policy") { onOpenUri(BillingProducts.PRIVACY_POLICY_URI) }
+            FooterLink("Terms of use") { onOpenUri(BillingProducts.TERMS_OF_USE_URI) }
         }
         Text(
-            text = "Purchases are handled by Google Play. Subscriptions can be managed in your Google Play account settings.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 460.dp),
+            "Purchases are handled by Google Play. Subscriptions can be managed in your Google Play account settings.",
+            modifier = Modifier.padding(top = 8.dp),
+            style = Lines.type.supporting,
+            color = Lines.colors.textTertiary,
         )
     }
 }
 
 @Composable
-private fun FooterLink(text: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Color.Transparent, shape = RoundedCornerShape(8.dp), modifier = Modifier.heightIn(min = 48.dp)) {
-        Box(Modifier.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
+private fun FooterLink(text: String, onClick: () -> Unit) =
+    TextAction(text, onClick = onClick, color = Lines.colors.textSecondary, style = Lines.type.supporting)
 
 @Composable
 private fun PurchaseBar(state: ProAccessUiState, onPurchase: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     val plan = state.selectedPlan
-    val enabled = !state.isLoadingPlans && plan != null && !state.isTransactionInFlight
     val haptic = LocalHapticFeedback.current
-
-    Surface(color = colors.surface, shadowElevation = 12.dp) {
-        Column {
-            HorizontalDivider(color = colors.outlineVariant)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(
-                    modifier = Modifier.widthIn(max = 620.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (plan != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics(mergeDescendants = true) {},
-                            verticalAlignment = Alignment.Bottom,
-                        ) {
-                            Text(
-                                selectedPlanName(plan),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(plan.price, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.onSurface)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                pricePeriod(plan),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = colors.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 2.dp),
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onPurchase()
-                        },
-                        enabled = enabled,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 54.dp)
-                            .testTag("paywall.purchase")
-                            .semantics {
-                                if (state.isPurchasing) stateDescription = "Completing purchase"
-                            },
-                        shape = PlanShape,
-                        color = if (plan != null) colors.primary else colors.surfaceVariant,
-                        contentColor = if (plan != null) colors.onPrimary else colors.onSurfaceVariant,
-                        border = BorderStroke(1.dp, colors.outline),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (state.isPurchasing || state.isLoadingPlans) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                    color = if (plan != null) colors.onPrimary else colors.onSurfaceVariant,
-                                )
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            Text(subscribeButtonLabel(state), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
-                            if (!state.isPurchasing && !state.isLoadingPlans) {
-                                Spacer(Modifier.width(10.dp))
-                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                    Text(
-                        text = purchaseDisclosure(state),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("paywall.disclosure"),
-                    )
-                }
-            }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Lines.colors.divider))
+        Column(
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(start = Rail.PageMargin, end = Rail.PageMargin, top = 12.dp, bottom = 8.dp)
+                .widthIn(max = 620.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PrimaryButton(
+                text = subscribeButtonLabel(state),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onPurchase()
+                },
+                enabled = !state.isLoadingPlans && plan != null && !state.isTransactionInFlight,
+                isBusy = state.isPurchasing || state.isLoadingPlans,
+                modifier = Modifier.fillMaxWidth().semantics {
+                    if (state.isPurchasing) stateDescription = "Completing purchase"
+                },
+                testTag = "paywall.purchase",
+            )
+            Text(
+                purchaseDisclosure(state),
+                modifier = Modifier.testTag("paywall.disclosure"),
+                style = Lines.type.supporting,
+                color = Lines.colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
         }
-    }
-}
-
-@Composable
-private fun PaywallCard(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        content = content,
-    )
-}
-
-@Composable
-private fun IconTile(icon: ImageVector, size: Int) {
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .size(size.dp)
-            .background(primary.copy(alpha = 0.12f), RoundedCornerShape(10.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size((size * 0.48f).dp))
     }
 }
 
 internal fun subscribeButtonLabel(state: ProAccessUiState): String {
-    if (state.isLoadingPlans) return "Loading plans…"
+    if (state.isLoadingPlans) return "Loading plans"
     val plan = state.selectedPlan ?: return "Choose a plan"
     return when (plan.kind) {
         ProPlanKind.LIFETIME -> "Buy lifetime access"
@@ -818,16 +511,4 @@ internal fun purchaseDisclosure(state: ProAccessUiState): String {
         } ?: "${plan.price} per year. Renews annually until canceled."
         ProPlanKind.MONTHLY -> "${plan.price} per month. Renews monthly until canceled."
     }
-}
-
-private fun selectedPlanName(plan: ProPlan): String = when (plan.kind) {
-    ProPlanKind.LIFETIME -> "Lifetime access"
-    ProPlanKind.YEARLY -> plan.freeTrial?.let { "Yearly · ${it.badgeText}" } ?: "Yearly access"
-    ProPlanKind.MONTHLY -> "Monthly access"
-}
-
-private fun pricePeriod(plan: ProPlan): String = when (plan.kind) {
-    ProPlanKind.LIFETIME -> "one-time"
-    ProPlanKind.YEARLY -> "per year"
-    ProPlanKind.MONTHLY -> "per month"
 }

@@ -297,7 +297,7 @@ class CloudflarePagesOperationsViewModel(
                     _state.update { it.copy(uploadProgress = progress) }
                 }
                 val deploymentId = result.deployment.shortId ?: result.deployment.id.take(8)
-                val reused = if (result.reusedAssetCount > 0) " · ${result.reusedAssetCount} already on Cloudflare" else ""
+                val reused = if (result.reusedAssetCount > 0) ", ${result.reusedAssetCount} already on Cloudflare" else ""
                 showSuccess("Deployment $deploymentId created with ${result.assetCount} files$reused.")
                 refreshProject()
             } finally {

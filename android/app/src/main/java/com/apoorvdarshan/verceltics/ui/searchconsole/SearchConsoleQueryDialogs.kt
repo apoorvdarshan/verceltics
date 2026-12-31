@@ -1,22 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.searchconsole
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,17 +14,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
+import com.apoorvdarshan.verceltics.data.network.map
+import com.apoorvdarshan.verceltics.ui.components.SheetPage
 import com.apoorvdarshan.verceltics.ui.components.ThemedAuthTextField
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ChoiceFlow
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.time.LocalDate
 
 /**
- * Advanced report builder: custom dates, page size and every control in one place. It applies the
- * same Google rules as the on-page chips, so choosing Hour or hourly data stays consistent.
+ * Report builder: custom dates, page size and every control in one place. It applies the same
+ * Google rules as the on-page chips, so choosing Hour or hourly data stays consistent.
  */
 @Composable
 internal fun PerformanceControlsDialog(
@@ -51,197 +45,130 @@ internal fun PerformanceControlsDialog(
     var validationError by remember(query) { mutableStateOf<String?>(null) }
     val haptic = LocalHapticFeedback.current
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    SheetPage(
+        title = "Build a report",
+        onDismiss = onDismiss,
+        testTag = "searchConsole.performanceControls",
+        spacing = 8.dp,
+        footer = {
+            PrimaryButton(
+                "Run report",
+                onClick = {
+                    val candidate = runCatching {
+                        val start = LocalDate.parse(startDate.trim())
+                        val end = LocalDate.parse(endDate.trim())
+                        require(!start.isAfter(end))
+                        draft.copy(startDate = start.toString(), endDate = end.toString(), page = 0).normalizedForGoogle()
+                    }.getOrNull()
+                    if (candidate == null) {
+                        validationError = "Use dates like 2026-01-31, with the start on or before the end."
+                    } else {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onApply(candidate)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "searchConsole.performanceControls.apply",
+            )
+        },
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .widthIn(max = 680.dp)
-                .heightIn(max = 780.dp)
-                .testTag("searchConsole.performanceControls"),
-            color = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
-            shadowElevation = 18.dp,
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DialogHeader(
-                    title = "BUILD PERFORMANCE REPORT",
-                    subtitle = "Google Search Console · read only",
-                    icon = Icons.Rounded.Tune,
-                    onDismiss = onDismiss,
-                    closeTag = "searchConsole.performanceControls.close",
-                )
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(bottom = 6.dp),
-                ) {
-                    item {
-                        ControlGroup("DATE RANGE") {
-                            ChoiceGrid(
-                                values = SearchConsoleDatePresetUi.entries,
-                                selected = { it == draft.preset },
-                                label = { it.displayLabel },
-                                onSelect = { preset ->
-                                    draft = if (preset == SearchConsoleDatePresetUi.CUSTOM) {
-                                        draft.copy(preset = preset, page = 0)
-                                    } else {
-                                        draft.withPreset(preset)
-                                    }
-                                    startDate = draft.startDate
-                                    endDate = draft.endDate
-                                },
-                            )
-                            if (draft.preset == SearchConsoleDatePresetUi.CUSTOM) {
-                                Spacer(Modifier.height(10.dp))
-                                ThemedAuthTextField(
-                                    value = startDate,
-                                    onValueChange = { startDate = it.take(10); validationError = null },
-                                    label = "Start date · YYYY-MM-DD",
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("searchConsole.performanceControls.startDate"),
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                ThemedAuthTextField(
-                                    value = endDate,
-                                    onValueChange = { endDate = it.take(10); validationError = null },
-                                    label = "End date · YYYY-MM-DD",
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("searchConsole.performanceControls.endDate"),
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    "Search Console reports dates in Pacific Time. Both boundary dates are included.",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+        validationError?.let { Banner(it, title = "Check the dates", tone = StatusTone.DANGER, isAssertive = true) }
+        OptionGroup("Period") {
+            ChoiceFlow(
+                values = SearchConsoleDatePresetUi.entries,
+                isSelected = { it == draft.preset },
+                label = { it.displayLabel },
+                onSelect = { preset ->
+                    draft = if (preset == SearchConsoleDatePresetUi.CUSTOM) {
+                        draft.copy(preset = preset, page = 0)
+                    } else {
+                        draft.withPreset(preset)
                     }
-                    item {
-                        ControlGroup("SEARCH SURFACE") {
-                            ChoiceGrid(
-                                SearchConsoleSearchTypeUi.entries,
-                                selected = { it == draft.searchType },
-                                label = { it.displayLabel },
-                                onSelect = { draft = draft.withSearchType(it) },
-                            )
-                        }
-                    }
-                    item {
-                        ControlGroup("DATA FRESHNESS") {
-                            ChoiceGrid(
-                                SearchConsoleDataStateUi.entries,
-                                selected = { it == draft.dataState },
-                                label = { it.displayLabel },
-                                onSelect = { draft = draft.withDataState(it) },
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                draft.dataState.explanation,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    item {
-                        ControlGroup("AGGREGATION") {
-                            ChoiceGrid(
-                                SearchConsoleAggregationUi.entries,
-                                selected = { it == draft.aggregation },
-                                label = { it.displayLabel },
-                                onSelect = { draft = draft.withAggregation(it) },
-                                enabled = draft::canSelectAggregation,
-                            )
-                            SearchConsoleAggregationUi.entries
-                                .mapNotNull(draft::aggregationRestriction)
-                                .distinct()
-                                .forEach { restriction ->
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        restriction,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                        }
-                    }
-                    item {
-                        ControlGroup("BREAKDOWN DIMENSIONS") {
-                            ChoiceGrid(
-                                SearchConsoleDimensionUi.entries,
-                                selected = { it in draft.dimensions },
-                                label = { it.displayLabel },
-                                onSelect = { draft = draft.withToggledDimension(it) },
-                            )
-                        }
-                    }
-                    item {
-                        ControlGroup("AND FILTERS") {
-                            FilterComposer(
-                                filters = draft.filters,
-                                onChange = { draft = draft.withFilters(it) },
-                            )
-                        }
-                    }
-                    item {
-                        ControlGroup("SORT AND PAGE SIZE") {
-                            ChoiceGrid(
-                                SearchConsoleSortFieldUi.entries,
-                                selected = { it == draft.sortField },
-                                label = { it.displayLabel(draft.dimensions) },
-                                onSelect = { draft = draft.copy(sortField = it, page = 0) },
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            ChoiceGrid(
-                                listOf(false, true),
-                                selected = { it == draft.sortAscending },
-                                label = { if (it) "Ascending" else "Descending" },
-                                onSelect = { draft = draft.copy(sortAscending = it, page = 0) },
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            ChoiceGrid(
-                                listOf(25, 50, 100),
-                                selected = { it == draft.pageSize },
-                                label = { "$it rows" },
-                                onSelect = { draft = draft.copy(pageSize = it, page = 0) },
-                            )
-                        }
-                    }
-                    validationError?.let { message ->
-                        item { FeedbackPanel("Check date range", message, MaterialTheme.colorScheme.error) }
-                    }
+                    startDate = draft.startDate
+                    endDate = draft.endDate
+                },
+            )
+            if (draft.preset == SearchConsoleDatePresetUi.CUSTOM) {
+                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemedAuthTextField(
+                        value = startDate,
+                        onValueChange = { startDate = it.take(10); validationError = null },
+                        label = "Start date (YYYY-MM-DD)",
+                        modifier = Modifier.fillMaxWidth().testTag("searchConsole.performanceControls.startDate"),
+                    )
+                    ThemedAuthTextField(
+                        value = endDate,
+                        onValueChange = { endDate = it.take(10); validationError = null },
+                        label = "End date (YYYY-MM-DD)",
+                        modifier = Modifier.fillMaxWidth().testTag("searchConsole.performanceControls.endDate"),
+                    )
+                    Text(
+                        "Google reports dates in Pacific Time. Both dates are included.",
+                        style = Lines.type.supporting,
+                        color = Lines.colors.textSecondary,
+                    )
                 }
-                ThemedActionButton(
-                    text = "RUN REPORT",
-                    onClick = {
-                        val candidate = runCatching {
-                            val start = LocalDate.parse(startDate.trim())
-                            val end = LocalDate.parse(endDate.trim())
-                            require(!start.isAfter(end))
-                            draft.copy(
-                                startDate = start.toString(),
-                                endDate = end.toString(),
-                                page = 0,
-                            ).normalizedForGoogle()
-                        }.getOrNull()
-                        if (candidate == null) {
-                            validationError = "Use valid YYYY-MM-DD dates with the start on or before the end."
-                        } else {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onApply(candidate)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    testTag = "searchConsole.performanceControls.apply",
-                )
             }
+        }
+        OptionGroup("Search type") {
+            ChoiceFlow(
+                values = SearchConsoleSearchTypeUi.entries,
+                isSelected = { it == draft.searchType },
+                label = { it.displayLabel },
+                onSelect = { draft = draft.withSearchType(it) },
+            )
+        }
+        OptionGroup("Data freshness", note = draft.dataState.explanation) {
+            ChoiceFlow(
+                values = SearchConsoleDataStateUi.entries,
+                isSelected = { it == draft.dataState },
+                label = { it.displayLabel },
+                onSelect = { draft = draft.withDataState(it) },
+            )
+        }
+        OptionGroup(
+            "Aggregation",
+            note = SearchConsoleAggregationUi.entries.mapNotNull(draft::aggregationRestriction).distinct().joinToString(" ")
+                .ifEmpty { null },
+        ) {
+            ChoiceFlow(
+                values = SearchConsoleAggregationUi.entries,
+                isSelected = { it == draft.aggregation },
+                label = { it.displayLabel },
+                onSelect = { draft = draft.withAggregation(it) },
+                enabled = draft::canSelectAggregation,
+            )
+        }
+        OptionGroup("Group rows by") {
+            ChoiceFlow(
+                values = SearchConsoleDimensionUi.entries,
+                isSelected = { it in draft.dimensions },
+                label = { it.displayLabel },
+                onSelect = { draft = draft.withToggledDimension(it) },
+                role = Role.Checkbox,
+            )
+        }
+        OptionGroup("Filters") { FilterComposer(draft.filters, onChange = { draft = draft.withFilters(it) }) }
+        OptionGroup("Sort by") {
+            ChoiceFlow(
+                values = SearchConsoleSortFieldUi.entries,
+                isSelected = { it == draft.sortField },
+                label = { it.displayLabel(draft.dimensions) },
+                onSelect = { draft = draft.copy(sortField = it, page = 0) },
+            )
+            SegmentedChoice(
+                choices = listOf(Choice(false, "Descending"), Choice(true, "Ascending")),
+                selected = draft.sortAscending,
+                onSelected = { draft = draft.copy(sortAscending = it, page = 0) },
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        OptionGroup("Rows per page") {
+            SegmentedChoice(
+                choices = listOf(25, 50, 100).map { Choice(it, "$it") },
+                selected = draft.pageSize,
+                onSelected = { draft = draft.copy(pageSize = it, page = 0) },
+            )
         }
     }
 }
@@ -254,104 +181,63 @@ internal fun FilterEditorDialog(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(filters) { mutableStateOf(filters) }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .widthIn(max = 620.dp)
-                .heightIn(max = 760.dp)
-                .testTag("searchConsole.filterEditor"),
-            color = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
-            shadowElevation = 18.dp,
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DialogHeader(
-                    title = "PERFORMANCE FILTERS",
-                    subtitle = "Search Console combines these filters with AND.",
-                    icon = Icons.Rounded.FilterList,
-                    onDismiss = onDismiss,
-                    closeTag = "searchConsole.filterEditor.close",
-                )
-                LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { FilterComposer(draft, onChange = { draft = it }) }
-                    item {
-                        Text(
-                            "Changes load only after you tap Apply.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (draft.isNotEmpty()) {
-                    ThemedActionButton(
-                        text = "CLEAR ALL",
-                        onClick = { draft = emptyList() },
-                        modifier = Modifier.fillMaxWidth(),
-                        tone = ThemedActionTone.DESTRUCTIVE,
-                        testTag = "searchConsole.filterEditor.clear",
-                    )
-                }
-                ThemedActionButton(
-                    text = "APPLY",
-                    onClick = { onApply(draft) },
+    SheetPage(
+        title = "Filters",
+        supporting = "Rows must match all of them.",
+        onDismiss = onDismiss,
+        testTag = "searchConsole.filterEditor",
+        footer = {
+            PrimaryButton(
+                "Apply filters",
+                onClick = { onApply(draft) },
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "searchConsole.filterEditor.apply",
+            )
+            if (draft.isNotEmpty()) {
+                SecondaryButton(
+                    "Clear all",
+                    onClick = { draft = emptyList() },
                     modifier = Modifier.fillMaxWidth(),
-                    testTag = "searchConsole.filterEditor.apply",
+                    isDestructive = true,
+                    testTag = "searchConsole.filterEditor.clear",
                 )
             }
-        }
-    }
+        },
+    ) { FilterComposer(draft, onChange = { draft = it }) }
 }
 
 @Composable
-private fun FilterComposer(
-    filters: List<SearchConsoleFilterUi>,
-    onChange: (List<SearchConsoleFilterUi>) -> Unit,
-) {
+private fun FilterComposer(filters: List<SearchConsoleFilterUi>, onChange: (List<SearchConsoleFilterUi>) -> Unit) {
     var dimension by remember { mutableStateOf(SearchConsoleDimensionUi.QUERY) }
     var operator by remember { mutableStateOf(SearchConsoleFilterOperatorUi.CONTAINS) }
     var expression by remember { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (filters.isEmpty()) {
-            Text(
-                "No filters. Results include every matching row.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("No filters yet. Every row is included.", style = Lines.type.supporting, color = Lines.colors.textSecondary)
         }
         filters.forEachIndexed { index, filter ->
-            FilterSummaryRow(filter) {
-                onChange(filters.filterIndexed { itemIndex, _ -> itemIndex != index })
-            }
+            FilterRow(filter, onRemove = { onChange(filters.filterIndexed { itemIndex, _ -> itemIndex != index }) })
         }
-        Spacer(Modifier.height(4.dp))
-        ChoiceGrid(
-            SearchConsoleDimensionUi.entries.filter(SearchConsoleDimensionUi::isFilterable),
-            selected = { it == dimension },
+        ChoiceFlow(
+            values = SearchConsoleDimensionUi.entries.filter(SearchConsoleDimensionUi::isFilterable),
+            isSelected = { it == dimension },
             label = { it.displayLabel },
             onSelect = { dimension = it },
         )
-        ChoiceGrid(
-            SearchConsoleFilterOperatorUi.entries,
-            selected = { it == operator },
+        ChoiceFlow(
+            values = SearchConsoleFilterOperatorUi.entries,
+            isSelected = { it == operator },
             label = { it.displayLabel },
             onSelect = { operator = it },
         )
         ThemedAuthTextField(
             value = expression,
             onValueChange = { expression = it.take(4_096) },
-            label = "Value or regular expression",
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("searchConsole.filterEditor.expression"),
+            label = "Text or regular expression",
+            modifier = Modifier.fillMaxWidth().testTag("searchConsole.filterEditor.expression"),
         )
-        ThemedActionButton(
-            text = "ADD FILTER",
+        SecondaryButton(
+            "Add filter",
             onClick = {
                 val trimmed = expression.trim()
                 if (trimmed.isNotEmpty() && filters.size < 32) {
@@ -361,7 +247,6 @@ private fun FilterComposer(
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = expression.isNotBlank() && filters.size < 32,
-            tone = ThemedActionTone.NEUTRAL,
             testTag = "searchConsole.filterEditor.add",
         )
     }

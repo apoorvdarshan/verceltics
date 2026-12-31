@@ -216,7 +216,7 @@ object SiteApiSupport {
         isPartial: Boolean,
         excluding: Set<String> = emptySet(),
     ): List<SiteMetric> = if (!isPartial) metrics else metrics.map { metric ->
-        if (metric.key in excluding) metric else metric.copy(label = "${metric.label} · Partial")
+        if (metric.key in excluding) metric else metric.copy(label = "${metric.label}, partial")
     }
 
     /** iOS `inferredUnit(for:)` for Clarity's free-form numeric fields. */

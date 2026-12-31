@@ -1,15 +1,9 @@
 package com.apoorvdarshan.verceltics.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,15 +20,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -44,7 +38,6 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -53,13 +46,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -74,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /**
  * The four persistent workspaces in the app's primary navigation.
@@ -93,13 +87,18 @@ enum class AppNavigationDestination(
     ABOUT("about", "About", "About", Icons.Rounded.Info),
 }
 
+/** The colour a destination takes when selected: its workspace's line, or ink for About. */
+private val AppNavigationDestination.accent: Color
+    @Composable get() = when (this) {
+        AppNavigationDestination.HOSTING -> Lines.colors.lineHosting
+        AppNavigationDestination.SITES -> Lines.colors.lineSites
+        AppNavigationDestination.REGISTRARS, AppNavigationDestination.ABOUT -> Lines.colors.textPrimary
+    }
+
 /**
- * Native Compose counterpart to the restored iOS system Liquid Glass navigation hierarchy.
- *
- * Android uses translucent Material surfaces, native elevation, and restrained selection tint
- * without pretending to expose Apple's Liquid Glass API. Haptic
- * feedback intentionally belongs to [onDestinationSelected] and [onSearch], so the app shell can
- * coordinate feedback with the navigation state change.
+ * A floating capsule with the four workspaces and a separate round Search action. Haptic feedback
+ * belongs to [onDestinationSelected] and [onSearch], so the app shell can coordinate it with the
+ * navigation state change.
  */
 @Composable
 fun AppNavigationDock(
@@ -118,68 +117,25 @@ fun AppNavigationDock(
             // It only consumes events that none of the controls claimed, preventing click-through.
             .consumeUnclaimedPointerInput()
             .navigationBarsPadding()
-            .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 4.dp)
+            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp)
             .testTag("mainNavigation.dock")
             .semantics { isTraversalGroup = true },
     ) {
-        val labelLayout = navigationLabelLayout(
-            availableWidthDp = maxWidth.value,
-            fontScale = fontScale,
-        )
-        val dockArrangement = navigationDockArrangement(maxWidth.value)
-        val dockHeight = if (labelLayout == NavigationLabelLayout.ICON_ONLY) {
-            64.dp
-        } else {
-            (62f + (fontScale - 1f).coerceAtLeast(0f) * 28f).dp
+        val labelLayout = navigationLabelLayout(availableWidthDp = maxWidth.value, fontScale = fontScale)
+        val dockHeight = accessibleLabeledDockHeight(if (labelLayout == NavigationLabelLayout.ICON_ONLY) 1f else fontScale)
+        val primary: @Composable (NavigationLabelLayout, Modifier) -> Unit = { layout, dockModifier ->
+            PrimaryNavigationDock(selectedDestination, onDestinationSelected, showsAboutBadge, layout, dockModifier)
         }
-        val searchWidth = 62.dp
 
-        if (dockArrangement == NavigationDockArrangement.STACKED_SEARCH) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PrimaryNavigationDock(
-                    selectedDestination = selectedDestination,
-                    onDestinationSelected = onDestinationSelected,
-                    showsAboutBadge = showsAboutBadge,
-                    labelLayout = NavigationLabelLayout.ICON_ONLY,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(64.dp),
-                )
-                SearchDockButton(
-                    onClick = onSearch,
-                    labelLayout = NavigationLabelLayout.COMPACT,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(accessibleLabeledDockHeight(fontScale)),
-                )
+        if (navigationDockArrangement(maxWidth.value) == NavigationDockArrangement.STACKED_SEARCH) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                primary(NavigationLabelLayout.ICON_ONLY, Modifier.fillMaxWidth().height(DockHeight))
+                SearchDockButton(onSearch, Modifier.fillMaxWidth().height(DockHeight))
             }
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                PrimaryNavigationDock(
-                    selectedDestination = selectedDestination,
-                    onDestinationSelected = onDestinationSelected,
-                    showsAboutBadge = showsAboutBadge,
-                    labelLayout = labelLayout,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(dockHeight),
-                )
-
-                SearchDockButton(
-                    onClick = onSearch,
-                    labelLayout = labelLayout,
-                    modifier = Modifier
-                        .width(searchWidth)
-                        .height(dockHeight),
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                primary(labelLayout, Modifier.weight(1f).height(dockHeight))
+                SearchDockButton(onSearch, Modifier.width(DockHeight).height(dockHeight))
             }
         }
     }
@@ -224,7 +180,7 @@ internal fun stackedPrimaryTargetWidthDp(availableWidthDp: Float): Float =
     (availableWidthDp - 3f - (2f * 5f) - (3f * 4f)) / AppNavigationDestination.entries.size
 
 private fun accessibleLabeledDockHeight(fontScale: Float): Dp =
-    (62f + (fontScale - 1f).coerceAtLeast(0f) * 28f).dp
+    (DockHeight.value + (fontScale - 1f).coerceAtLeast(0f) * 28f).dp
 
 @Composable
 private fun PrimaryNavigationDock(
@@ -234,30 +190,23 @@ private fun PrimaryNavigationDock(
     labelLayout: NavigationLabelLayout,
     modifier: Modifier = Modifier,
 ) {
-    GlassDockSurface(
-        modifier = modifier,
-        shape = DockShape,
-        tintStrength = 0.035f,
-        testTag = "mainNavigation.primary",
+    Surface(
+        modifier = modifier.testTag("mainNavigation.primary"),
+        color = Lines.colors.surface,
+        shape = CircleShape,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppNavigationDestination.entries.forEach { destination ->
                 NavigationDestinationButton(
                     destination = destination,
                     isSelected = selectedDestination == destination,
-                    showsBadge = showsAboutBadge &&
-                        destination == AppNavigationDestination.ABOUT,
+                    showsBadge = showsAboutBadge && destination == AppNavigationDestination.ABOUT,
                     labelLayout = labelLayout,
                     onClick = { onDestinationSelected(destination) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minWidth = MinimumTouchTarget),
+                    modifier = Modifier.weight(1f).defaultMinSize(minWidth = MinimumTouchTarget),
                 )
             }
         }
@@ -273,183 +222,70 @@ private fun NavigationDestinationButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = spring(stiffness = 700f, dampingRatio = 0.82f),
-        label = "${destination.id} dock press",
-    )
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) colors.surfaceVariant.copy(alpha = 0.88f) else Color.Transparent,
-        label = "${destination.id} dock container",
-    )
     val contentColor by animateColorAsState(
-        targetValue = colors.onSurface,
+        targetValue = if (isSelected) destination.accent else Lines.colors.textTertiary,
         label = "${destination.id} dock content",
     )
-    Box(
+    Surface(
+        onClick = onClick,
         modifier = modifier
             .fillMaxHeight()
-            .scale(scale),
+            .testTag("mainNavigation.${destination.id}")
+            .semantics {
+                contentDescription = destinationContentDescription(destination, showsBadge)
+                role = Role.Tab
+                selected = isSelected
+            },
+        shape = CircleShape,
+        color = Color.Transparent,
+        contentColor = contentColor,
     ) {
-        Surface(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("mainNavigation.${destination.id}")
-                .semantics {
-                    contentDescription = destinationContentDescription(destination, showsBadge)
-                    role = Role.Tab
-                    selected = isSelected
-                },
-            shape = SelectedShape,
-            color = containerColor,
-            contentColor = contentColor,
-            border = if (isSelected) BorderStroke(1.dp, colors.outline) else null,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            interactionSource = interactionSource,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            Box(Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 2.dp, vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp),
-                    )
-                    if (labelLayout != NavigationLabelLayout.ICON_ONLY) {
-                        Text(
-                            text = if (labelLayout == NavigationLabelLayout.COMPACT) {
-                                destination.compactLabel
-                            } else {
-                                destination.label
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
+            Box {
+                Icon(destination.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 if (showsBadge) {
                     Box(
-                        modifier = Modifier
+                        Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 3.dp, end = 5.dp)
+                            .offset(x = 4.dp, y = (-2).dp)
                             .size(9.dp)
-                            .background(colors.error, CircleShape)
-                            .border(1.dp, colors.outline, CircleShape)
+                            .background(Lines.colors.danger, CircleShape)
                             .testTag("mainNavigation.${destination.id}.badge"),
                     )
                 }
-
+            }
+            if (labelLayout != NavigationLabelLayout.ICON_ONLY) {
+                Text(
+                    text = if (labelLayout == NavigationLabelLayout.COMPACT) destination.compactLabel else destination.label,
+                    style = Lines.type.smallest,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SearchDockButton(
-    onClick: () -> Unit,
-    labelLayout: NavigationLabelLayout,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = spring(stiffness = 700f, dampingRatio = 0.82f),
-        label = "search dock press",
-    )
-
-    GlassDockSurface(
-        modifier = modifier.scale(scale),
+private fun SearchDockButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .testTag("mainNavigation.search")
+            .semantics {
+                contentDescription = "Search current workspace"
+                role = Role.Button
+            },
         shape = CircleShape,
-        tintStrength = 0.055f,
-        testTag = "mainNavigation.searchSurface",
+        color = Lines.colors.surface,
+        contentColor = Lines.colors.textPrimary,
     ) {
-        Surface(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("mainNavigation.search")
-                .semantics {
-                    contentDescription = "Search current workspace"
-                    role = Role.Button
-                },
-            color = Color.Transparent,
-            contentColor = colors.onSurface,
-            shape = CircleShape,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            interactionSource = interactionSource,
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 3.dp, vertical = 5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(23.dp),
-                    )
-                    if (labelLayout != NavigationLabelLayout.ICON_ONLY) {
-                        Text(
-                            text = "Search",
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GlassDockSurface(
-    shape: Shape,
-    tintStrength: Float,
-    testTag: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val isDark = colors.surface.luminance() < 0.5f
-    val glassAlpha = if (isDark) 0.86f else 0.92f
-
-    Box(modifier = modifier) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag(testTag),
-            color = colors.surface.copy(alpha = glassAlpha),
-            contentColor = colors.onSurface,
-            shape = shape,
-            border = BorderStroke(1.dp, colors.outline),
-            tonalElevation = 0.dp,
-            shadowElevation = 12.dp,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.primary.copy(alpha = tintStrength)),
-            ) {
-                content()
-            }
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -472,8 +308,7 @@ private fun Modifier.consumeUnclaimedPointerInput(): Modifier = pointerInput(Uni
     }
 }
 
-private val DockShape = RoundedCornerShape(24.dp)
-private val SelectedShape = RoundedCornerShape(19.dp)
+private val DockHeight: Dp = 64.dp
 private val MinimumTouchTarget: Dp = 48.dp
 
 private fun destinationContentDescription(
@@ -510,7 +345,7 @@ fun AdaptiveNavigationScaffold(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Lines.colors.canvas),
     ) {
         val showsRail = showsNavigation && usesNavigationRail(maxWidth.value)
         val showsDock = showsNavigation && !showsRail
@@ -533,8 +368,12 @@ fun AdaptiveNavigationScaffold(
             Scaffold(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
-                containerColor = MaterialTheme.colorScheme.background,
+                    .fillMaxHeight()
+                    // The rail already pads for start-side system bars and display cutouts.
+                    .then(
+                        if (showsRail) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier,
+                    ),
+                containerColor = Lines.colors.canvas,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = topBar,
                 bottomBar = {
@@ -553,23 +392,25 @@ fun AdaptiveNavigationScaffold(
                         .fillMaxSize()
                         .padding(contentPadding)
                         .consumeWindowInsets(contentPadding)
-                        // The rail already pads for start-side system bars and display cutouts.
-                        .then(
-                            if (showsRail) {
-                                Modifier.consumeWindowInsets(
-                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Start),
-                                )
-                            } else {
-                                Modifier
-                            },
-                        )
                         .windowInsetsPadding(contentInsets)
+                        .then(if (showsNavigation) Modifier.fadeAtBottom(Lines.colors.canvas) else Modifier)
                         .testTag(if (showsRail) "mainNavigation.content.rail" else "mainNavigation.content"),
                     content = content,
                 )
             }
         }
     }
+}
+
+/** Lets scrolling content slide out of sight above a dock, a button or the gesture bar, without a hard edge. */
+internal fun Modifier.fadeAtBottom(canvas: Color): Modifier = drawWithContent {
+    drawContent()
+    val height = 28.dp.toPx()
+    drawRect(
+        brush = Brush.verticalGradient(listOf(canvas.copy(alpha = 0f), canvas), startY = size.height - height, endY = size.height),
+        topLeft = Offset(0f, size.height - height),
+        size = Size(size.width, height),
+    )
 }
 
 /** Navigation rail for medium and expanded windows; destinations stay tabs and Search a button. */
@@ -581,14 +422,13 @@ fun AppNavigationRail(
     modifier: Modifier = Modifier,
     showsAboutBadge: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
     NavigationRail(
         modifier = modifier
             .fillMaxHeight()
             .testTag("mainNavigation.rail")
             .semantics { isTraversalGroup = true },
-        containerColor = colors.surface,
-        contentColor = colors.onSurface,
+        containerColor = Lines.colors.canvas,
+        contentColor = Lines.colors.textPrimary,
         header = {
             RailSearchButton(
                 onClick = onSearch,
@@ -608,7 +448,7 @@ fun AppNavigationRail(
                             badge = {
                                 Badge(
                                     modifier = Modifier.testTag("mainNavigation.${destination.id}.badge"),
-                                    containerColor = colors.error,
+                                    containerColor = Lines.colors.danger,
                                 )
                             },
                         ) {
@@ -632,11 +472,11 @@ fun AppNavigationRail(
                         contentDescription = destinationContentDescription(destination, showsBadge)
                     },
                 colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = colors.onSurface,
-                    selectedTextColor = colors.onSurface,
-                    indicatorColor = colors.surfaceVariant,
-                    unselectedIconColor = colors.onSurfaceVariant,
-                    unselectedTextColor = colors.onSurfaceVariant,
+                    selectedIconColor = destination.accent,
+                    selectedTextColor = destination.accent,
+                    indicatorColor = Lines.colors.surface,
+                    unselectedIconColor = Lines.colors.textSecondary,
+                    unselectedTextColor = Lines.colors.textSecondary,
                 ),
             )
         }
@@ -647,30 +487,4 @@ fun AppNavigationRail(
 private fun RailSearchButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .size(56.dp)
-            .testTag("mainNavigation.search")
-            .semantics {
-                contentDescription = "Search current workspace"
-                role = Role.Button
-            },
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surfaceVariant,
-        contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, colors.outline),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-    }
-}
+) = SearchDockButton(onClick, modifier.size(56.dp))

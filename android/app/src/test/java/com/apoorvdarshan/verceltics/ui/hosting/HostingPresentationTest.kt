@@ -4,8 +4,8 @@ import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.data.hosting.RailwayTokenType
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.ui.components.providerLogoProviderIds
+import com.apoorvdarshan.verceltics.ui.components.lines.DeploymentStop
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,20 +58,21 @@ class HostingPresentationTest {
     }
 
     @Test
-    fun captionsCountsAndCacheLabels() {
-        assertEquals("App · iad · Subtitle 1", resourceCaption(dashboard("fly").resources.first()))
+    fun captionsAndCountsReadAsPhrases() {
+        assertEquals("App, iad, Subtitle 1", resourceCaption(dashboard("fly").resources.first()))
         assertNull(resourceCaption(dashboard("fly").resources.first().copy(kind = null, region = " ", subtitle = null)))
         assertEquals("1 app", countLabel(1, "Apps"))
         assertEquals("3 services", countLabel(3, "Services"))
         assertEquals("1 build job", countLabel(1, "Build jobs"))
         assertEquals("0 projects", countLabel(0, "Projects"))
-        assertEquals("Stale", cacheLabel(HostingCacheState.CACHED_STALE))
+        assertEquals("3 services", hostSummary(visibleCount = 3, count = 3, itemsTitle = "Services", isStale = false))
+        assertEquals("1 of 3 services, saved earlier", hostSummary(visibleCount = 1, count = 3, itemsTitle = "Services", isStale = true))
     }
 
     @Test
     fun connectionCardsSummarizeInventoryAndAttention() {
         val connected = HostingProviderUiState("render", HostingConnectionStatus.CONNECTED, dashboard = dashboard("render"), operation = null)
-        assertEquals("2 services · Live data", connectionCardSubtitle(HostingProvider.RENDER, connected))
+        assertEquals("2 services", connectionCardSubtitle(HostingProvider.RENDER, connected))
         assertEquals("Connected", connectionCardStatus(connected))
         assertEquals("Attention", connectionCardStatus(connected.copy(error = "Render is temporarily unavailable.")))
         assertEquals("Attention", connectionCardStatus(connected.copy(status = HostingConnectionStatus.SAVED_UNAVAILABLE)))
@@ -82,12 +83,16 @@ class HostingPresentationTest {
             operation = null,
         )
         assertEquals("Saved connection", connectionCardSubtitle(HostingProvider.FLY, saved))
-        assertFalse(shouldStackHostingConnectionCard(1.29f))
-        assertTrue(shouldStackHostingConnectionCard(1.3f))
-        assertFalse(shouldStackDetailActions(availableWidthDp = 343f, buttonCount = 2, fontScale = 1f))
-        assertTrue(shouldStackDetailActions(availableWidthDp = 343f, buttonCount = 3, fontScale = 1f))
-        assertFalse(shouldStackDetailActions(availableWidthDp = 600f, buttonCount = 3, fontScale = 1f))
-        assertTrue(shouldStackDetailActions(availableWidthDp = 600f, buttonCount = 2, fontScale = 1.3f))
+    }
+
+    @Test
+    fun replacedAndStoppedRunsAreNotFailures() {
+        assertEquals(DeploymentStop.DONE, hostingStop("live"))
+        assertEquals(DeploymentStop.BUILDING, hostingStop("build_in_progress"))
+        assertEquals(DeploymentStop.FAILED, hostingStop("build_failed"))
+        assertEquals(DeploymentStop.CANCELED, hostingStop("deactivated"))
+        assertEquals(DeploymentStop.CANCELED, hostingStop("canceled"))
+        assertEquals(DeploymentStop.CANCELED, hostingStop("stopped"))
     }
 
     @Test

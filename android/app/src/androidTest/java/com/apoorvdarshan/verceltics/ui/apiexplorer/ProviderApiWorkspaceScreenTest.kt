@@ -87,7 +87,7 @@ class ProviderApiWorkspaceScreenTest {
     fun catalogShowsSummaryManualRequestAndFilters() {
         show()
         composeRule.onNodeWithTag("providerApi.workspace").assertIsDisplayed()
-        composeRule.onNodeWithTag("providerApi.title").assertTextContains("Complete API")
+        composeRule.onNodeWithTag("providerApi.title").assertTextContains("Full API")
         composeRule.onNodeWithTag("providerApi.summary").assertIsDisplayed()
         composeRule.onNodeWithText("Official Render OpenAPI definition").assertIsDisplayed()
         composeRule.onNodeWithTag("providerApi.sourceLink").assertIsDisplayed()
@@ -130,7 +130,7 @@ class ProviderApiWorkspaceScreenTest {
         composeRule.onNodeWithTag("providerApi.operationPath").assertTextContains("/sites/{site_id}")
         composeRule.onNodeWithText("Attached privately by Verceltics").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("providerApi.review").performScrollTo().assertIsNotEnabled()
-        composeRule.onNodeWithText("FILL REQUIRED FIELDS").assertIsDisplayed()
+        composeRule.onNodeWithText("Fill required fields").assertIsDisplayed()
 
         composeRule.onNodeWithTag("providerApi.parameterValue.path:site_id").performScrollTo().performTextInput("abc")
         composeRule.onNodeWithTag("providerApi.review").performScrollTo().assertIsEnabled().performClick()
@@ -149,11 +149,11 @@ class ProviderApiWorkspaceScreenTest {
         show(backend = backend)
         composeRule.onNodeWithTag("providerApi.manualExplorer").performClick()
         composeRule.onNodeWithTag("providerApi.title").assertTextContains("Render API")
-        composeRule.onNodeWithText("Full official API access").assertIsDisplayed()
+        composeRule.onNodeWithTag("providerApi.safety").assertTextContains("writes ask you to confirm first", substring = true)
         composeRule.onNodeWithTag("providerApi.path").assertTextContains("/services?limit=100")
         composeRule.onNodeWithTag("providerApi.addBody").assertDoesNotExist()
 
-        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("SEND REQUEST").performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("Send request").performClick()
         composeRule.waitUntil(5_000) { backend.sent.size == 1 }
         composeRule.onNodeWithTag("providerApi.response").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("HTTP 200").assertIsDisplayed()
@@ -174,19 +174,19 @@ class ProviderApiWorkspaceScreenTest {
         composeRule.onNodeWithTag("providerApi.manualExplorer").performClick()
         composeRule.onNodeWithTag("providerApi.method.DELETE").performScrollTo().performClick()
         composeRule.onNodeWithTag("providerApi.addBody").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("REVIEW WRITE REQUEST").performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("Review write request").performClick()
 
         composeRule.onNodeWithTag("providerApi.confirmDialog").assertIsDisplayed()
         composeRule.onNodeWithText("Send DELETE request?").assertIsDisplayed()
         composeRule.onNodeWithText("This is a real write request to Render. Confirm the path and JSON body first.").assertIsDisplayed()
-        composeRule.onNode(hasText("CANCEL") and hasAnyAncestor(hasTestTag("providerApi.confirmDialog"))).performClick()
+        composeRule.onNode(hasText("Cancel") and hasAnyAncestor(hasTestTag("providerApi.confirmDialog"))).performClick()
         composeRule.onNodeWithTag("providerApi.confirmDialog").assertDoesNotExist()
         composeRule.runOnIdle { assertTrue(backend.sent.isEmpty()) }
 
         composeRule.onNodeWithTag("providerApi.method.POST").performScrollTo().performClick()
         composeRule.onNodeWithTag("providerApi.body").performScrollTo().performTextInput("{\"name\":\"x\"}")
         composeRule.onNodeWithTag("providerApi.send").performScrollTo().performClick()
-        composeRule.onNode(hasText("SEND POST") and hasAnyAncestor(hasTestTag("providerApi.confirmDialog"))).performClick()
+        composeRule.onNode(hasText("Send POST") and hasAnyAncestor(hasTestTag("providerApi.confirmDialog"))).performClick()
         composeRule.waitUntil(5_000) { backend.sent.size == 1 }
         composeRule.onNodeWithTag("providerApi.response").performScrollTo()
         composeRule.onNodeWithText("HTTP 202").assertIsDisplayed()
@@ -213,10 +213,10 @@ class ProviderApiWorkspaceScreenTest {
         val backend = Backend()
         show(profile = ProviderApiProfile.registrar(RegistrarProvider.PORKBUN), backend = backend, defaultPath = "/domain/listAll")
         composeRule.onNodeWithTag("providerApi.manualExplorer").performClick()
-        composeRule.onNodeWithText("Full official registrar API").assertIsDisplayed()
+        composeRule.onNodeWithTag("providerApi.safety").assertTextContains("Your credential is added for you.", substring = true)
         composeRule.onNodeWithTag("providerApi.method.POST").assertIsSelected()
         composeRule.onNodeWithTag("providerApi.body").performScrollTo().assertTextContains("{}")
-        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("REVIEW REQUEST").performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("Review request").performClick()
         composeRule.onNodeWithText("Send this registrar request?").assertIsDisplayed()
         composeRule.onNodeWithText(
             "This command can change a domain, create a purchase, or affect DNS. Confirm the path and request body first.",
@@ -233,13 +233,13 @@ class ProviderApiWorkspaceScreenTest {
         composeRule.onNodeWithText("Railway’s GraphQL API is always called with POST.").assertIsDisplayed()
         composeRule.onNodeWithText("GraphQL JSON body").performScrollTo().assertIsDisplayed()
         // The starter `me` query is read-only, so it sends without a confirmation.
-        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("SEND REQUEST").performClick()
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("Send request").performClick()
         composeRule.waitUntil(5_000) { backend.sent.size == 1 }
         composeRule.runOnIdle { assertEquals("POST", backend.sent.single().method) }
 
         composeRule.onNodeWithTag("providerApi.body").performScrollTo().performTextClearance()
         composeRule.onNodeWithTag("providerApi.body").performTextInput("{\"query\":\"mutation { x }\"}")
-        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("REVIEW WRITE REQUEST")
+        composeRule.onNodeWithTag("providerApi.send").performScrollTo().assertTextContains("Review write request")
     }
 
     @Test
@@ -248,12 +248,11 @@ class ProviderApiWorkspaceScreenTest {
         val list = composeRule.onNodeWithTag("providerApi.catalog")
         list.performScrollToNode(hasTestTag("providerApi.operation.validate"))
         composeRule.onNodeWithTag("providerApi.operation.validate").performClick()
-        composeRule.onNodeWithTag("providerApi.review").performScrollTo().assertTextContains("REVIEW WRITE REQUEST").performClick()
+        composeRule.onNodeWithTag("providerApi.review").performScrollTo().assertTextContains("Review write request").performClick()
         composeRule.onNodeWithTag("providerApi.buildMultipart").performScrollTo().performClick()
 
         composeRule.onNodeWithTag("providerApi.multipart").assertIsDisplayed()
-        composeRule.onNodeWithTag("providerApi.title").assertTextContains("Multipart Body")
-        composeRule.onNodeWithText("Build the upload on-device").assertIsDisplayed()
+        composeRule.onNodeWithTag("providerApi.title").assertTextContains("Multipart body")
         composeRule.onNodeWithTag("providerApi.multipart.value.0").assertTextContains("tea-1")
         composeRule.onNodeWithTag("providerApi.multipart.file.1").assertIsDisplayed()
         composeRule.onNodeWithTag("providerApi.multipart.compose").performScrollTo().performClick()

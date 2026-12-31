@@ -1,125 +1,90 @@
 package com.apoorvdarshan.verceltics.ui.registrar
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.apoorvdarshan.verceltics.data.registrar.registrarDaysUntil
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.domain.IntegrationProvider
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
-import com.apoorvdarshan.verceltics.ui.theme.DarkWarning
-import com.apoorvdarshan.verceltics.ui.theme.LightWarning
-import com.apoorvdarshan.verceltics.ui.theme.LocalVercelticsDarkTheme
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 
-/** iOS `AppStatusTone`. */
-internal enum class RegistrarTone {
-    SUCCESS,
-    WARNING,
-    DANGER,
-    PROGRESS,
-    NEUTRAL,
-}
-
 /** Port of iOS `AppStatusTone.status(_:)`. */
-internal fun registrarStatusTone(value: String): RegistrarTone {
+internal fun registrarStatusTone(value: String): StatusTone {
     val status = value.lowercase(Locale.ROOT)
     fun has(vararg tokens: String) = tokens.any { status.contains(it) }
     return when {
         has(
             "inactive", "deactiv", "expired", "disabled", "deleted", "blocked", "fail", "error",
             "cancel", "suspend", "fatal", "stopped", "offline",
-        ) -> RegistrarTone.DANGER
-        has("build", "progress", "initial") -> RegistrarTone.PROGRESS
+        ) -> StatusTone.DANGER
+        has("build", "progress", "initial") -> StatusTone.PROGRESS
         has("pending", "queued", "starting", "warning", "paused", "not ready", "incomplete") ->
-            RegistrarTone.WARNING
+            StatusTone.WARNING
         has("active", "ready", "success", "live", "running", "published", "succeed", "complete") ->
-            RegistrarTone.SUCCESS
-        else -> RegistrarTone.NEUTRAL
-    }
-}
-
-/** Expiry tone used by the domain rows and the detail hero. */
-internal fun registrarExpiryTone(expiresAtMillis: Long?, nowMillis: Long): RegistrarTone {
-    val days = expiresAtMillis?.let { registrarDaysUntil(it, nowMillis) } ?: return RegistrarTone.NEUTRAL
-    return when {
-        days < 0 -> RegistrarTone.DANGER
-        days <= ATTENTION_DAYS -> RegistrarTone.WARNING
-        else -> RegistrarTone.SUCCESS
+            StatusTone.HEALTHY
+        else -> StatusTone.NEUTRAL
     }
 }
 
 internal const val ATTENTION_DAYS = 30
 
-/** Portfolio summary used by the header, stats and connection cards (iOS dashboard rules). */
+/** What a portfolio needs from its owner, for the page's opening line and the Registrars line. */
 internal data class RegistrarPortfolioSummary(
     val domainCount: Int,
-    val attentionCount: Int,
+    val expiredCount: Int,
+    val expiringCount: Int,
     val autoRenewCount: Int,
     val unknownExpiryCount: Int,
+    /** Days until the next expiry that has not happened yet. */
+    val nextExpiryDays: Int?,
 ) {
-    /** Share of domains that do not need attention, for the expiry health bar. */
-    val healthFraction: Float
-        get() = if (domainCount == 0) 0f else (domainCount - attentionCount).coerceAtLeast(0).toFloat() / domainCount
-
-    val healthLabel: String
+    /** The answer to "do I need to do anything?", before any list. */
+    val headline: String
         get() = when {
-            domainCount == 0 -> "No data"
-            attentionCount > 0 -> "$attentionCount need attention"
-            unknownExpiryCount > 0 -> "$unknownExpiryCount unknown"
-            else -> "Clear"
+            domainCount == 0 -> "No domains here yet."
+            expiredCount > 0 -> phrase(expiredCount, "has expired", "have expired") +
+                if (expiringCount > 0) ", and $expiringCount more will within $ATTENTION_DAYS days." else "."
+            expiringCount > 0 -> phrase(expiringCount, "expires", "expire") + " in the next $ATTENTION_DAYS days."
+            unknownExpiryCount == domainCount -> "No expiry dates came back for these domains."
+            else -> "Nothing expires in the next $ATTENTION_DAYS days."
         }
 
-    val healthTone: RegistrarTone
-        get() = when {
-            domainCount == 0 -> RegistrarTone.NEUTRAL
-            attentionCount > 0 -> RegistrarTone.WARNING
-            unknownExpiryCount > 0 -> RegistrarTone.NEUTRAL
-            else -> RegistrarTone.SUCCESS
-        }
+    /** "4 domains, 3 on auto-renew" */
+    val description: String
+        get() = "${formatCount(domainCount.toLong())} ${if (domainCount == 1) "domain" else "domains"}, " +
+            "${formatCount(autoRenewCount.toLong())} on auto-renew"
+
+    private fun phrase(count: Int, one: String, many: String): String =
+        if (count == 1) "1 domain $one" else "$count domains $many"
 
     companion object {
         fun of(domains: List<RegistrarDomainUi>, nowMillis: Long): RegistrarPortfolioSummary {
-            var attention = 0
-            var unknown = 0
-            var autoRenew = 0
-            domains.forEach { domain ->
-                val days = domain.expiresAtMillis?.let { registrarDaysUntil(it, nowMillis) }
-                if (days == null) unknown += 1 else if (days <= ATTENTION_DAYS) attention += 1
-                if (domain.autoRenew == true) autoRenew += 1
-            }
-            return RegistrarPortfolioSummary(domains.size, attention, autoRenew, unknown)
+            val days = domains.map { it.daysLeft(nowMillis) }
+            return RegistrarPortfolioSummary(
+                domainCount = domains.size,
+                expiredCount = days.count { it != null && it < 0 },
+                expiringCount = days.count { it != null && it in 0..ATTENTION_DAYS },
+                autoRenewCount = domains.count { it.autoRenew == true },
+                unknownExpiryCount = days.count { it == null },
+                nextExpiryDays = days.filterNotNull().filter { it >= 0 }.minOrNull(),
+            )
         }
     }
 }
+
+internal fun RegistrarDomainUi.daysLeft(nowMillis: Long): Int? = expiresAtMillis?.let { registrarDaysUntil(it, nowMillis) }
+
+/** The next to expire first; domains without a date last. */
+internal fun List<RegistrarDomainUi>.bySoonestExpiry(): List<RegistrarDomainUi> =
+    sortedBy { it.expiresAtMillis ?: Long.MAX_VALUE }
+
+/** Only what differs from a healthy domain; a value the registrar left out is not a problem. */
+internal val RegistrarDomainUi.exceptions: List<String>
+    get() = listOfNotNull(
+        "Auto-renew off".takeIf { autoRenew == false },
+        "Unlocked".takeIf { locked == false },
+    )
 
 /** iOS search: domain name or status contains the query (case-insensitive). */
 internal fun filterRegistrarDomains(domains: List<RegistrarDomainUi>, query: String): List<RegistrarDomainUi> {
@@ -131,11 +96,15 @@ internal fun filterRegistrarDomains(domains: List<RegistrarDomainUi>, query: Str
     }
 }
 
-/** Expiry tile value and unit, e.g. "18"/"DAYS", "4"/"EXPIRED" or "—"/"UNKNOWN". */
-internal fun registrarExpiryValue(expiresAtMillis: Long?, nowMillis: Long): Pair<String, String> {
-    val days = expiresAtMillis?.let { registrarDaysUntil(it, nowMillis) } ?: return "—" to "UNKNOWN"
-    return formatCount(kotlin.math.abs(days.toLong())) to if (days < 0) "EXPIRED" else "DAYS"
+/** "347 days", "Today", "Expired 3 days ago" or "No expiry date". */
+internal fun registrarExpiryLabel(daysLeft: Int?): String = when {
+    daysLeft == null -> "No expiry date"
+    daysLeft < 0 -> "Expired ${days(-daysLeft)} ago"
+    daysLeft == 0 -> "Today"
+    else -> days(daysLeft)
 }
+
+private fun days(count: Int): String = if (count == 1) "1 day" else "${formatCount(count.toLong())} days"
 
 internal fun formatCount(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
@@ -145,16 +114,20 @@ internal fun formatRegistrarDate(millis: Long): String =
 internal fun formatRegistrarDateTime(millis: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
 
-internal fun registrarCacheLabel(cacheState: RegistrarCacheState): String = when (cacheState) {
-    RegistrarCacheState.LIVE -> "Live"
-    RegistrarCacheState.CACHED_FRESH -> "Saved"
-    RegistrarCacheState.CACHED_STALE -> "Stale"
+/** When this portfolio was read, and whether it is a saved copy. */
+internal fun registrarUpdatedLabel(cacheState: RegistrarCacheState, fetchedAtMillis: Long): String {
+    val time = formatRegistrarDateTime(fetchedAtMillis)
+    return when (cacheState) {
+        RegistrarCacheState.LIVE -> "Updated $time"
+        RegistrarCacheState.CACHED_FRESH -> "Saved copy from $time"
+        RegistrarCacheState.CACHED_STALE -> "Older saved copy from $time"
+    }
 }
 
 internal fun registrarBooleanText(value: Boolean?): String = when (value) {
     true -> "On"
     false -> "Off"
-    null -> "Not returned"
+    null -> "Unknown"
 }
 
 /** `https://<domain>` when the registrar name is a plain hostname, else null (button hidden). */
@@ -171,87 +144,3 @@ internal fun isOpenableRegistrarUrl(url: String): Boolean =
     url.startsWith("https://") && url.none { it.isWhitespace() || it.isISOControl() }
 
 internal fun catalogProvider(providerId: String): IntegrationProvider? = IntegrationCatalog.provider(providerId)
-
-@Composable
-@ReadOnlyComposable
-internal fun registrarWarningColor(): Color = if (LocalVercelticsDarkTheme.current) DarkWarning else LightWarning
-
-@Composable
-@ReadOnlyComposable
-internal fun registrarToneColor(tone: RegistrarTone, accent: Color): Color = when (tone) {
-    RegistrarTone.SUCCESS -> MaterialTheme.colorScheme.tertiary
-    RegistrarTone.WARNING -> registrarWarningColor()
-    RegistrarTone.DANGER -> MaterialTheme.colorScheme.error
-    RegistrarTone.PROGRESS -> accent
-    RegistrarTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-@Composable
-internal fun RegistrarFeedbackPanel(
-    title: String?,
-    message: String,
-    isError: Boolean,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    actionText: String? = null,
-    onAction: (() -> Unit)? = null,
-    testTag: String? = null,
-) {
-    val tint = if (isError) MaterialTheme.colorScheme.error else accent
-    OffsetPanel(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics {
-                liveRegion = if (isError) LiveRegionMode.Assertive else LiveRegionMode.Polite
-            }
-            .then(if (testTag == null) Modifier else Modifier.testTag(testTag)),
-        color = tint.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surface),
-        borderColor = tint.copy(alpha = 0.28f),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(
-                    if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = tint,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    title?.let {
-                        Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    }
-                    Text(
-                        message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (title == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (actionText != null && onAction != null) {
-                ThemedActionButton(
-                    text = actionText,
-                    onClick = onAction,
-                    tone = ThemedActionTone.NEUTRAL,
-                    modifier = Modifier.fillMaxWidth(),
-                    testTag = testTag?.let { "$it.action" },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RegistrarWarningPanel(message: String, modifier: Modifier = Modifier) {
-    val warning = registrarWarningColor()
-    OffsetPanel(
-        modifier = modifier.fillMaxWidth(),
-        color = warning.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surface),
-        borderColor = warning.copy(alpha = 0.32f),
-    ) {
-        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = warning)
-            Spacer(Modifier.width(9.dp))
-            Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}

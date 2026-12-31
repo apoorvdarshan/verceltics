@@ -42,7 +42,7 @@ class RegistrarViewModelTest {
     fun restoreAppliesEachRegistrarIndependently() = runTest(dispatcher) {
         val gateway = FakeGateway(restoreUi(
                 "nameDotCom" to RegistrarProviderRestoreUi.Available(NAME_DOT_COM),
-                "porkbun" to RegistrarProviderRestoreUi.SavedWithoutInventory(RegistrarAccountUi("porkbun", "Porkbun · ab12")),
+                "porkbun" to RegistrarProviderRestoreUi.SavedWithoutInventory(RegistrarAccountUi("porkbun", "Porkbun, ab12")),
                 "gandi" to RegistrarProviderRestoreUi.SavedUnavailable("The saved Gandi connection could not be opened."),
             ),
         )
@@ -55,7 +55,7 @@ class RegistrarViewModelTest {
         assertEquals(RegistrarConnectionStatus.CONNECTED, state.provider("nameDotCom").status)
         assertSame(NAME_DOT_COM, state.provider("nameDotCom").dashboard)
         assertEquals(RegistrarConnectionStatus.SAVED_UNAVAILABLE, state.provider("porkbun").status)
-        assertEquals("Porkbun · ab12", state.provider("porkbun").savedAccount?.displayName)
+        assertEquals("Porkbun, ab12", state.provider("porkbun").savedAccount?.displayName)
         assertEquals(RegistrarConnectionStatus.SAVED_UNAVAILABLE, state.provider("gandi").status)
         assertEquals("The saved Gandi connection could not be opened.", state.provider("gandi").error)
         assertEquals(RegistrarConnectionStatus.DISCONNECTED, state.provider("goDaddy").status)
@@ -691,7 +691,7 @@ class RegistrarViewModelTest {
             RegistrarRemovalConfirmation("namecheap", RegistrarRemovalScope.CURRENT_ACCOUNT, "bob-id", "bob", 2),
         )
         assertEquals("Remove bob?", current.title)
-        assertEquals("REMOVE ACCOUNT", current.confirmText)
+        assertEquals("Remove account", current.confirmText)
         assertTrue(current.message.contains("Your other Namecheap accounts stay connected."))
 
         val only = registrarRemovalCopy(
@@ -699,17 +699,17 @@ class RegistrarViewModelTest {
             RegistrarRemovalConfirmation("namecheap", RegistrarRemovalScope.CURRENT_ACCOUNT, "bob-id", "bob", 1),
         )
         assertEquals("Disconnect Namecheap?", only.title)
-        assertEquals("DISCONNECT", only.confirmText)
+        assertEquals("Disconnect", only.confirmText)
 
         val all = registrarRemovalCopy(
             namecheap,
             RegistrarRemovalConfirmation("namecheap", RegistrarRemovalScope.ALL_ACCOUNTS, "bob-id", "bob", 3),
         )
         assertEquals("Remove all Namecheap accounts?", all.title)
-        assertEquals("REMOVE ALL", all.confirmText)
+        assertEquals("Remove all", all.confirmText)
         assertTrue(all.message.contains("all 3 Namecheap accounts"))
-        assertEquals("REMOVE CURRENT ACCOUNT", registrarRemoveCurrentLabel(namecheap, 2))
-        assertEquals("DISCONNECT NAMECHEAP", registrarRemoveCurrentLabel(namecheap, 1))
+        assertEquals("Remove current account", registrarRemoveCurrentLabel(namecheap, 2))
+        assertEquals("Disconnect Namecheap", registrarRemoveCurrentLabel(namecheap, 1))
     }
 
     @Test
@@ -723,7 +723,7 @@ class RegistrarViewModelTest {
 
         viewModel.switchAccount("nameDotCom", "personal")
         advanceUntilIdle()
-        assertEquals("Personal · Name.com", viewModel.uiState.value.provider("nameDotCom").activeAccount?.displayName)
+        assertEquals("Personal", viewModel.uiState.value.provider("nameDotCom").activeAccount?.displayName)
         assertEquals(2, viewModel.uiState.value.provider("nameDotCom").dashboard?.domains?.size)
 
         viewModel.restore()
@@ -849,8 +849,8 @@ class RegistrarViewModelTest {
 
         val NAME_DOT_COM = dashboard("nameDotCom", "alice", "studio.example" to 284, "studio-design.example" to 18)
         val NAMECHEAP = dashboard("namecheap", "bob", "commerce.example" to 347, "launch-kit.example" to 12)
-        val PORKBUN = dashboard("porkbun", "Porkbun · ab12", "pork.example" to 90)
-        val SPACESHIP = dashboard("spaceship", "Spaceship · cd34", "ship.example" to null)
+        val PORKBUN = dashboard("porkbun", "Porkbun, ab12", "pork.example" to 90)
+        val SPACESHIP = dashboard("spaceship", "Spaceship, cd34", "ship.example" to null)
         val DASHBOARDS = listOf(NAME_DOT_COM, NAMECHEAP, PORKBUN, SPACESHIP).associateBy { it.account.providerId }
 
         val BOB = RegistrarAccountUi("namecheap", "bob", "bob-id")

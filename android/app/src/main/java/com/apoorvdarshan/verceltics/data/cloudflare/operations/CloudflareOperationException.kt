@@ -6,14 +6,14 @@ data class CloudflareApiIssue(
     val message: String,
     val pointer: String? = null,
 ) {
-    /** iOS `CloudflareAPIError.api` formatting: `message [code 123 · /pointer]`. */
+    /** iOS `CloudflareAPIError.api` formatting: `message [code 123, /pointer]`. */
     val displayText: String
         get() {
             val context = buildList {
                 code?.let { add("code $it") }
                 pointer?.takeIf(String::isNotEmpty)?.let(::add)
             }
-            return if (context.isEmpty()) message else "$message [${context.joinToString(" · ")}]"
+            return if (context.isEmpty()) message else "$message [${context.joinToString(", ")}]"
         }
 }
 

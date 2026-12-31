@@ -29,12 +29,12 @@ enum class CloudflareAnalyticsGranularity(val bucketSeconds: Long) {
 
 /** iOS `CloudflareAnalyticsRange`. */
 enum class CloudflareAnalyticsRange(val displayName: String) {
-    HOURS_24("24H"),
-    DAYS_7("7D"),
-    DAYS_30("30D"),
-    DAYS_90("90D"),
-    YEAR_1("1Y"),
-    CUSTOM("CUSTOM"),
+    HOURS_24("24 hours"),
+    DAYS_7("7 days"),
+    DAYS_30("30 days"),
+    DAYS_90("90 days"),
+    YEAR_1("1 year"),
+    CUSTOM("Custom"),
     ;
 
     /** The requested window ending at [end], or null for [CUSTOM]. Uses the device calendar like iOS. */
@@ -94,29 +94,22 @@ data class CloudflareZoneAnalyticsSummary(
     val totals: CloudflareAnalyticsMetrics,
     val series: List<CloudflareZoneAnalyticsPoint>,
 ) {
-    /** iOS `windowLabel`. */
+    /** "last day", "last 7 days", "last 3 hours" */
     val windowLabel: String
         get() {
+            fun last(count: Int, unit: String) = if (count == 1) "last $unit" else "last $count ${unit}s"
             if (granularity == CloudflareAnalyticsGranularity.DAILY) {
                 val fromDay = from.atZone(ZoneOffset.UTC).toLocalDate()
                 val toDay = to.atZone(ZoneOffset.UTC).toLocalDate()
-                val days = maxOf(1L, ChronoUnit.DAYS.between(fromDay, toDay) + 1)
-                return "LAST $days ${if (days == 1L) "DAY" else "DAYS"}"
+                return last(maxOf(1, ChronoUnit.DAYS.between(fromDay, toDay).toInt() + 1), "day")
             }
             val duration = maxOf(1.0, (to.toEpochMilli() - from.toEpochMilli()) / 1_000.0)
-            if (duration >= 86_400) {
-                val days = maxOf(1, ceil(duration / 86_400).toInt())
-                return "LAST $days ${if (days == 1) "DAY" else "DAYS"}"
+            return when {
+                duration >= 86_400 -> last(ceil(duration / 86_400).toInt(), "day")
+                duration >= 3_600 -> last(ceil(duration / 3_600).toInt(), "hour")
+                else -> last(ceil(duration / 60).toInt(), "minute")
             }
-            if (duration >= 3_600) {
-                val hours = maxOf(1, ceil(duration / 3_600).toInt())
-                return "LAST $hours ${if (hours == 1) "HOUR" else "HOURS"}"
-            }
-            val minutes = maxOf(1, ceil(duration / 60).toInt())
-            return "LAST $minutes ${if (minutes == 1) "MINUTE" else "MINUTES"}"
         }
-
-    val chartTitle: String get() = "REQUESTS · $windowLabel"
 }
 
 data class CloudflareAnalyticsBreakdownItem(

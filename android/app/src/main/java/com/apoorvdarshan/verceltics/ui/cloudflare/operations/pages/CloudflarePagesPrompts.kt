@@ -16,14 +16,14 @@ object CloudflarePagesPrompts {
     fun retry(projectName: String, deployment: CloudflarePagesDeployment) = CloudflareConfirmationPrompt(
         title = "Retry this deployment?",
         message = "Cloudflare will create a new deployment of $projectName using deployment ${deployment.displayId}’s configuration.",
-        confirmLabel = "Retry Deployment",
+        confirmLabel = "Retry deployment",
         resourceId = deployment.id,
     )
 
     fun rollback(projectName: String, deployment: CloudflarePagesDeployment) = CloudflareConfirmationPrompt(
         title = "Roll production back?",
         message = "Cloudflare will make deployment ${deployment.displayId} the active production version of $projectName.",
-        confirmLabel = "Roll Back",
+        confirmLabel = "Roll back",
         resourceId = deployment.id,
         destructive = true,
     )
@@ -31,7 +31,7 @@ object CloudflarePagesPrompts {
     fun deleteDeployment(projectName: String, deployment: CloudflarePagesDeployment) = CloudflareConfirmationPrompt(
         title = "Delete this deployment?",
         message = "Deployment ${deployment.displayId} of $projectName will be permanently removed from Cloudflare Pages.",
-        confirmLabel = "Delete Deployment",
+        confirmLabel = "Delete deployment",
         resourceId = deployment.id,
         destructive = true,
     )
@@ -46,7 +46,7 @@ object CloudflarePagesPrompts {
     fun purgeBuildCache(projectName: String, resourceId: String) = CloudflareConfirmationPrompt(
         title = "Purge the build cache?",
         message = "The next build of $projectName will recreate every cached dependency and artifact. Existing deployments stay online.",
-        confirmLabel = "Purge Cache",
+        confirmLabel = "Purge cache",
         resourceId = resourceId,
         workingId = "build-cache",
     )
@@ -54,7 +54,7 @@ object CloudflarePagesPrompts {
     fun deleteDomain(domain: CloudflarePagesCustomDomain, resourceId: String) = CloudflareConfirmationPrompt(
         title = "Remove ${domain.name}?",
         message = "Cloudflare will detach ${domain.name} and stop serving it from this project.",
-        confirmLabel = "Remove Domain",
+        confirmLabel = "Remove domain",
         resourceId = resourceId,
         destructive = true,
         workingId = domain.id,
@@ -63,7 +63,7 @@ object CloudflarePagesPrompts {
     fun retryValidation(domain: CloudflarePagesCustomDomain, resourceId: String) = CloudflareConfirmationPrompt(
         title = "Retry validation for ${domain.name}?",
         message = "Cloudflare will restart hostname validation and certificate issuance for ${domain.name}.",
-        confirmLabel = "Retry Validation",
+        confirmLabel = "Retry validation",
         resourceId = resourceId,
         workingId = domain.id,
     )
@@ -71,7 +71,7 @@ object CloudflarePagesPrompts {
     fun addDomain(projectName: String, domainName: String, resourceId: String) = CloudflareConfirmationPrompt(
         title = "Add $domainName?",
         message = "Cloudflare will attach $domainName to $projectName, check DNS ownership, validate the hostname and provision its certificate.",
-        confirmLabel = "Add Domain",
+        confirmLabel = "Add domain",
         resourceId = resourceId,
         workingId = "add-domain",
     )
@@ -79,7 +79,7 @@ object CloudflarePagesPrompts {
     fun deleteProject(projectName: String, resourceId: String) = CloudflareConfirmationPrompt(
         title = "Delete this Pages project?",
         message = "$projectName, its deployments and Pages configuration will be permanently removed. This cannot be undone.",
-        confirmLabel = "Delete Project",
+        confirmLabel = "Delete project",
         resourceId = resourceId,
         destructive = true,
         workingId = "delete-project",
@@ -103,7 +103,7 @@ object CloudflarePagesPrompts {
             title = "Save project settings?",
             message = "Cloudflare will update $projectName to use ${build.joinToString(", ")}.$git " +
                 "Secret variables and Analytics credentials are not changed.",
-            confirmLabel = "Save Settings",
+            confirmLabel = "Save settings",
             resourceId = resourceId,
             workingId = "project-settings",
         )

@@ -7,12 +7,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasTestTag
 import androidx.lifecycle.SavedStateHandle
 import com.apoorvdarshan.verceltics.data.network.ProviderJsonParser
 import com.apoorvdarshan.verceltics.data.network.ProviderJsonValue
@@ -52,7 +55,7 @@ class SiteServiceScreenTest {
         composeRule.onNodeWithTag("siteService.googleConnection")
             .performScrollToNode(hasTestTag("siteService.configurationNeeded"))
         composeRule.onNodeWithTag("siteService.configurationNeeded").assertIsDisplayed()
-        composeRule.onNodeWithText("GOOGLE SIGN-IN UNAVAILABLE").assertExists()
+        composeRule.onNodeWithText("Google sign-in is unavailable").assertExists()
         composeRule.onNodeWithTag("siteService.connectGoogle").assertDoesNotExist()
     }
 
@@ -102,7 +105,7 @@ class SiteServiceScreenTest {
         composeRule.onNodeWithTag("siteService.umamiMode.selfHosted").performClick()
         composeRule.onNodeWithTag("siteService.connectionForm").performScrollToNode(hasTestTag("siteService.field.baseURL"))
         composeRule.onNodeWithTag("siteService.field.baseURL").assertExists()
-        composeRule.onNodeWithText("SELF-HOSTED BEARER TOKEN").assertExists()
+        composeRule.onNodeWithContentDescription("Self-hosted bearer token").assertExists()
     }
 
     @Test
@@ -174,7 +177,7 @@ class SiteServiceScreenTest {
             }
         }
         composeRule.onNodeWithTag("siteService.detail").assertIsDisplayed()
-        composeRule.onNodeWithText("Plausible details").assertExists()
+        composeRule.onAllNodesWithText("studio.example").onFirst().assertExists()
         composeRule.onNodeWithTag("siteService.detail").performScrollToNode(hasTestTag("siteService.detail.series.plausible.timeline"))
         composeRule.onNodeWithTag("siteService.detail").performScrollToNode(hasTestTag("siteService.detail.table.plausible.sources"))
         composeRule.onNodeWithTag("siteService.detail").performScrollToNode(hasTestTag("siteService.detail.raw"))
@@ -192,7 +195,7 @@ class SiteServiceScreenTest {
         }
         composeRule.onNodeWithTag("workspace.sites.umamiConnection").assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.sites.plausibleConnection").assertDoesNotExist()
-        composeRule.onNodeWithText("Umami Cloud").assertExists()
+        composeRule.onNodeWithText("Umami").assertExists()
     }
 
     @Test
@@ -250,7 +253,7 @@ class SiteServiceScreenTest {
             sections = listOf(
                 SiteDetailSection(
                     "plausible.overview",
-                    "Overview · 2026-06-16 – 2026-07-15",
+                    "Overview, 2026-06-16 – 2026-07-15",
                     listOf(SiteDetailField("visitors", "Visitors", ProviderJsonValue.Num.of(1200))),
                 ),
             ),

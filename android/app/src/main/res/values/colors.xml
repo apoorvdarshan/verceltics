@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="launcher_orange">#FF6A00</color>
     <color name="launcher_black">#0B0B09</color>
+    <color name="splash_background">#FFFFFF</color>
+    <color name="splash_line">#0B0C0F</color>
+    <color name="splash_line_end">#000B0C0F</color>
 </resources>

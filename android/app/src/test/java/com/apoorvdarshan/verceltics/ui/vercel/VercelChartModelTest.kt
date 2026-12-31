@@ -79,7 +79,7 @@ class VercelChartModelTest {
     }
 
     @Test
-    fun headlineAveragePeakAndScrubbing() {
+    fun headlinePeakAndPosition() {
         val series = listOf(
             VercelChartPoint(0L, 10.0),
             VercelChartPoint(1_000L, 30.0),
@@ -89,35 +89,12 @@ class VercelChartModelTest {
 
         assertEquals(80.0, VercelChartModel.headline(series, VercelChartMetric.VISITORS), 1e-9)
         assertEquals(20.0, VercelChartModel.headline(series, VercelChartMetric.BOUNCE_RATE), 1e-9)
-        assertEquals(20.0, VercelChartModel.average(series), 1e-9)
         assertEquals("The first highest point is the peak.", 1_000L, VercelChartModel.peak(series)?.timeMillis)
         assertEquals(0.0, VercelChartModel.headline(emptyList(), VercelChartMetric.VISITORS), 1e-9)
         assertNull(VercelChartModel.peak(emptyList()))
 
-        assertEquals(0, VercelChartModel.nearestIndex(series, -0.5f))
-        assertEquals(1, VercelChartModel.nearestIndex(series, 0.24f))
-        assertEquals(2, VercelChartModel.nearestIndex(series, 0.6f))
-        assertEquals(3, VercelChartModel.nearestIndex(series, 2f))
-        assertNull(VercelChartModel.nearestIndex(emptyList(), 0.5f))
         assertEquals(0.5f, VercelChartModel.xFraction(series, 2), 1e-6f)
         assertEquals(0.5f, VercelChartModel.xFraction(series.take(1), 0), 1e-6f)
-    }
-
-    @Test
-    fun axisTicksAreNiceWholeNumbers() {
-        assertEquals(listOf(0.0, 1.0), VercelChartModel.yTicks(0.0))
-        assertEquals(listOf(0.0, 1.0), VercelChartModel.yTicks(1.0))
-        assertEquals(listOf(0.0, 1.0, 2.0, 3.0), VercelChartModel.yTicks(3.0))
-        assertEquals(listOf(0.0, 25.0, 50.0, 75.0, 100.0), VercelChartModel.yTicks(97.0))
-        assertEquals(listOf(0.0, 500.0, 1_000.0, 1_500.0), VercelChartModel.yTicks(1_234.0))
-        VercelChartModel.yTicks(12_806.0).let { ticks ->
-            assertTrue(ticks.last() >= 12_806.0)
-            assertTrue(ticks.size in 3..6)
-        }
-
-        assertEquals(listOf(0, 1, 2), VercelChartModel.xLabelIndices(3))
-        assertEquals(listOf(0, 7, 15, 22, 29), VercelChartModel.xLabelIndices(30))
-        assertTrue(VercelChartModel.xLabelIndices(0).isEmpty())
     }
 
     @Test
@@ -126,28 +103,13 @@ class VercelChartModelTest {
         assertTrue(VercelChartModel.isIntraday(listOf(VercelChartPoint(0L, 1.0), VercelChartPoint(23 * hour, 1.0))))
         assertTrue(!VercelChartModel.isIntraday(listOf(VercelChartPoint(0L, 1.0), VercelChartPoint(7 * 24 * hour, 1.0))))
         assertTrue(!VercelChartModel.isIntraday(listOf(VercelChartPoint(0L, 1.0))))
-    }
-
-    @Test
-    fun catmullRomSegmentsPassThroughEveryPointAndStayInsideThePlot() {
-        val xs = listOf(0f, 10f, 20f, 30f)
-        val ys = listOf(100f, 0f, 100f, 0f)
-
-        val segments = VercelChartModel.catmullRomSegments(xs, ys, minY = 0f, maxY = 100f)
-
-        assertEquals(3, segments.size)
-        assertEquals(listOf(10f, 20f, 30f), segments.map { it.endX })
-        assertEquals(listOf(0f, 100f, 0f), segments.map { it.endY })
-        segments.forEach {
-            assertTrue(it.control1Y in 0f..100f)
-            assertTrue(it.control2Y in 0f..100f)
-        }
-        assertTrue(VercelChartModel.catmullRomSegments(listOf(1f), listOf(1f), 0f, 1f).isEmpty())
+        // Three daily points span two days, but their times would all read the same.
+        assertTrue(!VercelChartModel.isIntraday(List(3) { VercelChartPoint(it * 24 * hour, 1.0) }))
     }
 
     @Test
     fun valuesFormatAsCountsOrPercentages() {
-        assertEquals("12806", VercelChartModel.formatValue(12_806.4, VercelChartMetric.PAGE_VIEWS))
+        assertEquals("12,806", VercelChartModel.formatValue(12_806.4, VercelChartMetric.PAGE_VIEWS))
         assertEquals("42%", VercelChartModel.formatValue(41.5, VercelChartMetric.BOUNCE_RATE))
         assertEquals("1.5K", VercelChartModel.formatAxisValue(1_500.0, VercelChartMetric.VISITORS))
         assertEquals("25%", VercelChartModel.formatAxisValue(25.0, VercelChartMetric.BOUNCE_RATE))

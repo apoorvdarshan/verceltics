@@ -271,7 +271,7 @@ class CloudflareZoneOperationsApiTest {
         transport.enqueueJson(CloudflareHttpMethod.GET, "/zones/z/rulesets", envelope("""[{"id":"rs","name":"Managed","phase":"http_request_firewall_managed","kind":"managed"}]""", """{"total_pages":5}"""))
         val rulesets = api.fetchSecurityItems("z", CloudflareSecurityCategory.WAF_RULESETS)
         assertEquals("Managed", rulesets.single().title)
-        assertEquals("http_request_firewall_managed · managed", rulesets.single().subtitle)
+        assertEquals("http_request_firewall_managed, managed", rulesets.single().subtitle)
         assertTrue(transport.requests.last().query.none { it.first == "page" })
     }
 
@@ -341,7 +341,7 @@ class CloudflareZoneOperationsApiTest {
         assertEquals(50.0, summary.totals.cacheHitRate!!, 0.001)
         assertEquals(90.0, summary.totals.encryptedRequestRate!!, 0.001)
         assertEquals(listOf(100L, 200L), summary.series.map { it.metrics.requests })
-        assertEquals("REQUESTS · LAST 1 DAY", summary.chartTitle)
+        assertEquals("last day", summary.windowLabel)
 
         val settingsBody = transport.requests[0].bodyJson!!
         assertTrue(settingsBody.str("query")!!.contains("httpRequests1hGroups { enabled maxDuration maxPageSize notOlderThan }"))

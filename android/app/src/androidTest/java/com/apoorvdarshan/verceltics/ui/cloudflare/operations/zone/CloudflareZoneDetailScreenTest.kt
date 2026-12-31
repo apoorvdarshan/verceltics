@@ -78,7 +78,7 @@ class CloudflareZoneDetailScreenTest {
         compose.onNodeWithText("www.example.com → 203.0.113.10 will be permanently removed.").assertIsDisplayed()
         assertTrue(transport.requests.none { it.startsWith("DELETE") })
 
-        compose.onNodeWithText("DELETE A RECORD").performClick()
+        compose.onNodeWithText("Delete A record").performClick()
         compose.waitUntil(5_000) { transport.requests.any { it.startsWith("DELETE") } }
         assertEquals(listOf("DELETE /zones/z/dns_records/a"), transport.requests.filter { it.startsWith("DELETE") })
         compose.onNodeWithText("DNS record deleted.").assertIsDisplayed()
@@ -88,7 +88,7 @@ class CloudflareZoneDetailScreenTest {
     fun dismissingTheConfirmationSendsNothing() {
         setContent()
         openDeleteDialog()
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         assertTrue(transport.requests.none { it.startsWith("DELETE") })
         compose.onNodeWithTag("cloudflare.zone.dns.a").assertIsDisplayed()
@@ -101,13 +101,13 @@ class CloudflareZoneDetailScreenTest {
         compose.onNodeWithTag("cloudflare.zone.purgeSheet").assertIsDisplayed()
         compose.onNodeWithTag("cloudflare.zone.purgeSheet.kind.EVERYTHING").performClick()
         compose.onNodeWithTag("cloudflare.zone.purgeSheet.confirmation").performTextInput("example.com")
-        // Once the keyboard opens, a short screen's sheet scrolls CONTINUE out of view.
+        // Once the keyboard opens, a short screen's sheet scrolls Continue out of view.
         compose.onNodeWithTag("cloudflare.zone.purgeSheet.continue").performScrollTo().performClick()
 
         compose.onNodeWithText("Purge all cached content?").assertIsDisplayed()
         compose.onNodeWithText("Every cached object for example.com will be removed from Cloudflare’s edge.").assertIsDisplayed()
         assertTrue(transport.requests.none { it.contains("purge_cache") })
-        compose.onNodeWithText("PURGE CACHE").performClick()
+        compose.onNodeWithTag("cloudflare.confirmation.confirm").performClick()
         compose.waitUntil(5_000) { transport.requests.any { it == "POST /zones/z/purge_cache" } }
         assertEquals("""{"purge_everything":true}""", transport.bodies["POST /zones/z/purge_cache"])
     }

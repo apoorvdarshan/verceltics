@@ -164,7 +164,7 @@ class SearchConsoleQueryRulesTest {
             locale = Locale.US,
         )
 
-        assertEquals("IND · Mobile · Amp Blue Link · Aug 1, 1 PM", value)
+        assertEquals("IND, Mobile, Amp Blue Link, Aug 1, 1 PM", value)
         assertEquals("Property total", searchConsoleDimensionValue(emptyList(), dimensions))
         assertEquals("Rich Result Type", searchConsoleHumanized("richResultType"))
     }

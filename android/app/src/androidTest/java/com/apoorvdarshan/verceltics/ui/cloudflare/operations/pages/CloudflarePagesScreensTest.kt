@@ -58,13 +58,13 @@ class CloudflarePagesScreensTest {
         compose.onNodeWithText("Delete this deployment?").assertIsDisplayed()
         compose.onNodeWithText("Deployment dep-1 of site will be permanently removed from Cloudflare Pages.").assertIsDisplayed()
 
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         assertTrue(transport.mutations().isEmpty())
 
         openDeploymentMenu()
         compose.onNodeWithTag("cloudflare.pages.deployment.dep-1.delete").performClick()
-        compose.onNodeWithText("DELETE DEPLOYMENT").performClick()
+        compose.onNodeWithText("Delete deployment").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         assertEquals(listOf("DELETE $project/deployments/dep-1"), transport.mutations())
     }
@@ -80,7 +80,7 @@ class CloudflarePagesScreensTest {
         compose.onNodeWithText("Roll production back?").assertIsDisplayed()
         compose.onNodeWithText("Cloudflare will make deployment dep-1 the active production version of site.").assertIsDisplayed()
         compose.runOnIdle { assertTrue(model.confirmation.value!!.destructive) }
-        compose.onNodeWithText("ROLL BACK").performClick()
+        compose.onNodeWithText("Roll back").performClick()
         compose.waitUntil(5_000) { transport.mutations().isNotEmpty() }
         assertEquals(listOf("POST $project/deployments/dep-1/rollback"), transport.mutations())
     }
@@ -97,7 +97,7 @@ class CloudflarePagesScreensTest {
         compose.onNodeWithText("site, its deployments and Pages configuration will be permanently removed. This cannot be undone.")
             .assertIsDisplayed()
         assertTrue(transport.mutations().isEmpty())
-        compose.onNodeWithText("DELETE PROJECT").performClick()
+        compose.onNodeWithText("Delete project").performClick()
         compose.waitUntil(5_000) { model.state.value.didDeleteProject }
         assertEquals(listOf("DELETE $project"), transport.mutations())
     }

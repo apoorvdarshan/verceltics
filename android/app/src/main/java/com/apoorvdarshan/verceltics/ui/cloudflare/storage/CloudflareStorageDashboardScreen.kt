@@ -1,66 +1,49 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare.storage
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderLayout
-import com.apoorvdarshan.verceltics.ui.hosting.ProviderTwoPane
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestClient
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareD1CreateInput
+import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareD1Database
+import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareKVNamespace
+import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Bucket
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2CreateInput
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Jurisdictions
+import com.apoorvdarshan.verceltics.data.sites.SiteDetailSupport.rows
+import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsColors
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDivider
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsDropdownField
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsEditorSheet
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsEmptySection
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsIconTile
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsLoading
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsPanel
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsResourceRow
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsSectionHeader
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsStatusPill
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsTextField
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareWriteNotice
 import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
+import com.apoorvdarshan.verceltics.ui.components.SheetPage
 import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailHeader
+import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
+import com.apoorvdarshan.verceltics.ui.components.lines.FormField
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.MenuField
+import com.apoorvdarshan.verceltics.ui.components.lines.Metric
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderTwoPane
 
-/** The Storage & databases screen for one account (iOS `CloudflareStorageDashboardView`). */
+/** The Storage and databases screen for one account (iOS `CloudflareStorageDashboardView`). */
 @Composable
 fun CloudflareStorageDashboardRoute(
     client: CloudflareRestClient,
@@ -89,9 +72,9 @@ fun CloudflareStorageDashboardRoute(
 fun CloudflareStorageDashboardScreen(
     viewModel: CloudflareStorageDashboardViewModel,
     accountName: String,
-    onOpenD1: (com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareD1Database) -> Unit,
-    onOpenKV: (com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareKVNamespace) -> Unit,
-    onOpenR2: (com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Bucket) -> Unit,
+    onOpenD1: (CloudflareD1Database) -> Unit,
+    onOpenKV: (CloudflareKVNamespace) -> Unit,
+    onOpenR2: (CloudflareR2Bucket) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -122,22 +105,20 @@ fun CloudflareStorageDashboardScreen(
     val d1Panel: @Composable () -> Unit = {
         StorageSectionPanel(
             key = "d1",
-            title = "D1 Databases",
-            icon = Icons.Rounded.TableChart,
+            title = "D1 databases",
             count = databases.size,
             emptyTitle = "No D1 databases",
             emptyMessage = "Create a serverless SQL database for this account.",
             onCreate = { viewModel.openCreation(CloudflareStorageCreation.D1) },
         ) {
-            databases.forEachIndexed { index, database ->
-                CloudflareOpsResourceRow(
-                    icon = Icons.Rounded.TableChart,
-                    title = database.name,
+            databases.forEach { database ->
+                GroupRow(
+                    database.name,
                     subtitle = CloudflareStorageDashboardViewModel.d1Subtitle(database),
+                    showsChevron = true,
                     testTag = "cloudflare.storage.d1.${database.uuid}",
                     onClick = { onOpenD1(database) },
                 )
-                if (index < databases.lastIndex) CloudflareOpsDivider(inset = true)
             }
         }
     }
@@ -145,30 +126,26 @@ fun CloudflareStorageDashboardScreen(
         StorageSectionPanel(
             key = "kv",
             title = "Workers KV",
-            icon = Icons.Rounded.Key,
             count = namespaces.size,
             emptyTitle = "No KV namespaces",
             emptyMessage = "Create a namespace to store globally distributed key-value data.",
             onCreate = { viewModel.openCreation(CloudflareStorageCreation.KV) },
         ) {
-            namespaces.forEachIndexed { index, namespace ->
-                CloudflareOpsResourceRow(
-                    icon = Icons.Rounded.Key,
-                    title = namespace.title,
+            namespaces.forEach { namespace ->
+                GroupRow(
+                    namespace.title,
                     subtitle = namespace.id,
-                    tint = CloudflareOpsColors.Amber,
+                    showsChevron = true,
                     testTag = "cloudflare.storage.kv.${namespace.id}",
                     onClick = { onOpenKV(namespace) },
                 )
-                if (index < namespaces.lastIndex) CloudflareOpsDivider(inset = true)
             }
         }
     }
     val r2Panel: @Composable () -> Unit = {
         if (!viewModel.allowsR2) {
-            CloudflareOpsPanel(testTag = "cloudflare.storage.section.r2") {
-                CloudflareOpsEmptySection(
-                    Icons.Rounded.Inventory2,
+            RowGroup(testTag = "cloudflare.storage.section.r2") {
+                GroupNote(
                     "R2 requires a scoped token",
                     CLOUDFLARE_R2_REQUIRES_TOKEN_MESSAGE,
                     testTag = "cloudflare.storage.r2.requiresToken",
@@ -177,32 +154,28 @@ fun CloudflareStorageDashboardScreen(
         } else {
             StorageSectionPanel(
                 key = "r2",
-                title = "R2 Buckets",
-                icon = Icons.Rounded.Inventory2,
-                count = buckets.size,
+                title = "R2 buckets",
+                    count = buckets.size,
                 emptyTitle = "No R2 buckets",
                 emptyMessage = "Create an object-storage bucket for this account.",
                 onCreate = { viewModel.openCreation(CloudflareStorageCreation.R2) },
             ) {
-                buckets.forEachIndexed { index, bucket ->
-                    CloudflareOpsResourceRow(
-                        icon = Icons.Rounded.Inventory2,
-                        title = bucket.name,
+                buckets.forEach { bucket ->
+                    GroupRow(
+                        bucket.name,
                         subtitle = CloudflareStorageDashboardViewModel.r2Subtitle(bucket),
-                        tint = CloudflareOpsColors.Green,
+                        showsChevron = true,
                         testTag = "cloudflare.storage.r2.${bucket.name}",
                         onClick = { onOpenR2(bucket) },
                     )
-                    if (index < buckets.lastIndex) CloudflareOpsDivider(inset = true)
                 }
             }
         }
     }
 
-    CloudflareOpsScreen(
+    ProviderListPage(
         "cloudflare.storage.dashboard",
         modifier,
-        maximumContentWidth = ProviderLayout.DashboardMaxWidth,
         isRefreshing = state.isLoading || state.isRefreshing,
         onRefresh = { viewModel.load(force = true) },
     ) { page ->
@@ -220,12 +193,10 @@ fun CloudflareStorageDashboardScreen(
             )
         }
         if (state.isLoading) {
-            item("loading") { CloudflareOpsLoading("Loading storage…") }
+            item("loading") { LoadingRail(rows = 3, contentDescription = "Loading storage") }
         } else if (query.isNotBlank() && databases.isEmpty() && namespaces.isEmpty() && buckets.isEmpty()) {
             item("no-results") {
-                CloudflareOpsPanel {
-                    CloudflareOpsEmptySection(Icons.Rounded.Search, "No results", "Nothing in storage matches “$query”.")
-                }
+                EmptyState("No matches", "Nothing in storage matches “$query”.")
             }
         } else if (page.fitsTwoPanes(primaryMinimumWidth = 380.dp, secondaryMinimumWidth = 380.dp)) {
             // iOS `AppAdaptiveTwoPane(primaryMinimumWidth: 380, secondaryMinimumWidth: 380)`.
@@ -251,79 +222,40 @@ fun CloudflareStorageDashboardScreen(
 private fun StorageSectionPanel(
     key: String,
     title: String,
-    icon: ImageVector,
     count: Int,
     emptyTitle: String,
     emptyMessage: String,
     onCreate: () -> Unit,
     rows: @Composable () -> Unit,
 ) {
-    CloudflareOpsPanel(testTag = "cloudflare.storage.section.$key") {
-        CloudflareOpsSectionHeader(
-            title = title,
-            icon = icon,
-            count = count,
-            actionTitle = "Create",
-            actionTestTag = "cloudflare.storage.create.$key",
-            onAction = onCreate,
-        )
-        CloudflareOpsDivider()
-        if (count == 0) CloudflareOpsEmptySection(icon, emptyTitle, emptyMessage) else rows()
+    RowSection(
+        title,
+        count = count,
+        actionText = "Create",
+        onAction = onCreate,
+        actionTestTag = "cloudflare.storage.create.$key",
+        testTag = "cloudflare.storage.section.$key",
+    ) {
+        if (count == 0) GroupNote(emptyTitle, emptyMessage) else rows()
     }
 }
 
 @Composable
 private fun StorageHeader(accountName: String, state: CloudflareStorageDashboardState) {
-    CloudflareOpsPanel(accent = 0.09f, testTag = "cloudflare.storage.header") {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CloudflareOpsIconTile(Icons.Rounded.Storage, size = 46)
-                Column(Modifier.weight(1f)) {
-                    Text("Developer Storage", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    if (accountName.isNotBlank()) {
-                        Text(accountName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    }
-                }
-                CloudflareOpsStatusPill(if (state.isRefreshing) "REFRESHING" else "LIVE", CloudflareOpsColors.Green)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                StorageNode("D1", state.databases.size, Icons.Rounded.TableChart, Modifier.weight(1f))
-                StorageNode("KV", state.namespaces.size, Icons.Rounded.Key, Modifier.weight(1f))
-                StorageNode("R2", state.buckets.size, Icons.Rounded.Inventory2, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun StorageNode(title: String, value: Int, icon: ImageVector, modifier: Modifier) {
-    Column(
-        modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = CloudflareOpsColors.Orange, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.weight(1f))
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(value.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-    }
+    DetailHeader(
+        accountName,
+        metrics = listOf(
+            Metric("D1", state.databases.size.toString()),
+            Metric("KV", state.namespaces.size.toString()),
+            Metric("R2", state.buckets.size.toString()),
+        ),
+        testTag = "cloudflare.storage.header",
+    )
 }
 
 @Composable
 private fun StorageWarnings(warnings: List<String>) {
-    CloudflareOpsPanel(testTag = "cloudflare.storage.warnings") {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            warnings.forEach { warning ->
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = CloudflareOpsColors.Amber, modifier = Modifier.size(16.dp))
-                    Text(warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
+    Banner(warnings.joinToString("\n"), title = "Some storage didn’t load", testTag = "cloudflare.storage.warnings")
 }
 
 private val JURISDICTIONS = listOf("default", "eu", "fedramp")
@@ -353,16 +285,28 @@ private fun CloudflareStorageCreateSheet(
     var replication by rememberSaveable(creation) { mutableStateOf("disabled") }
     var storageClass by rememberSaveable(creation) { mutableStateOf("Standard") }
     val title = when (creation) {
-        CloudflareStorageCreation.D1 -> "Create D1 Database"
-        CloudflareStorageCreation.KV -> "Create KV Namespace"
-        CloudflareStorageCreation.R2 -> "Create R2 Bucket"
+        CloudflareStorageCreation.D1 -> "Create D1 database"
+        CloudflareStorageCreation.KV -> "Create KV namespace"
+        CloudflareStorageCreation.R2 -> "Create R2 bucket"
     }
-    CloudflareOpsEditorSheet(title = title, onDismiss = { if (!isSaving) onDismiss() }, testTag = "cloudflare.storage.createSheet") {
+    SheetPage(title, onDismiss = { if (!isSaving) onDismiss() }, testTag = "cloudflare.storage.createSheet") {
         when (creation) {
             CloudflareStorageCreation.D1 -> {
-                CloudflareOpsTextField(name, { name = it }, "Name", placeholder = "application-db", testTag = "cloudflare.storage.create.name")
-                CloudflareOpsDropdownField("Jurisdiction", JURISDICTIONS, jurisdiction, { jurisdictionLabel(it, "Automatic") }, { jurisdiction = it })
-                CloudflareOpsDropdownField(
+                FormField(
+                    name,
+                    { name = it },
+                    "Name",
+                    placeholder = "application-db",
+                    testTag = "cloudflare.storage.create.name",
+                )
+                MenuField(
+                    "Jurisdiction",
+                    JURISDICTIONS,
+                    jurisdiction,
+                    { jurisdictionLabel(it, "Automatic") },
+                    { jurisdiction = it },
+                )
+                MenuField(
                     "Primary location",
                     LOCATION_HINTS,
                     locationHint,
@@ -370,7 +314,7 @@ private fun CloudflareStorageCreateSheet(
                     { locationHint = it },
                     enabled = jurisdiction == "default",
                 )
-                CloudflareOpsDropdownField(
+                MenuField(
                     "Read replicas",
                     listOf("disabled", "auto"),
                     replication,
@@ -379,19 +323,31 @@ private fun CloudflareStorageCreateSheet(
                 )
             }
             CloudflareStorageCreation.KV -> {
-                CloudflareOpsTextField(name, { name = it }, "Title", placeholder = "APPLICATION_CACHE", testTag = "cloudflare.storage.create.name")
+                FormField(
+                    name,
+                    { name = it },
+                    "Title",
+                    placeholder = "APPLICATION_CACHE",
+                    testTag = "cloudflare.storage.create.name",
+                )
             }
             CloudflareStorageCreation.R2 -> {
-                CloudflareOpsTextField(
+                FormField(
                     name,
                     { name = it },
                     "Name",
                     placeholder = "application-assets",
-                    supportingText = "3–63 lowercase letters, numbers or hyphens.",
+                    supportingText = "3 to 63 lowercase letters, numbers or hyphens.",
                     testTag = "cloudflare.storage.create.name",
                 )
-                CloudflareOpsDropdownField("Jurisdiction", JURISDICTIONS, jurisdiction, { jurisdictionLabel(it, "Default") }, { jurisdiction = it })
-                CloudflareOpsDropdownField(
+                MenuField(
+                    "Jurisdiction",
+                    JURISDICTIONS,
+                    jurisdiction,
+                    { jurisdictionLabel(it, "Default") },
+                    { jurisdiction = it },
+                )
+                MenuField(
                     "Location hint",
                     LOCATION_HINTS,
                     locationHint,
@@ -399,7 +355,7 @@ private fun CloudflareStorageCreateSheet(
                     { locationHint = it },
                     enabled = jurisdiction == "default",
                 )
-                CloudflareOpsDropdownField(
+                MenuField(
                     "Storage class",
                     listOf("Standard", "InfrequentAccess"),
                     storageClass,
@@ -408,10 +364,10 @@ private fun CloudflareStorageCreateSheet(
                 )
             }
         }
-        error?.let { CloudflareActionResultBanner(com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner(it, isError = true)) }
+        error?.let { CloudflareActionResultBanner(CloudflareActionBanner(it, isError = true)) }
         CloudflareWriteNotice()
         ThemedActionButton(
-            text = "CREATE",
+            text = "Create",
             onClick = {
                 val trimmed = name.trim()
                 val scoped = jurisdiction.takeUnless { it == "default" }

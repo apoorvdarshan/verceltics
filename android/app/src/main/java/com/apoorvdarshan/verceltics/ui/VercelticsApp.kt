@@ -8,25 +8,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import com.apoorvdarshan.verceltics.ui.sample.SampleRegistrarScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -37,64 +30,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.billing.ProAccessGate
+import com.apoorvdarshan.verceltics.billing.ProAccessViewModel
+import com.apoorvdarshan.verceltics.billing.TipJarViewModel
 import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarProvider
-import com.apoorvdarshan.verceltics.ui.registrar.RegistrarConnectionCards
-import com.apoorvdarshan.verceltics.ui.registrar.RegistrarConnectionStatus
-import com.apoorvdarshan.verceltics.ui.registrar.RegistrarOperation
-import com.apoorvdarshan.verceltics.ui.registrar.RegistrarRoute
-import com.apoorvdarshan.verceltics.ui.registrar.RegistrarUiState
-import com.apoorvdarshan.verceltics.ui.registrar.RegistrarViewModel
-import com.apoorvdarshan.verceltics.ui.sites.SiteServiceConnectionCards
-import com.apoorvdarshan.verceltics.ui.sites.SiteServiceConnectionStatus
-import com.apoorvdarshan.verceltics.ui.sites.SiteServiceOperation
-import com.apoorvdarshan.verceltics.ui.sites.SiteServiceProviderIds
-import com.apoorvdarshan.verceltics.ui.sites.SiteServiceRoute
-import com.apoorvdarshan.verceltics.ui.sites.SiteServicesUiState
-import com.apoorvdarshan.verceltics.ui.sites.SiteServicesViewModel
-import com.apoorvdarshan.verceltics.ui.sites.connectedProviderIds as connectedSiteServiceIdsOf
+import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
+import com.apoorvdarshan.verceltics.domain.Workspace
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
+import com.apoorvdarshan.verceltics.ui.billing.PaywallScreen
+import com.apoorvdarshan.verceltics.ui.billing.ProAccess
+import com.apoorvdarshan.verceltics.ui.billing.TipJarContent
+import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareConnectionCard
+import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareConnectionStatus
+import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareRoute
+import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareViewModel
+import com.apoorvdarshan.verceltics.ui.components.AdaptiveNavigationScaffold
+import com.apoorvdarshan.verceltics.ui.components.AddConnectionRow
+import com.apoorvdarshan.verceltics.ui.components.AppNavigationDestination
+import com.apoorvdarshan.verceltics.ui.components.ConnectionRail
+import com.apoorvdarshan.verceltics.ui.components.ConnectionRow
+import com.apoorvdarshan.verceltics.ui.components.connectionProblem
+import com.apoorvdarshan.verceltics.ui.components.lines.RailPosition
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.TextAction
+import com.apoorvdarshan.verceltics.ui.components.lines.pageMargin
 import com.apoorvdarshan.verceltics.ui.hosting.HostingConnectionStatus
 import com.apoorvdarshan.verceltics.ui.hosting.HostingProviderConnectionCards
 import com.apoorvdarshan.verceltics.ui.hosting.HostingProviderRoute
 import com.apoorvdarshan.verceltics.ui.hosting.HostingProvidersViewModel
 import com.apoorvdarshan.verceltics.ui.hosting.connectedProviderIds as connectedHostingIds
-import com.apoorvdarshan.verceltics.ui.registrar.connectedProviderIds as connectedRegistrarIdsOf
-import com.apoorvdarshan.verceltics.billing.ProAccessViewModel
-import com.apoorvdarshan.verceltics.billing.TipJarViewModel
-import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
-import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
-import com.apoorvdarshan.verceltics.ui.billing.PaywallScreen
-import com.apoorvdarshan.verceltics.ui.billing.ProAccess
-import com.apoorvdarshan.verceltics.ui.billing.TipJarContent
-import com.apoorvdarshan.verceltics.domain.Workspace
-import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareConnectionStatus
-import com.apoorvdarshan.verceltics.ui.components.AdaptiveNavigationScaffold
-import com.apoorvdarshan.verceltics.ui.components.AppNavigationDestination
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.ProviderMark
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
-import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareConnectionCard
-import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareRoute
-import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflareViewModel
 import com.apoorvdarshan.verceltics.ui.netlify.NetlifyConnectionCard
 import com.apoorvdarshan.verceltics.ui.netlify.NetlifyConnectionStatus
 import com.apoorvdarshan.verceltics.ui.netlify.NetlifyRoute
@@ -109,6 +83,13 @@ import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedOperation
 import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedRoute
 import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedUiState
 import com.apoorvdarshan.verceltics.ui.pagespeed.PageSpeedViewModel
+import com.apoorvdarshan.verceltics.ui.registrar.RegistrarConnectionCards
+import com.apoorvdarshan.verceltics.ui.registrar.RegistrarConnectionStatus
+import com.apoorvdarshan.verceltics.ui.registrar.RegistrarOperation
+import com.apoorvdarshan.verceltics.ui.registrar.RegistrarRoute
+import com.apoorvdarshan.verceltics.ui.registrar.RegistrarUiState
+import com.apoorvdarshan.verceltics.ui.registrar.RegistrarViewModel
+import com.apoorvdarshan.verceltics.ui.registrar.connectedProviderIds as connectedRegistrarIdsOf
 import com.apoorvdarshan.verceltics.ui.screens.AboutScreen
 import com.apoorvdarshan.verceltics.ui.screens.ProviderDetailScreen
 import com.apoorvdarshan.verceltics.ui.screens.VercelWorkspaceScreen
@@ -125,6 +106,15 @@ import com.apoorvdarshan.verceltics.ui.searchconsole.SearchConsoleOperation
 import com.apoorvdarshan.verceltics.ui.searchconsole.SearchConsoleRoute
 import com.apoorvdarshan.verceltics.ui.searchconsole.SearchConsoleUiState
 import com.apoorvdarshan.verceltics.ui.searchconsole.SearchConsoleViewModel
+import com.apoorvdarshan.verceltics.ui.sites.SiteServiceConnectionCards
+import com.apoorvdarshan.verceltics.ui.sites.SiteServiceConnectionStatus
+import com.apoorvdarshan.verceltics.ui.sites.SiteServiceOperation
+import com.apoorvdarshan.verceltics.ui.sites.SiteServiceProviderIds
+import com.apoorvdarshan.verceltics.ui.sites.SiteServiceRoute
+import com.apoorvdarshan.verceltics.ui.sites.SiteServicesUiState
+import com.apoorvdarshan.verceltics.ui.sites.SiteServicesViewModel
+import com.apoorvdarshan.verceltics.ui.sites.connectedProviderIds as connectedSiteServiceIdsOf
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import kotlinx.coroutines.delay
 
 private const val UI_PREFERENCES = "verceltics.ui"
@@ -514,11 +504,11 @@ fun VercelticsApp(
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                                    .padding(horizontal = 18.dp),
+                                    .padding(horizontal = pageMargin()),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Sample data", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { onToggleSampleData?.invoke() }) { Text("Exit preview", style = MaterialTheme.typography.labelMedium) }
+                                Text("Sample data", style = Lines.type.small, color = Lines.colors.textSecondary, modifier = Modifier.weight(1f))
+                                TextAction("Exit preview", onClick = { onToggleSampleData?.invoke() }, style = Lines.type.small)
                             }
                         }
                     },
@@ -581,8 +571,6 @@ fun VercelticsApp(
                                     searchRequestId = registrarRouteSearchRequestId,
                                     modifier = Modifier.fillMaxSize(),
                                 )
-                            } else if (isSampleData) {
-                                SampleRegistrarScreen(initialProviderId = provider.id, onBack = ::closeProvider, modifier = Modifier.fillMaxSize())
                             } else {
                                 ProviderDetailScreen(provider = provider, vercelConnectionViewModel = vercelConnectionViewModel, onBack = ::closeProvider, modifier = Modifier.fillMaxSize())
                             }
@@ -612,54 +600,64 @@ fun VercelticsApp(
                                         connectedHostingProviderIds.isNotEmpty()
                                     ) {
                                         {
-                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            val isVercelConnected = connectionState.status != VercelConnectionStatus.DISCONNECTED
+                                            val rows = buildList<@Composable (RailPosition) -> Unit> {
                                                 if (cloudflareState.isConnected) {
-                                                    CloudflareConnectionCard(
-                                                        state = cloudflareState,
-                                                        onClick = { providerId = CLOUDFLARE_PROVIDER_ID },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
+                                                    add { position ->
+                                                        CloudflareConnectionCard(
+                                                            state = cloudflareState,
+                                                            onClick = { providerId = CLOUDFLARE_PROVIDER_ID },
+                                                            position = position,
+                                                        )
+                                                    }
                                                 }
                                                 if (netlifyState.isConnected) {
-                                                    NetlifyConnectionCard(
-                                                        state = netlifyState,
-                                                        onClick = { providerId = NETLIFY_PROVIDER_ID },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
+                                                    add { position ->
+                                                        NetlifyConnectionCard(
+                                                            state = netlifyState,
+                                                            onClick = { providerId = NETLIFY_PROVIDER_ID },
+                                                            position = position,
+                                                        )
+                                                    }
                                                 }
                                                 if (hostingState != null && connectedHostingProviderIds.isNotEmpty()) {
-                                                    HostingProviderConnectionCards(
-                                                        state = hostingState,
-                                                        onOpenProvider = { providerId = it },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
+                                                    add { position ->
+                                                        HostingProviderConnectionCards(
+                                                            state = hostingState,
+                                                            onOpenProvider = { providerId = it },
+                                                            position = position,
+                                                        )
+                                                    }
                                                 }
-                                                if (connectionState.status != VercelConnectionStatus.DISCONNECTED) {
-                                                    if (!cloudflareState.isConnected) {
-                                                        ThemedActionButton(
-                                                            text = "CONNECT CLOUDFLARE",
-                                                            onClick = {
-                                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                                providerId = CLOUDFLARE_PROVIDER_ID
-                                                            },
-                                                            tone = ThemedActionTone.NEUTRAL,
-                                                            modifier = Modifier.fillMaxWidth(),
+                                                if (isVercelConnected && !cloudflareState.isConnected) {
+                                                    add { position ->
+                                                        AddConnectionRow(
+                                                            workspace = Workspace.HOSTING,
+                                                            title = "Connect Cloudflare",
+                                                            message = "Zones, workers, pages and storage",
+                                                            onClick = { providerId = CLOUDFLARE_PROVIDER_ID },
                                                             testTag = "workspace.hosting.connectCloudflare",
-                                                        )
-                                                    }
-                                                    if (!netlifyState.isConnected) {
-                                                        ThemedActionButton(
-                                                            text = "CONNECT NETLIFY",
-                                                            onClick = {
-                                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                                providerId = NETLIFY_PROVIDER_ID
-                                                            },
-                                                            tone = ThemedActionTone.NEUTRAL,
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            testTag = "workspace.hosting.connectNetlify",
+                                                            hasLineBelow = position.hasLineBelow,
                                                         )
                                                     }
                                                 }
+                                                if (isVercelConnected && !netlifyState.isConnected) {
+                                                    add { position ->
+                                                        AddConnectionRow(
+                                                            workspace = Workspace.HOSTING,
+                                                            title = "Connect Netlify",
+                                                            message = "Sites, deploys, forms and functions",
+                                                            onClick = { providerId = NETLIFY_PROVIDER_ID },
+                                                            testTag = "workspace.hosting.connectNetlify",
+                                                            hasLineBelow = position.hasLineBelow,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Column {
+                                                if (isVercelConnected) SectionTitle("Other hosting")
+                                                // Without Vercel, the hub adds its own last stop.
+                                                ConnectionRail(rows, hasLineBelow = !isVercelConnected)
                                             }
                                         }
                                     } else {
@@ -668,9 +666,7 @@ fun VercelticsApp(
                                     modifier = Modifier.fillMaxSize(),
                                 )
 
-                                MainDestination.REGISTRARS -> if (isSampleData && registrarViewModel == null) {
-                                    SampleRegistrarScreen(searchRequestId = registrarSearchRequestId, modifier = Modifier.fillMaxSize())
-                                } else WorkspaceScreen(
+                                MainDestination.REGISTRARS -> WorkspaceScreen(
                                     workspace = Workspace.REGISTRARS,
                                     onConnectProvider = { providerId = it.id },
                                     onAccountAction = {},
@@ -682,7 +678,7 @@ fun VercelticsApp(
                                             RegistrarConnectionCards(
                                                 state = registrarState.onlyProviders(registrarHubMatches),
                                                 onOpenProvider = { providerId = it },
-                                                modifier = Modifier.fillMaxWidth(),
+                                                position = RailPosition.FIRST,
                                             )
                                         }
                                     } else {
@@ -715,31 +711,37 @@ fun VercelticsApp(
                                         connectedSiteServiceIds.isNotEmpty()
                                     ) {
                                         {
-                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            val rows = buildList<@Composable (RailPosition) -> Unit> {
                                                 if (searchConsoleState.isConnected && SEARCH_CONSOLE_PROVIDER_ID in sitesHubMatches) {
-                                                    SearchConsoleConnectionCard(
-                                                        state = searchConsoleState,
-                                                        onClick = {
-                                                            providerId = SEARCH_CONSOLE_PROVIDER_ID
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
+                                                    add { position ->
+                                                        SearchConsoleConnectionCard(
+                                                            state = searchConsoleState,
+                                                            onClick = { providerId = SEARCH_CONSOLE_PROVIDER_ID },
+                                                            position = position,
+                                                        )
+                                                    }
                                                 }
                                                 if (pageSpeedState.isConnected && PAGE_SPEED_PROVIDER_ID in sitesHubMatches) {
-                                                    PageSpeedConnectionCard(
-                                                        state = pageSpeedState,
-                                                        onClick = { providerId = PAGE_SPEED_PROVIDER_ID },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
+                                                    add { position ->
+                                                        PageSpeedConnectionCard(
+                                                            state = pageSpeedState,
+                                                            onClick = { providerId = PAGE_SPEED_PROVIDER_ID },
+                                                            position = position,
+                                                        )
+                                                    }
                                                 }
-                                                if (siteServicesState != null && connectedSiteServiceIds.isNotEmpty()) {
-                                                    SiteServiceConnectionCards(
-                                                        state = siteServicesState.onlyServices(sitesHubMatches),
-                                                        onOpenProvider = { providerId = it },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
+                                                val visibleServices = siteServicesState?.onlyServices(sitesHubMatches)
+                                                if (visibleServices != null && visibleServices.connectedSiteServiceIdsOf.isNotEmpty()) {
+                                                    add { position ->
+                                                        SiteServiceConnectionCards(
+                                                            state = visibleServices,
+                                                            onOpenProvider = { providerId = it },
+                                                            position = position,
+                                                        )
+                                                    }
                                                 }
                                             }
+                                            ConnectionRail(rows, hasLineBelow = true)
                                         }
                                     } else {
                                         null
@@ -945,115 +947,33 @@ internal fun siteServicesRestoreFailureMessage(state: SiteServicesUiState?): Str
 internal const val SITE_SERVICES_RESTORE_FAILED_MESSAGE =
     "Saved site service connections could not be read on this device. Reconnect to continue."
 
+/** PageSpeed as a stop on the Sites line, with the site it last tested. */
 @Composable
 private fun PageSpeedConnectionCard(
     state: PageSpeedUiState,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    position: RailPosition,
 ) {
     val provider = remember { checkNotNull(IntegrationCatalog.provider(PAGE_SPEED_PROVIDER_ID)) }
-    val accent = Color(provider.accentColor)
-    val haptic = LocalHapticFeedback.current
-    val subtitle = state.dashboard?.siteUrl
-        ?: state.savedSiteUrl
-        ?: state.error
-        ?: when (state.status) {
+    val dashboard = state.dashboard
+    ConnectionRow(
+        provider = provider,
+        summary = (dashboard?.siteUrl ?: state.savedSiteUrl)?.removePrefix("https://")?.removeSuffix("/") ?: state.error ?: when (state.status) {
             PageSpeedConnectionStatus.DISCONNECTED -> "Not connected"
             PageSpeedConnectionStatus.RESTORING -> "Checking saved connection"
             else -> "Saved connection"
-        }
-    val status = pageSpeedConnectionCardStatus(state)
-    val statusColor = if (status == "Attention") PageSpeedAttention else accent
-    val stacked = shouldStackPageSpeedConnectionCard(LocalDensity.current.fontScale)
-
-    OffsetPanel(
-        modifier = modifier
-            .heightIn(min = 88.dp)
-            .semantics { stateDescription = status },
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = accent,
-        shadowColor = accent,
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onClick()
         },
+        problem = connectionProblem(
+            isUnavailable = state.status == PageSpeedConnectionStatus.SAVED_UNAVAILABLE,
+            hasError = state.error != null,
+            isPartial = dashboard?.isPartial == true || !dashboard?.warnings.isNullOrEmpty(),
+            isStale = dashboard?.cacheState == PageSpeedCacheState.CACHED_STALE,
+        ),
+        state = pageSpeedConnectionCardStatus(state),
+        onClick = onClick,
         testTag = "workspace.sites.pageSpeedConnection",
-    ) {
-        if (stacked) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ProviderMark(provider = provider, size = 46.dp)
-                    Spacer(Modifier.width(13.dp))
-                    PageSpeedConnectionCopy(
-                        title = provider.displayName,
-                        subtitle = subtitle,
-                        subtitleMaxLines = 2,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    StatusPill(text = status, color = statusColor)
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ProviderMark(provider = provider, size = 46.dp)
-                Spacer(Modifier.width(13.dp))
-                PageSpeedConnectionCopy(
-                    title = provider.displayName,
-                    subtitle = subtitle,
-                    subtitleMaxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(10.dp))
-                StatusPill(text = status, color = statusColor)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PageSpeedConnectionCopy(
-    title: String,
-    subtitle: String,
-    subtitleMaxLines: Int,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            maxLines = if (subtitleMaxLines > 1) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = subtitle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = subtitleMaxLines,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        position = position,
+    )
 }
 
 internal fun pageSpeedConnectionCardStatus(state: PageSpeedUiState): String = when (state.status) {
@@ -1076,10 +996,6 @@ internal fun pageSpeedConnectionCardStatus(state: PageSpeedUiState): String = wh
     PageSpeedConnectionStatus.RESTORING -> "Restoring"
     PageSpeedConnectionStatus.DISCONNECTED -> "Disconnected"
 }
-
-internal fun shouldStackPageSpeedConnectionCard(fontScale: Float): Boolean = fontScale >= 1.3f
-
-private val PageSpeedAttention = Color(0xFFE29A00)
 
 private fun defaultAboutScreenState() = AboutScreenState(
     version = currentAndroidAppVersion(),

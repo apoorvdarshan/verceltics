@@ -10,6 +10,7 @@ import com.apoorvdarshan.verceltics.ui.searchconsole.*
 import com.apoorvdarshan.verceltics.ui.sites.SiteAccountOptionUi
 import com.apoorvdarshan.verceltics.ui.sites.SiteAccountsUi
 import java.time.LocalDate
+import kotlin.math.sin
 
 /** Offline fixtures only. These gateways never access provider APIs or saved credentials. */
 object SampleVercelGateway : VercelUiGateway {
@@ -18,8 +19,8 @@ object SampleVercelGateway : VercelUiGateway {
     private val team = VercelProjectScopeUi("Studio", "studio-sample", isTeam = true)
     private val personal = VercelProjectScopeUi("Personal", null, isTeam = false)
     private val sampleAccounts = listOf(
-        VercelAccountUi("Apoorv · Sample workspace", "apoorv@example.com", username = "apoorv-sample", id = "sample-apoorv"),
-        VercelAccountUi("Studio · Sample team token", "studio@example.com", username = "studio-sample", id = "sample-studio"),
+        VercelAccountUi("Sample workspace", "apoorv@example.com", username = "apoorv-sample", id = "sample-apoorv"),
+        VercelAccountUi("Studio sample team", "studio@example.com", username = "studio-sample", id = "sample-studio"),
     )
     private val lock = Any()
 
@@ -84,7 +85,7 @@ object SampleVercelGateway : VercelUiGateway {
     }
     override suspend fun disconnect(): Result<Unit> = removeAccount(accounts().activeAccountId.orEmpty()).map { }
     override suspend fun loadProjectContext(project: VercelProjectUi): Result<VercelProjectContextUi> {
-        val now = System.currentTimeMillis()
+        val newest = project.lastDeployment?.createdAtMillis ?: (System.currentTimeMillis() - HOUR)
         val deployments = listOf(
             Triple("READY", "Production", project.lastDeployment?.commitMessage ?: "Initial deployment"),
             Triple("BUILDING", "Preview", "Try the new navigation"),
@@ -93,7 +94,7 @@ object SampleVercelGateway : VercelUiGateway {
             Triple("CANCELED", "Preview", "Draft the changelog"),
         ).mapIndexed { i, (state, target, message) ->
             VercelDeploymentUi("${project.id}-dpl-$i", "dpl_sample$i", project.name, "${project.name}-git-$i-sample.vercel.app",
-                "https://vercel.com/${project.scope?.slug ?: "apoorv-sample"}/${project.name}", state, target, now - (i * 7 + 1) * HOUR,
+                "https://vercel.com/${project.scope?.slug ?: "apoorv-sample"}/${project.name}", state, target, newest - i * 7 * HOUR,
                 message, if (target == "Production") "main" else "feature-$i", "9f3c2a1b7e6d5c4b3a29180716f5e4d3c2b1a0f$i", project.repository, "apoorv-sample")
         }
         val domains = listOfNotNull(project.primaryDomain, "${project.name}-sample.vercel.app").distinct()
@@ -111,7 +112,9 @@ object SampleVercelGateway : VercelUiGateway {
         val days = if (rangeDays == 1) 24 else rangeDays.coerceAtMost(31)
         val scale = if (environment == VercelAnalyticsEnvironment.PREVIEW) 0.12 else 1.0
         val points = (0 until days).map { i ->
-            val views = ((2_100 + (i * 173 % 1_700)) * scale * rangeDays / days).toLong()
+            // A weekly rhythm on a slow rise, so the preview chart looks like real traffic.
+            val rhythm = 1 + sin(i * 0.9) * 0.16 + sin(i * 2.3) * 0.07 + 0.3 * i / days
+            val views = (2_250 * rhythm * scale * rangeDays / days).toLong()
             VercelAnalyticsPointUi(java.time.Instant.ofEpochMilli(System.currentTimeMillis() - range.durationMillis + i * range.durationMillis / days).toString(), views, views * 68 / 100, (30 + i * 7 % 15).toDouble())
         }
         fun breakdown(vararg names: String): List<VercelAnalyticsBreakdownUi> {
@@ -153,7 +156,7 @@ object SampleCloudflareGateway : CloudflareUiGateway {
             CloudflareWorkerUi(name, "2026-09-29T12:30:00Z", "2026-09-01", if (name == "scheduled-backup") listOf("scheduled") else listOf("fetch"), false, true)
         }
         return CloudflareDashboardUi(
-            CloudflareProfileUi("sample-profile", "Apoorv · Sample account", "active"), accounts, accounts.size, true, false,
+            CloudflareProfileUi("sample-profile", "Sample account", "active"), accounts, accounts.size, true, false,
             selected.id, CloudflareInventoryUi(selected.id, zones, pages, workers, zones.size, pages.size, workers.size, true, true, true, false, false, false, emptyList()),
             emptyList(), System.currentTimeMillis(), CloudflareCacheState.LIVE,
         )
@@ -163,16 +166,16 @@ object SampleCloudflareGateway : CloudflareUiGateway {
     override suspend fun refresh(preferredAccountId: String?) = Result.success(dashboard(preferredAccountId))
     override suspend fun disconnect() = Result.success(Unit)
     override suspend fun savedLogins() = Result.success(
-        listOf(com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi("sample-profile", "Apoorv · Sample account", "Scoped API token", isActive = true)),
+        listOf(com.apoorvdarshan.verceltics.ui.hosting.ProviderAccountUi("sample-profile", "Sample account", "Scoped API token", isActive = true)),
     )
 }
 
 object SampleSearchConsoleGateway : SearchConsoleUiGateway {
     override val oauthReadiness = SearchConsoleOAuthReadinessUi.Ready
     private val properties = listOf(
-        SearchConsolePropertyUi("sc-domain:studio.example", "studio.example", "siteOwner"),
-        SearchConsolePropertyUi("https://docs.studio.example/", "docs.studio.example", "siteFullUser"),
-        SearchConsolePropertyUi("sc-domain:commerce.example", "commerce.example", "siteOwner"),
+        SearchConsolePropertyUi("sc-domain:studio.example", "studio.example", "Owner"),
+        SearchConsolePropertyUi("https://docs.studio.example/", "docs.studio.example", "Full User"),
+        SearchConsolePropertyUi("sc-domain:commerce.example", "commerce.example", "Owner"),
     )
     private fun dashboard() = SearchConsoleDashboardUi(SearchConsoleAccountUi("sample-google", "apoorv@example.com"), properties, properties.size, true, false, emptyList(), System.currentTimeMillis(), SearchConsoleCacheState.LIVE)
     override suspend fun restore() = Result.success<SearchConsoleRestoreUi>(SearchConsoleRestoreUi.Available(dashboard()))

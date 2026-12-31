@@ -1,42 +1,30 @@
 package com.apoorvdarshan.verceltics.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AlternateEmail
-import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -48,12 +36,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,9 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -77,19 +58,30 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.apoorvdarshan.verceltics.R
 import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
+import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
+import com.apoorvdarshan.verceltics.ui.components.ThemedModalBottomSheet
+import com.apoorvdarshan.verceltics.ui.components.lines.Choice
+import com.apoorvdarshan.verceltics.ui.components.lines.ExternalLinkIcon
+import com.apoorvdarshan.verceltics.ui.components.lines.FilledGroup
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupDivider
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.LineProgress
+import com.apoorvdarshan.verceltics.ui.components.lines.LinesPage
+import com.apoorvdarshan.verceltics.ui.components.lines.LogoLines
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionGap
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.SegmentedChoice
+import com.apoorvdarshan.verceltics.ui.components.lines.pageMargin
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutAppearance
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutDestination
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutScreenAction
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutScreenState
 import com.apoorvdarshan.verceltics.ui.screens.about.AboutUpdateState
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.util.Locale
 
 /** Stateless About surface. Root owns persistence, update work, and external Android intents. */
@@ -104,31 +96,20 @@ fun AboutScreen(
     onUnlockPro: () -> Unit = {},
     tipJarContent: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxSize().testTag("about")) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.about_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+    LinesPage(title = stringResource(R.string.about_title), modifier = modifier.testTag("about")) {
         // Pulling About re-checks Google Play for updates, the only live data on this screen. A tap
         // on the update row keeps showing only the row's own spinner.
         AppPullToRefresh(
             isRefreshing = state.update == AboutUpdateState.Checking,
             onRefresh = { onAction(AboutScreenAction.CheckForUpdates) },
             enabled = state.update != AboutUpdateState.NotConfigured,
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxSize(),
             testTag = "about.refresh",
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("about.content"),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                contentPadding = PaddingValues(start = pageMargin(), top = 10.dp, end = pageMargin(), bottom = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(SectionGap),
             ) {
                 item(key = "updates") {
                     AboutSectionCard(
@@ -156,7 +137,7 @@ fun AboutScreen(
                                     title = stringResource(R.string.about_pro_active),
                                     subtitle = stringResource(R.string.about_pro_active_subtitle),
                                     testTag = "about.pro.active",
-                                    iconTint = MaterialTheme.colorScheme.primary,
+                                    iconTint = Lines.colors.lineHosting,
                                 )
                             } else {
                                 AboutActionRow(
@@ -164,7 +145,7 @@ fun AboutScreen(
                                     title = stringResource(R.string.about_pro_unlock),
                                     subtitle = stringResource(R.string.about_pro_unlock_subtitle),
                                     testTag = "about.pro.unlock",
-                                    iconTint = MaterialTheme.colorScheme.primary,
+                                    iconTint = Lines.colors.lineHosting,
                                     onClick = onUnlockPro,
                                 )
                             }
@@ -186,7 +167,11 @@ fun AboutScreen(
                             AboutActionRow(
                                 icon = Icons.Rounded.Language,
                                 title = if (isSampleData) "Exit sample data" else "Show sample data",
-                                subtitle = "Explore example hosting, domains, and site analytics. Your accounts stay separate.",
+                                subtitle = if (isSampleData) {
+                                    "Go back to your own accounts."
+                                } else {
+                                    "Try example hosting, domains and sites. Your accounts stay separate."
+                                },
                                 testTag = "about.sampleData",
                                 onClick = onToggleSampleData,
                             )
@@ -388,111 +373,29 @@ private fun AppearanceSection(
     selected: AboutAppearance,
     onSelected: (AboutAppearance) -> Unit,
 ) {
-    val selectedExplanation = appearanceExplanation(selected)
     AboutSectionCard(
         title = stringResource(R.string.about_section_appearance),
         testTag = "about.section.appearance",
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AboutIconTile(
-                    icon = appearanceIcon(selected),
-                    tint = MaterialTheme.colorScheme.primary,
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SegmentedChoice(
+                    choices = AboutAppearance.entries.map {
+                        Choice(it, appearanceTitle(it), testTag = "about.appearance.${it.persistedValue}")
+                    },
+                    selected = selected,
+                    onSelected = onSelected,
+                    trackColor = Lines.colors.surfaceRaised,
+                    role = Role.RadioButton,
+                    stacked = LocalDensity.current.fontScale >= 1.5f || this@BoxWithConstraints.maxWidth < 240.dp,
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.about_color_mode),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = selectedExplanation,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    appearanceExplanation(selected),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    style = Lines.type.supporting,
+                    color = Lines.colors.textSecondary,
+                )
             }
-
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val useVerticalChoices = LocalDensity.current.fontScale >= 1.5f || maxWidth < 240.dp
-                if (useVerticalChoices) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AboutAppearance.entries.forEach { appearance ->
-                            AppearanceChoice(
-                                appearance = appearance,
-                                isSelected = appearance == selected,
-                                onClick = { onSelected(appearance) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                } else {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(50),
-                    ) {
-                        Row(Modifier.padding(3.dp)) {
-                            AboutAppearance.entries.forEach { appearance ->
-                                AppearanceChoice(
-                                    appearance = appearance,
-                                    isSelected = appearance == selected,
-                                    onClick = { onSelected(appearance) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppearanceChoice(
-    appearance: AboutAppearance,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val haptic = LocalHapticFeedback.current
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = {
-            if (!isSelected) {
-                haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
-                onClick()
-            }
-        },
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .testTag("about.appearance.${appearance.persistedValue}")
-            .semantics {
-                role = Role.RadioButton
-                selected = isSelected
-            },
-        shape = RoundedCornerShape(50),
-        color = if (isSelected) colors.onSurface.copy(alpha = 0.2f) else Color.Transparent,
-        contentColor = colors.onSurface,
-        tonalElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = appearanceTitle(appearance),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -545,7 +448,7 @@ private fun UpdateRow(
                 stringResource(R.string.about_version_ready, state.latestVersion)
             },
             testTag = "about.update.available",
-            iconTint = MaterialTheme.colorScheme.tertiary,
+            iconTint = Lines.colors.success,
             onClick = { onInstall(state.destinationUri) },
         )
 
@@ -554,7 +457,7 @@ private fun UpdateRow(
             title = stringResource(R.string.about_update_failed),
             subtitle = stringResource(R.string.about_update_failed_detail, state.message),
             testTag = "about.update.failed",
-            iconTint = MaterialTheme.colorScheme.error,
+            iconTint = Lines.colors.warning,
             onClick = onCheck,
         )
     }
@@ -566,29 +469,9 @@ private fun AboutSectionCard(
     testTag: String,
     content: @Composable () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .widthIn(max = AboutContentMaxWidth)
-            .fillMaxWidth()
-            .testTag(testTag),
-    ) {
-        Text(
-            text = title.uppercase(Locale.ROOT),
-            modifier = Modifier
-                .padding(start = 4.dp, bottom = 8.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            tonalElevation = 0.dp,
-        ) {
-            Column { content() }
-        }
+    Column(Modifier.widthIn(max = AboutContentMaxWidth).fillMaxWidth().testTag(testTag)) {
+        SectionTitle(title)
+        FilledGroup { content() }
     }
 }
 
@@ -613,181 +496,66 @@ private fun FeedbackRow(
     )
 
     if (showChoices) {
-        Dialog(
-            onDismissRequest = { showChoices = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
-                contentAlignment = Alignment.Center,
+        ThemedModalBottomSheet(onDismissRequest = { showChoices = false }, testTag = "$testTag.dialog") {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = Rail.PageMargin, end = Rail.PageMargin, bottom = 24.dp),
             ) {
-                Surface(
-                    modifier = Modifier
-                        .widthIn(max = 400.dp)
-                        .fillMaxWidth()
-                        .heightIn(max = maxHeight.coerceAtMost(640.dp))
-                        .testTag("$testTag.dialog"),
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    tonalElevation = 0.dp,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .verticalScroll(rememberScrollState())
-                            .padding(20.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                        RoundedCornerShape(13.dp),
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(23.dp),
-                                )
-                            }
-                            IconButton(
-                                onClick = { showChoices = false },
-                                modifier = Modifier.size(48.dp).testTag("$testTag.close"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.about_feedback_close),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 22.sp,
-                                lineHeight = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.about_feedback_intro),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        FeedbackDestinationCard(
-                            icon = Icons.Rounded.Code,
-                            title = stringResource(R.string.about_feedback_github),
-                            subtitle = githubSubtitle,
-                            detail = stringResource(R.string.about_feedback_github_account),
-                            testTag = "$testTag.github",
-                            onClick = {
-                                showChoices = false
-                                onAction(AboutScreenAction.OpenDestination(githubDestination))
-                            },
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        FeedbackDestinationCard(
-                            icon = Icons.Rounded.ChatBubbleOutline,
-                            title = stringResource(R.string.about_feedback_discord),
-                            subtitle = stringResource(R.string.about_feedback_discord_subtitle),
-                            detail = null,
-                            testTag = "$testTag.discord",
-                            onClick = {
-                                showChoices = false
-                                onAction(AboutScreenAction.OpenDestination(discordDestination))
-                            },
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = discordHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.about_feedback_public),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        title,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = Lines.type.title,
+                        color = Lines.colors.textPrimary,
+                    )
+                    AppToolbarAction(onClick = { showChoices = false }, testTag = "$testTag.close") {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.about_feedback_close),
+                            modifier = Modifier.size(24.dp),
+                            tint = Lines.colors.textSecondary,
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeedbackDestinationCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    detail: String?,
-    testTag: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().testTag(testTag),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 84.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    stringResource(R.string.about_feedback_intro),
+                    modifier = Modifier.padding(bottom = 18.dp),
+                    style = Lines.type.body,
+                    color = Lines.colors.textSecondary,
                 )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (detail != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                FilledGroup {
+                    GroupRow(
+                        title = stringResource(R.string.about_feedback_github),
+                        subtitle = githubSubtitle,
+                        icon = Icons.Rounded.Code,
+                        testTag = "$testTag.github",
+                        trailing = { ExternalLinkIcon() },
+                        onClick = {
+                            showChoices = false
+                            onAction(AboutScreenAction.OpenDestination(githubDestination))
+                        },
+                    )
+                    GroupDivider(hasIcon = true)
+                    GroupRow(
+                        title = stringResource(R.string.about_feedback_discord),
+                        subtitle = discordHint,
+                        icon = Icons.Rounded.ChatBubbleOutline,
+                        testTag = "$testTag.discord",
+                        trailing = { ExternalLinkIcon() },
+                        onClick = {
+                            showChoices = false
+                            onAction(AboutScreenAction.OpenDestination(discordDestination))
+                        },
                     )
                 }
+                Text(
+                    stringResource(R.string.about_feedback_public),
+                    modifier = Modifier.padding(start = 4.dp, top = 14.dp),
+                    style = Lines.type.supporting,
+                    color = Lines.colors.textSecondary,
+                )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
         }
     }
 }
@@ -815,141 +583,54 @@ private fun AboutActionRow(
     title: String,
     subtitle: String,
     testTag: String,
-    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconTint: Color = Lines.colors.textSecondary,
     isBusy: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val rowContent: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 70.dp)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AboutIconTile(icon = icon, tint = iconTint)
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+    GroupRow(
+        title = title,
+        subtitle = subtitle,
+        leading = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = iconTint) },
+        showsChevron = onClick != null && !isBusy,
+        testTag = testTag,
+        trailing = if (isBusy) {
+            {
+                LineProgress(
+                    modifier = Modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+                    color = Lines.colors.textSecondary,
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            when {
-                isBusy -> CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp,
-                )
-
-                onClick != null -> Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-
-    if (onClick == null || isBusy) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(testTag),
-        ) {
-            rowContent()
-        }
-    } else {
-        Surface(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onClick()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(testTag),
-            color = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 0.dp,
-        ) {
-            rowContent()
-        }
-    }
-}
-
-@Composable
-private fun AboutIconTile(
-    icon: ImageVector,
-    tint: Color,
-) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(9.dp),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(19.dp),
-        )
-    }
-}
-
-@Composable
-private fun AboutDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 65.dp),
-        color = MaterialTheme.colorScheme.outlineVariant,
+        } else {
+            null
+        },
+        onClick = onClick.takeUnless { isBusy },
     )
 }
 
 @Composable
+private fun AboutDivider() = GroupDivider(hasIcon = true)
+
+@Composable
 private fun AboutFooter() {
     Column(
-        modifier = Modifier
+        Modifier
             .widthIn(max = AboutContentMaxWidth)
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("about.footer"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
+        LogoLines(Modifier.width(60.dp))
         Text(
-            text = stringResource(R.string.about_made_by),
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(R.string.about_made_by),
+            modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+            style = Lines.type.supporting.copy(fontWeight = FontWeight.SemiBold),
+            color = Lines.colors.textPrimary,
         )
         Text(
-            text = stringResource(R.string.about_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            stringResource(R.string.about_disclaimer),
+            style = Lines.type.supporting,
+            color = Lines.colors.textTertiary,
         )
     }
-}
-
-private fun appearanceIcon(appearance: AboutAppearance): ImageVector = when (appearance) {
-    AboutAppearance.SYSTEM -> Icons.Rounded.Contrast
-    AboutAppearance.LIGHT -> Icons.Rounded.LightMode
-    AboutAppearance.DARK -> Icons.Rounded.DarkMode
 }
 
 @Composable

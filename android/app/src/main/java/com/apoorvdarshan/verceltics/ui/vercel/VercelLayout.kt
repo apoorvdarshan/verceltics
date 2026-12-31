@@ -51,6 +51,9 @@ object VercelLayout {
     const val ANALYTICS_MAX_WIDTH_DP: Float = 1_100f
     const val DETAIL_MAX_WIDTH_DP: Float = 920f
 
+    /** Forms and other single-column reading pages. */
+    const val FORM_MAX_WIDTH_DP: Float = 560f
+
     const val PROJECT_CARD_MIN_WIDTH_DP: Float = 340f
     const val PROJECT_GRID_SPACING_DP: Float = 12f
     const val MEDIUM_PANEL_MIN_WIDTH_DP: Float = 280f

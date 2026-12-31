@@ -114,7 +114,7 @@ class SiteAccountMenuScreenTest {
         }
         composeRule.onNodeWithTag("siteService.removeAllDialog").assertExists()
         composeRule.onNodeWithText("Remove all Plausible accounts?").assertExists()
-        composeRule.onNodeWithText("REMOVE ALL").performClick()
+        composeRule.onNodeWithText("Remove all").performClick()
         assertEquals("all", confirmed)
     }
 
@@ -262,7 +262,7 @@ class SiteAccountMenuScreenTest {
         composeRule.onNodeWithTag("pagespeed.accountMenu").performClick()
         composeRule.onNodeWithTag("pagespeed.addAccount").performClick()
 
-        composeRule.onNodeWithText("ADD ANOTHER SITE").assertIsDisplayed()
+        composeRule.onNodeWithText("Add another site").assertIsDisplayed()
         composeRule.onNodeWithTag("pagespeed.accountMenu").assertDoesNotExist()
         composeRule.onNodeWithTag("pagespeed.connectionForm").performScrollToNode(hasTestTag("pagespeed.cancelAddAccount"))
         composeRule.onNodeWithTag("pagespeed.cancelAddAccount").performClick()

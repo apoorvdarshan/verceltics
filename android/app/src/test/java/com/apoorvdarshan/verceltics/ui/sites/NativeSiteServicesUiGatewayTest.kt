@@ -131,7 +131,7 @@ class NativeSiteServicesUiGatewayTest {
         val dashboard = gateway.connectGoogle("googleAnalytics").getOrThrow()
 
         assertEquals(listOf(GoogleOAuthScopes.GOOGLE_ANALYTICS_READ_ONLY), authorizer.authorizedScopes)
-        assertEquals("Google Analytics · 0 properties", dashboard.accountName)
+        assertEquals("Google Analytics, 0 properties", dashboard.accountName)
         assertEquals("owner@example.com", dashboard.accountDetail)
         assertEquals("No GA4 properties", dashboard.status)
         assertEquals("signed-in-token", credentialStore.credential?.accessToken?.use { it })
@@ -166,7 +166,7 @@ class NativeSiteServicesUiGatewayTest {
         assertEquals(1, authorizer.refreshCalls)
         assertEquals("fresh-token", credentialStore.credential?.accessToken?.use { it })
         assertEquals(SiteServiceCacheState.LIVE, dashboard.cacheState)
-        assertEquals("Google Analytics · 0 properties", connectionStore.loadForRequest(SiteProvider.GOOGLE_ANALYTICS)!!.connection.name)
+        assertEquals("Google Analytics, 0 properties", connectionStore.loadForRequest(SiteProvider.GOOGLE_ANALYTICS)!!.connection.name)
     }
 
     @Test

@@ -2,8 +2,6 @@ package com.apoorvdarshan.verceltics.ui.cloudflare.operations
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +27,9 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.operations.worker.CloudflareWo
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.zone.CloudflareZoneDestination
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.zone.CloudflareZoneDetailDestination
 import com.apoorvdarshan.verceltics.ui.cloudflare.storage.CloudflareStorageDestination
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupNote
+import com.apoorvdarshan.verceltics.ui.components.lines.RowGroup
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 
 /**
  * Everything an operations screen needs from the Cloudflare shell. [client] is null for sample data
@@ -149,13 +150,12 @@ fun CloudflareOperationsHost(
 
 @Composable
 private fun MissingResource(modifier: Modifier) {
-    CloudflareOpsScreen("cloudflare.missingResource", modifier) {
+    ProviderListPage("cloudflare.missingResource", modifier) {
         item {
-            CloudflareOpsPanel {
-                CloudflareOpsEmptySection(
-                    icon = Icons.Rounded.Info,
-                    title = "Resource unavailable",
-                    message = "This resource is no longer in the loaded Cloudflare inventory. Go back and refresh.",
+            RowGroup {
+                GroupNote(
+                    "Resource unavailable",
+                    "This resource is no longer in the loaded Cloudflare inventory. Go back and refresh.",
                 )
             }
         }

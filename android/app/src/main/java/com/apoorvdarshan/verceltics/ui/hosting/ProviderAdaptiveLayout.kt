@@ -1,20 +1,32 @@
 package com.apoorvdarshan.verceltics.ui.hosting
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
+import com.apoorvdarshan.verceltics.ui.components.lines.LinesPage
+import com.apoorvdarshan.verceltics.ui.components.lines.Rail
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 
 /**
  * Android counterpart of iOS `AppLayout` (`ProviderVisuals.swift`). Compact windows (< 600 dp,
@@ -90,7 +102,7 @@ data class ProviderContentMetrics(
 fun ProviderAdaptivePage(
     maximumContentWidth: Dp,
     modifier: Modifier = Modifier,
-    compactPadding: Dp = 18.dp,
+    compactPadding: Dp = Rail.PageMargin,
     content: @Composable (ProviderContentMetrics) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
@@ -143,5 +155,61 @@ fun ProviderTwoPane(
             primary()
             secondary()
         }
+    }
+}
+
+/**
+ * A scrolling page: one column of content, pull to refresh when [onRefresh] is set, and a readable
+ * width on wide windows. Every page keeps the same width, so its text lines up with the title above.
+ */
+@Composable
+fun ProviderListPage(
+    testTag: String,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    isRefreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    spacing: Dp = 14.dp,
+    content: LazyListScope.(ProviderContentMetrics) -> Unit,
+) {
+    ProviderAdaptivePage(ProviderLayout.DetailMaxWidth, modifier.fillMaxSize()) { metrics ->
+        AppPullToRefresh(
+            isRefreshing = isRefreshing,
+            onRefresh = { onRefresh?.invoke() },
+            enabled = onRefresh != null,
+            modifier = Modifier.fillMaxSize(),
+            testTag = if (onRefresh == null) null else "$testTag.pullToRefresh",
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().testTag(testTag),
+                state = state,
+                contentPadding = metrics.contentPadding(top = 4.dp, bottom = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                content(metrics)
+            }
+        }
+    }
+}
+
+/** A folding page whose title lines up with its content, also where wide windows cap the width. */
+@Composable
+fun ProviderPage(
+    title: String,
+    modifier: Modifier = Modifier,
+    navigation: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    titleTestTag: String? = null,
+    content: @Composable (ProviderContentMetrics) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Lines.colors.canvas)) {
+        val metrics = ProviderContentMetrics.of(maxWidth, ProviderLayout.DetailMaxWidth, Rail.PageMargin)
+        LinesPage(
+            title = title,
+            navigation = navigation,
+            actions = actions,
+            horizontalPadding = metrics.horizontalPadding,
+            titleTestTag = titleTestTag,
+        ) { content(metrics) }
     }
 }

@@ -10,9 +10,9 @@ import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperation
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsDomain
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsRoute
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsUnavailable
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsScreen
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareReadOnlyZoneDetail
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareUnknownOperationsScreen
+import com.apoorvdarshan.verceltics.ui.hosting.ProviderListPage
 
 /** Pushed zone screens. Args always start with the zone id. */
 object CloudflareZoneRoutes {
@@ -78,7 +78,7 @@ fun CloudflareZoneDetailDestination(zone: CloudflareZoneUi, context: CloudflareO
 fun CloudflareZoneDestination(route: CloudflareOperationsRoute, context: CloudflareOperationsContext, modifier: Modifier = Modifier) {
     val client = context.client
     if (client == null) {
-        CloudflareOpsScreen("cloudflare.zone.unavailable", modifier) { item { CloudflareOperationsUnavailable() } }
+        ProviderListPage("cloudflare.zone.unavailable", modifier) { item { CloudflareOperationsUnavailable() } }
         return
     }
     val zoneId = route.arg(0)

@@ -2,13 +2,8 @@ package com.apoorvdarshan.verceltics.ui.cloudflare.operations.zone
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Schedule
@@ -16,9 +11,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,9 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOpsColors
+import com.apoorvdarshan.verceltics.ui.components.SheetPage
+import com.apoorvdarshan.verceltics.ui.components.lines.ButtonPair
+import com.apoorvdarshan.verceltics.ui.components.lines.PrimaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -125,48 +120,14 @@ internal fun CloudflareCustomRangeDialog(
         EDIT_TO_TIME -> RangeTimePicker(toHour, toMinute, { h, m -> toHour = h; toMinute = m }) { editing = null }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("cloudflare.zone.customRange"),
-        title = { Text("Custom traffic window") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("CUSTOM TRAFFIC WINDOW", style = MaterialTheme.typography.labelSmall, color = CloudflareOpsColors.Orange)
-                Text(
-                    "Choose any range. Cloudflare will shorten it only when your zone’s plan or dataset retention requires it.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                RangeEndpointRow(
-                    label = "From",
-                    date = LocalDate.ofEpochDay(fromDay),
-                    hour = fromHour,
-                    minute = fromMinute,
-                    tagPrefix = "cloudflare.zone.customRange.from",
-                    onEditDate = { error = null; editing = EDIT_FROM_DATE },
-                    onEditTime = { error = null; editing = EDIT_FROM_TIME },
-                )
-                RangeEndpointRow(
-                    label = "To",
-                    date = LocalDate.ofEpochDay(toDay),
-                    hour = toHour,
-                    minute = toMinute,
-                    tagPrefix = "cloudflare.zone.customRange.to",
-                    onEditDate = { error = null; editing = EDIT_TO_DATE },
-                    onEditTime = { error = null; editing = EDIT_TO_TIME },
-                )
-                error?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("cloudflare.zone.customRange.error"),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
+    SheetPage(
+        "Custom period",
+        onDismiss = onDismiss,
+        testTag = "cloudflare.zone.customRange",
+        supporting = "Cloudflare shortens it only when your zone’s plan keeps less history.",
+        footer = {
+            PrimaryButton(
+                "Apply",
                 onClick = {
                     CloudflareCustomRange.resolve(
                         from = CloudflareRangeEndpoint(LocalDate.ofEpochDay(fromDay), fromHour, fromMinute),
@@ -178,11 +139,38 @@ internal fun CloudflareCustomRangeDialog(
                         onFailure = { error = it.message },
                     )
                 },
-                modifier = Modifier.testTag("cloudflare.zone.customRange.apply"),
-            ) { Text("Apply range") }
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "cloudflare.zone.customRange.apply",
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    ) {
+        RangeEndpointRow(
+            label = "From",
+            date = LocalDate.ofEpochDay(fromDay),
+            hour = fromHour,
+            minute = fromMinute,
+            tagPrefix = "cloudflare.zone.customRange.from",
+            onEditDate = { error = null; editing = EDIT_FROM_DATE },
+            onEditTime = { error = null; editing = EDIT_FROM_TIME },
+        )
+        RangeEndpointRow(
+            label = "To",
+            date = LocalDate.ofEpochDay(toDay),
+            hour = toHour,
+            minute = toMinute,
+            tagPrefix = "cloudflare.zone.customRange.to",
+            onEditDate = { error = null; editing = EDIT_TO_DATE },
+            onEditTime = { error = null; editing = EDIT_TO_TIME },
+        )
+        error?.let {
+            Text(
+                it,
+                style = Lines.type.supporting,
+                color = Lines.colors.danger,
+                modifier = Modifier.testTag("cloudflare.zone.customRange.error"),
+            )
+        }
+    }
 }
 
 @Composable
@@ -195,31 +183,23 @@ private fun RangeEndpointRow(
     onEditDate: () -> Unit,
     onEditTime: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
-                onClick = onEditDate,
-                modifier = Modifier
-                    .weight(1.4f)
-                    .heightIn(min = 48.dp)
-                    .testTag("$tagPrefix.date"),
-            ) {
-                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = CloudflareOpsColors.Orange)
-                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-                Text(CloudflareCustomRange.formatDate(date), maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = onEditTime,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag("$tagPrefix.time"),
-            ) {
-                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = CloudflareOpsColors.Orange)
-                androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
-                Text(CloudflareCustomRange.formatTime(hour, minute), maxLines = 1)
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = Lines.type.button, color = Lines.colors.textPrimary)
+        ButtonPair { buttonModifier ->
+            SecondaryButton(
+                CloudflareCustomRange.formatDate(date),
+                onEditDate,
+                buttonModifier,
+                icon = Icons.Rounded.CalendarMonth,
+                testTag = "$tagPrefix.date",
+            )
+            SecondaryButton(
+                CloudflareCustomRange.formatTime(hour, minute),
+                onEditTime,
+                buttonModifier,
+                icon = Icons.Rounded.Schedule,
+                testTag = "$tagPrefix.time",
+            )
         }
     }
 }

@@ -63,17 +63,17 @@ class VercelWorkspaceStateTest {
         val locked = analyticsBreakdownSections(data, hasLongAnalyticsHistory = false)
         assertTrue(
             locked.map { it.title } == listOf(
-                "Pages", "Routes", "Hostnames", "Referrers", "UTM Parameters", "Countries",
-                "Devices", "Browsers", "Operating Systems", "Events", "Flags", "Query Parameters",
+                "Pages", "Referrers", "Countries", "Devices", "Browsers", "Operating systems",
+                "Routes", "Hostnames", "UTM parameters", "Events", "Flags", "Query parameters",
             ),
         )
-        assertTrue(locked.single { it.title == "UTM Parameters" }.lockedTitle == "Requires Pro + Web Analytics Plus")
-        assertTrue(locked.single { it.title == "Events" }.lockedTitle == "Requires Pro")
+        assertTrue(locked.single { it.title == "UTM parameters" }.requirement == "Needs Vercel Pro and Web Analytics Plus")
+        assertTrue(locked.single { it.title == "Events" }.requirement == "Needs Vercel Pro")
         assertTrue(locked.single { it.title == "Countries" }.isCountry)
         assertTrue(locked.single { it.title == "Referrers" }.emptyLabel == "Direct")
         assertTrue(
             analyticsBreakdownSections(data, hasLongAnalyticsHistory = true)
-                .single { it.title == "UTM Parameters" }.lockedTitle == "Upgrade to Web Analytics Plus",
+                .single { it.title == "UTM parameters" }.requirement == "Needs Web Analytics Plus",
         )
     }
 }

@@ -7,17 +7,15 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeParseException
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.log10
-import kotlin.math.pow
+import java.util.Locale
 import kotlin.math.roundToLong
+
+private const val DAY_MILLIS = 86_400_000L
 
 enum class VercelChartMetric(val label: String) {
     VISITORS("Visitors"),
-    PAGE_VIEWS("Page Views"),
-    BOUNCE_RATE("Bounce Rate"),
+    PAGE_VIEWS("Page views"),
+    BOUNCE_RATE("Bounce rate"),
 }
 
 data class VercelChartPoint(
@@ -25,20 +23,9 @@ data class VercelChartPoint(
     val value: Double,
 )
 
-/** A cubic Bézier segment from one chart point to the next. */
-data class VercelChartSegment(
-    val control1X: Float,
-    val control1Y: Float,
-    val control2X: Float,
-    val control2Y: Float,
-    val endX: Float,
-    val endY: Float,
-)
-
 /**
- * Pure math behind the analytics chart, ported from iOS `AnalyticsChart`: metric availability,
- * hourly-to-daily roll-up past 48 points, headline/peak/average values, axis ticks, scrubbing
- * hit-testing and Catmull-Rom smoothing.
+ * Pure math behind the analytics trend, shared with iOS `AnalyticsChart`: metric availability,
+ * hourly-to-daily roll-up past 48 points, headline and peak values and date positions.
  */
 object VercelChartModel {
     const val DAILY_ROLLUP_THRESHOLD: Int = 48
@@ -100,22 +87,8 @@ object VercelChartModel {
         return if (metric == VercelChartMetric.BOUNCE_RATE) total / series.size else total
     }
 
-    fun average(series: List<VercelChartPoint>): Double =
-        if (series.isEmpty()) 0.0 else series.sumOf(VercelChartPoint::value) / series.size
-
     /** The first highest point. */
     fun peak(series: List<VercelChartPoint>): VercelChartPoint? = series.maxByOrNull(VercelChartPoint::value)
-
-    /** Point nearest in time to a horizontal position expressed as 0..1 of the plot width. */
-    fun nearestIndex(series: List<VercelChartPoint>, fraction: Float): Int? {
-        if (series.isEmpty()) return null
-        if (series.size == 1) return 0
-        val start = series.first().timeMillis
-        val end = series.last().timeMillis
-        if (end <= start) return 0
-        val target = start + ((end - start) * fraction.coerceIn(0f, 1f).toDouble()).roundToLong()
-        return series.indices.minByOrNull { abs(series[it].timeMillis - target) }
-    }
 
     /** Horizontal position (0..1) of a point, by time. */
     fun xFraction(series: List<VercelChartPoint>, index: Int): Float {
@@ -126,67 +99,17 @@ object VercelChartModel {
         return ((series[index].timeMillis - start).toDouble() / (end - start)).toFloat()
     }
 
-    /**
-     * "Nice" y-axis ticks from zero covering [maxValue] with about [desiredCount] intervals.
-     * Steps never drop below one because every metric is a whole count or percentage.
-     */
-    fun yTicks(maxValue: Double, desiredCount: Int = 4): List<Double> {
-        if (maxValue <= 0.0 || maxValue.isNaN() || maxValue.isInfinite()) return listOf(0.0, 1.0)
-        val rawStep = maxValue / desiredCount.coerceAtLeast(1)
-        val magnitude = 10.0.pow(floor(log10(rawStep)))
-        val residual = rawStep / magnitude
-        val niceResidual = when {
-            residual <= 1.0 -> 1.0
-            residual <= 2.0 -> 2.0
-            residual <= 2.5 -> 2.5
-            residual <= 5.0 -> 5.0
-            else -> 10.0
-        }
-        val step = (niceResidual * magnitude).coerceAtLeast(1.0)
-        val top = ceil(maxValue / step) * step
-        val count = (top / step).roundToLong().toInt()
-        return (0..count).map { it * step }
-    }
-
-    /** Up to [desiredCount] evenly spread label positions, always including both ends. */
-    fun xLabelIndices(count: Int, desiredCount: Int = 5): List<Int> {
-        if (count <= 0) return emptyList()
-        if (count <= desiredCount) return (0 until count).toList()
-        val last = count - 1
-        return (0 until desiredCount)
-            .map { (it.toDouble() * last / (desiredCount - 1)).roundToLong().toInt() }
-            .distinct()
-    }
-
-    /** Whether the series spans at most two days, so axis labels should show times. */
+    /** Whether the points are hours of at most two days, so labels should show times. */
     fun isIntraday(series: List<VercelChartPoint>): Boolean {
         if (series.size < 2) return false
-        return series.last().timeMillis - series.first().timeMillis <= 2 * 86_400_000L
+        val span = series.last().timeMillis - series.first().timeMillis
+        return span <= 2 * DAY_MILLIS && span / (series.size - 1) < DAY_MILLIS
     }
 
-    /** Uniform Catmull-Rom segments through [xs]/[ys]; control points are clamped to [minY]..[maxY]. */
-    fun catmullRomSegments(xs: List<Float>, ys: List<Float>, minY: Float, maxY: Float): List<VercelChartSegment> {
-        require(xs.size == ys.size) { "Coordinate lists must have the same size." }
-        if (xs.size < 2) return emptyList()
-        val last = xs.lastIndex
-        return (0 until last).map { index ->
-            val previous = (index - 1).coerceAtLeast(0)
-            val next = (index + 2).coerceAtMost(last)
-            VercelChartSegment(
-                control1X = xs[index] + (xs[index + 1] - xs[previous]) / 6f,
-                control1Y = (ys[index] + (ys[index + 1] - ys[previous]) / 6f).coerceIn(minY, maxY),
-                control2X = xs[index + 1] - (xs[next] - xs[index]) / 6f,
-                control2Y = (ys[index + 1] - (ys[next] - ys[index]) / 6f).coerceIn(minY, maxY),
-                endX = xs[index + 1],
-                endY = ys[index + 1],
-            )
-        }
-    }
-
-    /** Whole numbers for counts, `42%` for bounce rate. */
+    /** Whole grouped numbers for counts, `42%` for bounce rate. */
     fun formatValue(value: Double, metric: VercelChartMetric): String {
         val rounded = value.roundToLong()
-        return if (metric == VercelChartMetric.BOUNCE_RATE) "$rounded%" else rounded.toString()
+        return if (metric == VercelChartMetric.BOUNCE_RATE) "$rounded%" else String.format(Locale.US, "%,d", rounded)
     }
 
     /** Compact axis labels: `1.2K`, `3M`, `40%`. */

@@ -1,73 +1,29 @@
 package com.apoorvdarshan.verceltics.ui.hosting
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.data.hosting.HostingCredentials
@@ -75,22 +31,29 @@ import com.apoorvdarshan.verceltics.data.hosting.HostingProvider
 import com.apoorvdarshan.verceltics.domain.IntegrationCatalog
 import com.apoorvdarshan.verceltics.domain.IntegrationProvider
 import com.apoorvdarshan.verceltics.ui.apiexplorer.CompleteApiEntryCard
-import com.apoorvdarshan.verceltics.ui.apiexplorer.DashboardAndCompleteApiActions
 import com.apoorvdarshan.verceltics.ui.apiexplorer.ProviderApiWorkspace
 import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
-import com.apoorvdarshan.verceltics.ui.components.AppPullToRefresh
-import com.apoorvdarshan.verceltics.ui.components.AppToolbarAction
-import com.apoorvdarshan.verceltics.ui.components.ControlSearchField
-import com.apoorvdarshan.verceltics.ui.components.OffsetPanel
-import com.apoorvdarshan.verceltics.ui.components.ProviderMark
-import com.apoorvdarshan.verceltics.ui.components.ProviderSummaryCard
-import com.apoorvdarshan.verceltics.ui.components.StatusPill
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionButton
-import com.apoorvdarshan.verceltics.ui.components.ThemedActionTone
+import com.apoorvdarshan.verceltics.ui.components.AppToolbar
+import com.apoorvdarshan.verceltics.ui.components.BackAction
+import com.apoorvdarshan.verceltics.ui.components.ConnectionRow
+import com.apoorvdarshan.verceltics.ui.components.ConnectionRows
+import com.apoorvdarshan.verceltics.ui.components.RefreshOrCancelAction
 import com.apoorvdarshan.verceltics.ui.components.ThemedAlertDialog
+import com.apoorvdarshan.verceltics.ui.components.connectionProblem
+import com.apoorvdarshan.verceltics.ui.components.lines.Banner
+import com.apoorvdarshan.verceltics.ui.components.lines.ButtonPair
+import com.apoorvdarshan.verceltics.ui.components.lines.DetailHeader
+import com.apoorvdarshan.verceltics.ui.components.lines.LoadingRail
+import com.apoorvdarshan.verceltics.ui.components.lines.RailPosition
+import com.apoorvdarshan.verceltics.ui.components.lines.SecondaryButton
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionGap
+import com.apoorvdarshan.verceltics.ui.components.lines.SectionTitle
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.SupportingText
+import com.apoorvdarshan.verceltics.ui.components.lines.color
+import com.apoorvdarshan.verceltics.ui.components.lines.railItems
+import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.net.URI
-import java.text.DateFormat
-import java.util.Date
 
 /**
  * App-shell entry point for one generic hosting provider. Lists, search, refresh, connect and
@@ -122,7 +85,7 @@ fun HostingProviderRoute(
     LaunchedEffect(proAccess.isConfirmedLocked, state.selectedResourceId) {
         if (proAccess.isConfirmedLocked && state.selectedResourceId != null) viewModel.closeResource(providerId)
     }
-    // Complete API is Pro too, and needs a live connection.
+    // Full API is Pro too, and needs a live connection.
     LaunchedEffect(proAccess.isConfirmedLocked, isApiOpen, state.status) {
         if (isApiOpen && (proAccess.isConfirmedLocked || state.status == HostingConnectionStatus.DISCONNECTED)) {
             viewModel.closeApiWorkspace(providerId)
@@ -230,9 +193,13 @@ fun HostingProviderScreen(
     val provider = HostingProvider.fromId(providerId)
     val catalogProvider = IntegrationCatalog.provider(providerId)
     if (provider == null || catalogProvider == null) {
-        Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            HostingTopBar("Hosting", null, false, false, false, callbacks.onBack, {}, {}, accountMenu = null)
-            HostingFeedbackPanel(null, "This hosting provider is not supported.", isError = true, modifier = Modifier.padding(18.dp))
+        ProviderPage("Hosting", modifier, navigation = { BackAction(callbacks.onBack, testTag = "hosting.back") }) { metrics ->
+            Banner(
+                "This hosting provider is not supported.",
+                Modifier.padding(horizontal = metrics.horizontalPadding),
+                tone = StatusTone.DANGER,
+                isAssertive = true,
+            )
         }
         return
     }
@@ -264,8 +231,8 @@ fun HostingProviderScreen(
         ThemedAlertDialog(
             title = "$actionLabel ${selected.name}?",
             message = "This sends a real write request to ${provider.displayName}.",
-            confirmText = actionLabel.uppercase(),
-            dismissText = "CANCEL",
+            confirmText = actionLabel,
+            dismissText = "Cancel",
             enabled = !state.isPerformingAction,
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -276,59 +243,39 @@ fun HostingProviderScreen(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .testTag("hosting.$providerId.screen"),
-    ) {
-        val inDetail = state.status == HostingConnectionStatus.CONNECTED && selected != null && !state.showsConnectionForm
-        val showsAccountMenu = state.isConnected && !inDetail && !state.showsConnectionForm
-        HostingTopBar(
-            title = if (inDetail) selected.name else provider.displayName,
-            operation = state.operation,
-            isLoading = state.isLoadingResource && inDetail,
-            canRefresh = state.isConnected && !state.showsConnectionForm,
-            isDetail = inDetail,
-            onBack = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                callbacks.onBack()
-            },
-            onRefresh = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                if (inDetail) callbacks.onRefreshResource() else callbacks.onRefresh()
-            },
-            onCancel = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                callbacks.onCancel()
-            },
-            providerName = provider.displayName,
-            accountMenu = if (showsAccountMenu) {
-                {
-                    ProviderAccountMenu(
-                        provider = catalogProvider,
-                        accounts = state.accounts,
-                        actions = ProviderAccountMenuActions(
-                            onSwitchAccount = callbacks.onSwitchAccount,
-                            onAddAccount = callbacks.onAddAccount,
-                            onRemoveCurrent = callbacks.onRequestDisconnect,
-                            onRemoveAll = callbacks.onRequestRemoveAll,
-                        ),
-                        testTagPrefix = "hosting.$providerId",
-                        enabled = !state.isBusy,
-                    )
-                }
-            } else {
-                null
-            },
-        )
-        when {
-            state.status == HostingConnectionStatus.RESTORING -> HostingLoading(
-                "Opening saved ${provider.displayName} workspace…",
-                Color(catalogProvider.accentColor),
-                Modifier.weight(1f),
+    val tag = "hosting.$providerId"
+    val inDetail = state.status == HostingConnectionStatus.CONNECTED && selected != null && !state.showsConnectionForm
+    val back: @Composable () -> Unit = { BackAction(callbacks.onBack, testTag = "hosting.back") }
+    val actions: @Composable RowScope.() -> Unit = {
+        if (state.isConnected && !inDetail && !state.showsConnectionForm) {
+            ProviderAccountMenu(
+                provider = catalogProvider,
+                accounts = state.accounts,
+                actions = ProviderAccountMenuActions(
+                    onSwitchAccount = callbacks.onSwitchAccount,
+                    onAddAccount = callbacks.onAddAccount,
+                    onRemoveCurrent = callbacks.onRequestDisconnect,
+                    onRemoveAll = callbacks.onRequestRemoveAll,
+                ),
+                testTagPrefix = tag,
+                enabled = !state.isBusy,
             )
-            state.showsConnectionForm -> HostingConnectionForm(
+        }
+        RefreshOrCancelAction(
+            isCancelable = !inDetail && (state.operation == HostingOperation.CONNECTING || state.operation == HostingOperation.REFRESHING),
+            isWorking = state.operation != null || (state.isLoadingResource && inDetail),
+            canRefresh = state.isConnected && !state.showsConnectionForm,
+            onRefresh = if (inDetail) callbacks.onRefreshResource else callbacks.onRefresh,
+            onCancel = callbacks.onCancel,
+            refreshDescription = "Refresh ${provider.displayName}",
+            testTag = "hosting.refreshOrCancel",
+        )
+    }
+
+    if (state.showsConnectionForm && state.status != HostingConnectionStatus.RESTORING) {
+        Column(modifier.fillMaxSize().testTag("$tag.screen")) {
+            AppToolbar(title = null, leading = back, trailing = actions)
+            HostingConnectionForm(
                 provider = provider,
                 catalogProvider = catalogProvider,
                 state = state,
@@ -338,124 +285,82 @@ fun HostingProviderScreen(
                 modifier = Modifier.weight(1f),
                 onCancelAddAccount = callbacks.onCancelAddAccount,
             )
-            state.status == HostingConnectionStatus.SAVED_UNAVAILABLE -> HostingSavedRecovery(
-                provider = provider,
-                catalogProvider = catalogProvider,
-                state = state,
-                callbacks = callbacks,
-                modifier = Modifier.weight(1f),
+        }
+        return
+    }
+
+    ProviderPage(
+        title = if (inDetail) selected.name else provider.displayName,
+        modifier = modifier.testTag("$tag.screen"),
+        navigation = back,
+        actions = actions,
+    ) { metrics ->
+        when {
+            state.status == HostingConnectionStatus.RESTORING -> LoadingRail(
+                rows = 5,
+                modifier = Modifier.padding(horizontal = metrics.horizontalPadding),
+                contentDescription = "Opening saved ${provider.displayName} workspace",
             )
-            selected != null -> HostingResourceDetail(
-                provider = provider,
-                catalogProvider = catalogProvider,
-                state = state,
-                resource = selected,
-                callbacks = callbacks,
-                modifier = Modifier.weight(1f),
+            state.status == HostingConnectionStatus.SAVED_UNAVAILABLE -> SavedAccountRecovery(
+                provider = catalogProvider,
+                accountName = state.savedAccount?.displayName,
+                error = state.error,
+                notice = state.notice,
+                sidePadding = metrics.horizontalPadding,
+                isBusy = state.isBusy,
+                isRefreshing = state.operation == HostingOperation.REFRESHING,
+                removeLabel = hostingRemoveLabel(provider, state),
+                tag = tag,
+                onRefresh = callbacks.onRefresh,
+                onDisconnect = callbacks.onRequestDisconnect,
+                onContinueWithGoogle = callbacks.onContinueWithGoogle.takeIf { state.needsGoogle(provider) },
             )
+            selected != null -> HostingResourceDetail(provider, state, selected, callbacks)
             else -> key(providerId) {
-                HostingDashboard(
-                    provider = provider,
-                    catalogProvider = catalogProvider,
-                    state = state,
-                    callbacks = callbacks,
-                    searchFocusRequestId = searchFocusRequestId,
-                    modifier = Modifier.weight(1f),
-                )
+                HostingDashboard(provider, catalogProvider, state, callbacks, metrics, searchFocusRequestId)
             }
         }
     }
 }
 
-/** One card per connected provider for the Hosting tab, in catalog order. */
+private fun HostingProviderUiState.needsGoogle(provider: HostingProvider): Boolean =
+    googleSignInRequired && provider == HostingProvider.FIREBASE
+
+private fun hostingRemoveLabel(provider: HostingProvider, state: HostingProviderUiState): String =
+    if (state.accounts.size > 1) "Remove this account" else "Disconnect ${provider.displayName}"
+
 @Composable
 fun HostingProviderConnectionCards(
     state: HostingProvidersUiState,
     onOpenProvider: (providerId: String) -> Unit,
     modifier: Modifier = Modifier,
+    position: RailPosition = RailPosition.ONLY,
 ) {
-    val connected = state.connectedProviderIds
-    if (connected.isEmpty()) return
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        connected.forEach { providerId ->
-            HostingProviderConnectionCard(
-                state = state.provider(providerId),
+    ConnectionRows(state.connectedProviderIds, position, modifier) { providerId, rowPosition ->
+        val provider = HostingProvider.fromId(providerId)
+        val catalogProvider = IntegrationCatalog.provider(providerId)
+        if (provider != null && catalogProvider != null) {
+            val providerState = state.provider(providerId)
+            ConnectionRow(
+                provider = catalogProvider,
+                summary = connectionCardSubtitle(provider, providerState),
+                problem = connectionProblem(
+                    isUnavailable = providerState.status == HostingConnectionStatus.SAVED_UNAVAILABLE,
+                    hasError = providerState.error != null,
+                    isPartial = !providerState.dashboard?.warnings.isNullOrEmpty(),
+                ),
+                state = connectionCardStatus(providerState),
                 onClick = { onOpenProvider(providerId) },
-                modifier = Modifier.fillMaxWidth(),
+                testTag = "workspace.hosting.${providerId}Connection",
+                position = rowPosition,
             )
         }
     }
 }
 
-@Composable
-private fun HostingProviderConnectionCard(
-    state: HostingProviderUiState,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val provider = HostingProvider.fromId(state.providerId) ?: return
-    val catalogProvider = IntegrationCatalog.provider(state.providerId) ?: return
-    val haptic = LocalHapticFeedback.current
-    val accent = Color(catalogProvider.accentColor)
-    val subtitle = connectionCardSubtitle(provider, state)
-    val status = connectionCardStatus(state)
-    val statusColor = if (status == "Attention") HostingWarningColor else accent
-    val stacked = shouldStackHostingConnectionCard(LocalDensity.current.fontScale)
-    OffsetPanel(
-        modifier = modifier.heightIn(min = 88.dp),
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = accent.copy(alpha = 0.20f),
-        shadowColor = accent,
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-            onClick()
-        },
-        testTag = "workspace.hosting.${state.providerId}Connection",
-    ) {
-        if (stacked) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    ProviderMark(provider = catalogProvider, size = 46.dp)
-                    Spacer(Modifier.width(13.dp))
-                    CardCopy(catalogProvider.displayName, subtitle, maxSubtitleLines = 2, modifier = Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { StatusPill(status, statusColor) }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                ProviderMark(provider = catalogProvider, size = 46.dp)
-                Spacer(Modifier.width(13.dp))
-                CardCopy(catalogProvider.displayName, subtitle, maxSubtitleLines = 1, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(10.dp))
-                StatusPill(status, statusColor)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CardCopy(title: String, subtitle: String, maxSubtitleLines: Int, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            subtitle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = maxSubtitleLines,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-internal fun shouldStackHostingConnectionCard(fontScale: Float): Boolean = fontScale >= 1.3f
-
-/** Each detail action needs ~124 dp for labels such as "START RELEASE" to stay on one line. */
-internal fun shouldStackDetailActions(availableWidthDp: Float, buttonCount: Int, fontScale: Float): Boolean =
-    fontScale >= 1.3f || availableWidthDp < buttonCount * 124f
-
 internal fun connectionCardSubtitle(provider: HostingProvider, state: HostingProviderUiState): String =
     state.dashboard?.let { dashboard ->
-        "${countLabel(dashboard.loadedResourceCount, provider.resourceTitle)} · ${cacheLabel(dashboard.cacheState)} data"
+        countLabel(dashboard.loadedResourceCount, provider.resourceTitle).lowercase()
     } ?: state.savedAccount?.email ?: state.error ?: "Saved connection"
 
 internal fun connectionCardStatus(state: HostingProviderUiState): String = when (state.status) {
@@ -472,352 +377,65 @@ internal fun connectionCardStatus(state: HostingProviderUiState): String = when 
 }
 
 @Composable
-private fun HostingTopBar(
-    title: String,
-    operation: HostingOperation?,
-    isLoading: Boolean,
-    canRefresh: Boolean,
-    isDetail: Boolean,
-    onBack: () -> Unit,
-    onRefresh: () -> Unit,
-    onCancel: () -> Unit,
-    providerName: String = "",
-    accountMenu: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppToolbarAction(modifier = Modifier.size(48.dp), onClick = onBack, testTag = "hosting.back") {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-        }
-        Text(
-            title,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        accountMenu?.invoke()
-        val isCancelable = !isDetail && (operation == HostingOperation.CONNECTING || operation == HostingOperation.REFRESHING)
-        AppToolbarAction(
-            modifier = Modifier.size(48.dp),
-            enabled = isCancelable || (canRefresh && operation == null && !isLoading),
-            onClick = if (isCancelable) onCancel else onRefresh,
-            testTag = "hosting.refreshOrCancel",
-        ) {
-            when {
-                isCancelable -> Icon(Icons.Rounded.Cancel, contentDescription = "Cancel request")
-                operation != null || isLoading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else -> Icon(Icons.Rounded.Refresh, contentDescription = "Refresh $providerName")
-            }
-        }
-    }
-}
-
-@Composable
-private fun HostingLoading(message: String, accent: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = accent)
-            Spacer(Modifier.height(14.dp))
-            Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
-private fun HostingSavedRecovery(
-    provider: HostingProvider,
-    catalogProvider: IntegrationProvider,
-    state: HostingProviderUiState,
-    callbacks: HostingProviderScreenCallbacks,
-    modifier: Modifier = Modifier,
-) {
-    val haptic = LocalHapticFeedback.current
-    ProviderAdaptivePage(ProviderLayout.FormMaxWidth, modifier.fillMaxWidth()) { metrics ->
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("hosting.${provider.id}.savedUnavailable"),
-        contentPadding = metrics.contentPadding(top = 18.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item("recovery") {
-            OffsetPanel(Modifier.fillMaxWidth(), MaterialTheme.colorScheme.surface) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ProviderMark(catalogProvider, size = 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        StatusPill("Saved securely", Color(catalogProvider.accentColor))
-                    }
-                    Text(
-                        state.savedAccount?.displayName ?: "Saved ${provider.displayName} account",
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Text(
-                        "The encrypted connection remains on this device. Retry online or remove it explicitly.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    state.error?.let { HostingFeedbackPanel(null, it, isError = true) }
-                    state.notice?.let { HostingFeedbackPanel(null, it, isError = false) }
-                    if (state.googleSignInRequired && provider == HostingProvider.FIREBASE) {
-                        ThemedActionButton(
-                            "CONTINUE WITH GOOGLE",
-                            onClick = callbacks.onContinueWithGoogle,
-                            enabled = !state.isBusy,
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "hosting.${provider.id}.continueWithGoogle",
-                        )
-                    }
-                    ThemedActionButton(
-                        if (state.operation == HostingOperation.REFRESHING) "REFRESHING…" else "REFRESH",
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            callbacks.onRefresh()
-                        },
-                        enabled = !state.isBusy,
-                        isBusy = state.operation == HostingOperation.REFRESHING,
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "hosting.${provider.id}.recovery.refresh",
-                    )
-                    ThemedActionButton(
-                        if (state.accounts.size > 1) "REMOVE THIS ACCOUNT" else "DISCONNECT",
-                        onClick = callbacks.onRequestDisconnect,
-                        enabled = !state.isBusy,
-                        tone = ThemedActionTone.DESTRUCTIVE,
-                        modifier = Modifier.fillMaxWidth(),
-                        testTag = "hosting.${provider.id}.disconnect",
-                    )
-                }
-            }
-        }
-    }
-    }
-}
-
-@Composable
 private fun HostingDashboard(
     provider: HostingProvider,
     catalogProvider: IntegrationProvider,
     state: HostingProviderUiState,
     callbacks: HostingProviderScreenCallbacks,
+    metrics: ProviderContentMetrics,
     searchFocusRequestId: Int,
-    modifier: Modifier = Modifier,
 ) {
     val dashboard = requireNotNull(state.dashboard)
-    val haptic = LocalHapticFeedback.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val searchFocusRequester = remember { FocusRequester() }
-    var query by rememberSaveable { mutableStateOf("") }
-    var lastHandledSearchFocusRequestId by rememberSaveable { mutableIntStateOf(0) }
-    val accent = Color(catalogProvider.accentColor)
-    val visibleResources = remember(dashboard.resources, query) { filterResources(dashboard.resources, query) }
-
-    LaunchedEffect(searchFocusRequestId) {
-        if (searchFocusRequestId > 0 && searchFocusRequestId != lastHandledSearchFocusRequestId) {
-            lastHandledSearchFocusRequestId = searchFocusRequestId
-            searchFocusRequester.requestFocus()
-            keyboard?.show()
-        }
+    val tag = "hosting.${provider.id}"
+    fun items(resources: List<HostingResourceUi>) = resources.map {
+        HostedItem(it.id, it.name, resourceCaption(it), it.status, testTag = "$tag.resource.${it.id}")
     }
-    AppPullToRefresh(
+    HostDashboard(
+        provider = catalogProvider,
+        tag = tag,
+        accountName = dashboard.account.displayName,
+        avatarUrl = state.accounts.firstOrNull { it.isActive }?.avatarUrl,
+        itemsTitle = provider.resourceTitle,
+        items = remember(dashboard.resources) { items(dashboard.resources) },
+        filter = { query -> items(filterResources(dashboard.resources, query)) },
+        isStale = dashboard.cacheState == HostingCacheState.CACHED_STALE,
+        metrics = metrics,
         isRefreshing = state.operation == HostingOperation.REFRESHING,
+        isBusy = state.operation != null,
+        removeLabel = hostingRemoveLabel(provider, state),
+        searchPlaceholder = "Search ${provider.displayName}",
+        searchFocusRequestId = searchFocusRequestId,
         onRefresh = callbacks.onRefresh,
-        modifier = modifier.fillMaxWidth(),
-        enabled = state.operation == null || state.operation == HostingOperation.REFRESHING,
-        testTag = "hosting.${provider.id}.dashboardRefresh",
+        onOpen = callbacks.onOpenResource,
+        onOpenDashboard = { callbacks.onOpenDashboard(dashboard.dashboardUrl) },
+        onOpenCompleteApi = { callbacks.onOpenCompleteApi(null) },
+        onDisconnect = callbacks.onRequestDisconnect,
     ) {
-    ProviderAdaptivePage(ProviderLayout.DashboardMaxWidth, Modifier.fillMaxSize()) { metrics ->
-    val columns = metrics.columns(minimumCellWidth = 340.dp, spacing = 14.dp, maximumColumns = 3)
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("hosting.${provider.id}.dashboard"),
-        contentPadding = metrics.contentPadding(top = 6.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item("summary") {
-            val attention = state.error != null || dashboard.warnings.isNotEmpty()
-            ProviderSummaryCard(
-                provider = catalogProvider,
-                title = dashboard.account.displayName,
-                subtitle = dashboard.account.email ?: catalogProvider.description,
-                status = if (attention) "Attention" else "Connected",
-                statusColor = if (attention) HostingWarningColor else MaterialTheme.colorScheme.tertiary,
-                detail = "${cacheLabel(dashboard.cacheState)} data · ${countLabel(dashboard.loadedResourceCount, provider.resourceTitle)}",
-                testTag = "hosting.${provider.id}.summary",
-            )
-        }
         state.error?.let { message ->
             item("error") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HostingFeedbackPanel("Couldn’t refresh ${provider.displayName}", message, isError = true)
-                    if (state.googleSignInRequired && provider == HostingProvider.FIREBASE) {
-                        ThemedActionButton(
-                            "CONTINUE WITH GOOGLE",
-                            onClick = callbacks.onContinueWithGoogle,
-                            enabled = !state.isBusy,
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "hosting.${provider.id}.continueWithGoogle",
-                        )
-                    } else {
-                        ThemedActionButton(
-                            "TRY AGAIN",
-                            onClick = callbacks.onRefresh,
-                            enabled = !state.isBusy,
-                            tone = ThemedActionTone.NEUTRAL,
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "hosting.${provider.id}.retry",
-                        )
-                    }
-                }
-            }
-        }
-        state.notice?.let { item("notice") { HostingFeedbackPanel(null, it, isError = false) } }
-        if (dashboard.warnings.isNotEmpty()) {
-            item("inventory-warning") { HostingWarningPanel(dashboard.warnings.joinToString(" ")) }
-        }
-        item("actions") {
-            DashboardAndCompleteApiActions(
-                onOpenDashboard = { callbacks.onOpenDashboard(dashboard.dashboardUrl) },
-                onOpenCompleteApi = { callbacks.onOpenCompleteApi(null) },
-                dashboardTestTag = "hosting.${provider.id}.openDashboard",
-                completeApiTestTag = "hosting.${provider.id}.completeApi",
-            )
-        }
-        item("search") {
-            ControlSearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Search ${provider.displayName}",
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "hosting.${provider.id}.search",
-                focusRequester = searchFocusRequester,
-                onSearch = { keyboard?.hide() },
-            )
-        }
-        item("heading") {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .semantics { heading() },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(provider.resourceTitle, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (query.isBlank()) dashboard.resources.size.toString() else "${visibleResources.size} of ${dashboard.resources.size}",
-                    color = accent.copy(alpha = 0.9f).compositeOver(MaterialTheme.colorScheme.onSurfaceVariant),
-                    style = MaterialTheme.typography.labelMedium,
+                val needsGoogle = state.needsGoogle(provider)
+                Banner(
+                    message,
+                    Modifier.padding(vertical = 8.dp),
+                    title = "Couldn’t refresh ${provider.displayName}",
+                    tone = StatusTone.DANGER,
+                    actionText = if (needsGoogle) "Continue with Google" else "Try again",
+                    onAction = if (needsGoogle) callbacks.onContinueWithGoogle else callbacks.onRefresh,
+                    actionEnabled = !state.isBusy,
+                    actionTestTag = if (needsGoogle) "$tag.continueWithGoogle" else "$tag.retry",
+                    isAssertive = true,
                 )
             }
         }
-        if (visibleResources.isEmpty()) {
-            item("empty") {
-                val searching = query.isNotBlank()
-                OffsetPanel(Modifier.fillMaxWidth(), MaterialTheme.colorScheme.surface, testTag = "hosting.${provider.id}.empty") {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            if (searching) "No matching resources" else "No resources returned",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            if (searching) {
-                                "Nothing matches “${query.trim()}”."
-                            } else {
-                                "This provider did not return any ${provider.resourceTitle.lowercase()} for the connected account."
-                            },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+        state.notice?.let { item("notice") { Banner(it, Modifier.padding(vertical = 8.dp), tone = StatusTone.NEUTRAL) } }
+        if (dashboard.warnings.isNotEmpty()) {
+            item("inventory-warning") {
+                Banner(
+                    dashboard.warnings.joinToString(" "),
+                    Modifier.padding(vertical = 8.dp),
+                    title = "Some ${provider.resourceTitle.lowercase()} may be missing",
+                )
             }
-        } else if (columns <= 1) {
-            items(visibleResources, key = { "resource-${it.id}" }) { resource ->
-                HostingResourceRow(provider, accent, resource) {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    callbacks.onOpenResource(resource.id)
-                }
-            }
-        } else {
-            // iOS `resourceColumns`: an adaptive grid (340–540 pt cells) on regular-width windows.
-            items(visibleResources.adaptiveRows(columns), key = { row -> "resource-row-${row.first().id}" }) { row ->
-                ProviderGridRow(row, columns, spacing = 14.dp) { resource ->
-                    HostingResourceRow(provider, accent, resource) {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        callbacks.onOpenResource(resource.id)
-                    }
-                }
-            }
-        }
-        item("disconnect") {
-            ThemedActionButton(
-                if (state.accounts.size > 1) "REMOVE THIS ${provider.displayName.uppercase()} ACCOUNT" else "DISCONNECT ${provider.displayName.uppercase()}",
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    callbacks.onRequestDisconnect()
-                },
-                enabled = !state.isBusy,
-                tone = ThemedActionTone.DESTRUCTIVE,
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "hosting.${provider.id}.disconnect",
-            )
-        }
-    }
-    }
-    }
-}
-
-@Composable
-private fun HostingResourceRow(
-    provider: HostingProvider,
-    accent: Color,
-    resource: HostingResourceUi,
-    onClick: () -> Unit,
-) {
-    OffsetPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 76.dp),
-        color = MaterialTheme.colorScheme.surface,
-        borderColor = accent.copy(alpha = 0.20f),
-        shadowOffset = 3.dp,
-        onClick = onClick,
-        testTag = "hosting.${provider.id}.resource.${resource.id}",
-    ) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            HostingIconTile(resourceIcon(provider), accent)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(resource.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                resourceCaption(resource)?.let { caption ->
-                    Text(
-                        caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            resource.status?.let { status ->
-                Spacer(Modifier.width(8.dp))
-                StatusPill(status, hostingStatusTone(status).color())
-            }
-            Spacer(Modifier.width(6.dp))
-            Icon(
-                Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = "Open ${resource.name} details",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -825,255 +443,115 @@ private fun HostingResourceRow(
 @Composable
 private fun HostingResourceDetail(
     provider: HostingProvider,
-    catalogProvider: IntegrationProvider,
     state: HostingProviderUiState,
     resource: HostingResourceUi,
     callbacks: HostingProviderScreenCallbacks,
-    modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val accent = Color(catalogProvider.accentColor)
+    val tag = "hosting.${provider.id}"
     val workspace = state.resourceWorkspace?.takeIf { it.resourceId == resource.id }
-    val historyTitle = provider.historyTitle
-    AppPullToRefresh(
-        isRefreshing = state.isLoadingResource,
-        onRefresh = callbacks.onRefreshResource,
-        modifier = modifier.fillMaxWidth(),
-        testTag = "hosting.${provider.id}.resourceRefresh",
-    ) {
-    ProviderAdaptivePage(ProviderLayout.DetailMaxWidth, Modifier.fillMaxSize()) { metrics ->
-    val columns = metrics.columns(minimumCellWidth = 340.dp, spacing = 14.dp, maximumColumns = 2)
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("hosting.${provider.id}.resourceDetail"),
-        contentPadding = metrics.contentPadding(top = 6.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val history = provider.historyTitle.lowercase()
+    ProviderListPage("$tag.resourceDetail", isRefreshing = state.isLoadingResource, onRefresh = callbacks.onRefreshResource, spacing = 0.dp) { metrics ->
         item("header") {
-            OffsetPanel(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                borderColor = accent.copy(alpha = 0.22f),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ProviderMark(catalogProvider, size = 52.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(resource.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            listOfNotNull(resource.kind, resource.region).filter(String::isNotBlank).joinToString(" · ")
-                                .takeIf(String::isNotEmpty)?.let {
-                                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                                }
-                        }
-                        resource.status?.let { status ->
-                            Spacer(Modifier.width(8.dp))
-                            StatusPill(status, hostingStatusTone(status).color())
-                        }
-                    }
-                    resource.subtitle?.let {
-                        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                    BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val buttons = buildList<Triple<String, String, () -> Unit>> {
-                            resource.url?.let { url -> add(Triple("OPEN", "hosting.${provider.id}.openResource") { callbacks.onOpenLink(url) }) }
-                            add(Triple("DASHBOARD", "hosting.${provider.id}.openResourceDashboard") { callbacks.onOpenDashboard(resource.dashboardUrl) })
-                            provider.primaryActionLabel?.let { label ->
-                                add(
-                                    Triple(label.uppercase(), "hosting.${provider.id}.primaryAction") {
-                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        callbacks.onRequestPrimaryAction()
-                                    },
-                                )
-                            }
-                        }
-                        val stacked = shouldStackDetailActions(maxWidth.value, buttons.size, LocalDensity.current.fontScale)
-                        if (stacked) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                buttons.forEach { (title, tag, action) ->
-                                    DetailActionButton(title, tag, action, state, title == provider.primaryActionLabel?.uppercase(), Modifier.fillMaxWidth())
-                                }
-                            }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                buttons.forEach { (title, tag, action) ->
-                                    DetailActionButton(title, tag, action, state, title == provider.primaryActionLabel?.uppercase(), Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-                }
+            DetailHeader(
+                resourceCaption(resource) ?: provider.displayName,
+                status = resource.status,
+                statusColor = resource.status?.let { hostingStatusTone(it).lines.color } ?: Lines.colors.success,
+                actions = { HostingResourceActions(provider, state, resource, callbacks) },
+            )
+        }
+        state.actionMessage?.let {
+            item("action-success") { Banner(it, Modifier.padding(top = 16.dp), title = "Request accepted", tone = StatusTone.HEALTHY) }
+        }
+        state.actionError?.let {
+            item("action-error") {
+                Banner(it, Modifier.padding(top = 16.dp), title = "Request failed", tone = StatusTone.DANGER, isAssertive = true)
+            }
+        }
+        state.resourceError?.let {
+            item("resource-error") {
+                Banner(it, Modifier.padding(top = 16.dp), title = "Couldn’t load $history", tone = StatusTone.DANGER, isAssertive = true)
+            }
+        }
+        item("history-heading") {
+            SectionTitle(
+                provider.historyTitle,
+                Modifier.padding(top = SectionGap),
+                count = workspace?.deployments?.size?.takeIf { it > 0 }?.toString(),
+            )
+        }
+        when {
+            workspace == null && state.isLoadingResource -> item("history-loading") {
+                LoadingRail(rows = 4, contentDescription = "Loading $history")
+            }
+            workspace == null -> Unit
+            workspace.deployments.isEmpty() -> item("history-empty") {
+                SupportingText(
+                    "${provider.displayName} didn’t return any $history here.",
+                    Modifier.testTag("$tag.historyEmpty"),
+                    maxLines = 3,
+                )
+            }
+            else -> railItems(
+                workspace.deployments,
+                key = { "deployment-${it.id}" },
+                columns = if (metrics.isRegular) 2 else 1,
+            ) { deployment, position, modifier ->
+                HostHistoryRow(
+                    title = deployment.title,
+                    status = deployment.status,
+                    position = position,
+                    testTag = "$tag.deployment.${deployment.id}",
+                    modifier = modifier,
+                    commitMessage = deployment.commitMessage,
+                    branch = deployment.branch,
+                    createdAtMillis = deployment.createdAtMillis,
+                )
             }
         }
         item("complete-api") {
             CompleteApiEntryCard(
-                accent = accent,
                 onClick = { callbacks.onOpenCompleteApi(resource.id) },
-                testTag = "hosting.${provider.id}.resourceCompleteApi",
+                testTag = "$tag.resourceCompleteApi",
+                modifier = Modifier.padding(top = SectionGap),
+                title = "Full ${provider.displayName} API",
             )
         }
-        state.actionMessage?.let { item("action-success") { HostingFeedbackPanel("Request accepted", it, isError = false) } }
-        state.actionError?.let { item("action-error") { HostingFeedbackPanel("Request failed", it, isError = true) } }
-        state.resourceError?.let { item("resource-error") { HostingFeedbackPanel(null, it, isError = true) } }
-        item("history-heading") {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .semantics { heading() },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(historyTitle, style = MaterialTheme.typography.titleMedium)
-                workspace?.let {
-                    Text(
-                        it.deployments.size.toString(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
-        }
-        when {
-            workspace == null && state.isLoadingResource -> item("history-loading") {
-                HostingLoading("Loading ${historyTitle.lowercase()}…", accent, Modifier.heightIn(min = 160.dp))
-            }
-            workspace == null -> Unit
-            workspace.deployments.isEmpty() -> item("history-empty") {
-                OffsetPanel(Modifier.fillMaxWidth(), MaterialTheme.colorScheme.surface, testTag = "hosting.${provider.id}.historyEmpty") {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("No ${historyTitle.lowercase()}", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "${provider.displayName} did not return any ${historyTitle.lowercase()} for this resource.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            columns <= 1 -> items(workspace.deployments, key = { "deployment-${it.id}" }) { deployment ->
-                HostingDeploymentRow(provider, deployment)
-            }
-            // iOS `deploymentColumns`: adaptive 340–440 pt cells on regular-width windows.
-            else -> items(workspace.deployments.adaptiveRows(columns), key = { row -> "deployment-row-${row.first().id}" }) { row ->
-                ProviderGridRow(row, columns, spacing = 14.dp) { deployment -> HostingDeploymentRow(provider, deployment) }
-            }
-        }
-    }
-    }
     }
 }
 
 @Composable
-private fun DetailActionButton(
-    title: String,
-    testTag: String,
-    onClick: () -> Unit,
+private fun HostingResourceActions(
+    provider: HostingProvider,
     state: HostingProviderUiState,
-    isPrimaryAction: Boolean,
-    modifier: Modifier,
+    resource: HostingResourceUi,
+    callbacks: HostingProviderScreenCallbacks,
 ) {
-    ThemedActionButton(
-        title,
-        onClick = onClick,
-        enabled = !(isPrimaryAction && state.isPerformingAction),
-        isBusy = isPrimaryAction && state.isPerformingAction,
-        tone = if (isPrimaryAction) ThemedActionTone.PRIMARY else ThemedActionTone.NEUTRAL,
-        modifier = modifier,
-        testTag = testTag,
-    )
-}
-
-@Composable
-private fun HostingDeploymentRow(provider: HostingProvider, deployment: HostingDeploymentUi) {
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shadowOffset = 2.dp,
-        testTag = "hosting.${provider.id}.deployment.${deployment.id}",
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stacked = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
-                if (stacked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(deployment.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        StatusPill(deployment.status, hostingStatusTone(deployment.status).color())
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            deployment.title,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        StatusPill(deployment.status, hostingStatusTone(deployment.status).color())
-                    }
-                }
-            }
-            deployment.commitMessage?.takeIf(String::isNotBlank)?.let {
-                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
-            val footer = listOfNotNull(
-                deployment.branch?.takeIf(String::isNotBlank),
-                deployment.createdAtMillis?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) },
+    val haptic = LocalHapticFeedback.current
+    val tag = "hosting.${provider.id}"
+    ButtonPair(Modifier.widthIn(max = 560.dp)) { button ->
+        resource.url?.let { url ->
+            SecondaryButton("Open site", { callbacks.onOpenLink(url) }, button, isCompact = true, testTag = "$tag.openResource")
+        }
+        SecondaryButton(
+            "Dashboard",
+            { callbacks.onOpenDashboard(resource.dashboardUrl) },
+            button,
+            isCompact = true,
+            testTag = "$tag.openResourceDashboard",
+        )
+        provider.primaryActionLabel?.let { label ->
+            SecondaryButton(
+                label,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    callbacks.onRequestPrimaryAction()
+                },
+                modifier = button,
+                enabled = !state.isPerformingAction,
+                isBusy = state.isPerformingAction,
+                isCompact = true,
+                testTag = "$tag.primaryAction",
             )
-            if (footer.isNotEmpty()) {
-                Text(footer.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HostingIconTile(icon: ImageVector, accent: Color) {
-    Surface(
-        modifier = Modifier.size(42.dp),
-        shape = RoundedCornerShape(11.dp),
-        color = accent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surface),
-        contentColor = accent,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
-    ) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) }
-    }
-}
-
-@Composable
-internal fun HostingFeedbackPanel(title: String?, message: String, isError: Boolean, modifier: Modifier = Modifier) {
-    val accent = if (isError) MaterialTheme.colorScheme.error else HostingSuccessColor
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(accent.copy(alpha = 0.13f).compositeOver(MaterialTheme.colorScheme.surface), RoundedCornerShape(14.dp))
-            .semantics(mergeDescendants = true) {
-                liveRegion = if (isError) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                contentDescription = listOfNotNull(title, message).joinToString(". ")
-            }
-            .padding(13.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle, contentDescription = null, tint = accent)
-        Spacer(Modifier.width(9.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
-            Text(message, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun HostingWarningPanel(message: String) {
-    OffsetPanel(
-        modifier = Modifier.fillMaxWidth(),
-        color = HostingWarningColor.copy(alpha = 0.16f).compositeOver(MaterialTheme.colorScheme.surface),
-        borderColor = HostingWarningColor.copy(alpha = 0.35f),
-    ) {
-        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = HostingWarningColor)
-            Spacer(Modifier.width(9.dp))
-            Text(message, Modifier.weight(1f))
         }
     }
 }
@@ -1104,15 +582,6 @@ internal fun hostingStatusTone(status: String): HostingStatusTone {
     }
 }
 
-@Composable
-private fun HostingStatusTone.color(): Color = when (this) {
-    HostingStatusTone.SUCCESS -> HostingSuccessColor
-    HostingStatusTone.WARNING -> HostingWarningColor
-    HostingStatusTone.DANGER -> HostingDangerColor
-    HostingStatusTone.PROGRESS -> HostingProgressColor
-    HostingStatusTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
 /** iOS dashboard search: name, subtitle, status and kind (plus region on Android). */
 internal fun filterResources(resources: List<HostingResourceUi>, query: String): List<HostingResourceUi> {
     val normalized = query.trim()
@@ -1123,11 +592,11 @@ internal fun filterResources(resources: List<HostingResourceUi>, query: String):
     }
 }
 
-/** iOS resource row caption: kind · region · subtitle. */
+/** iOS resource row caption: kind, region, subtitle. */
 internal fun resourceCaption(resource: HostingResourceUi): String? =
     listOfNotNull(resource.kind, resource.region, resource.subtitle)
         .filter(String::isNotBlank)
-        .joinToString(" · ")
+        .joinToString(", ")
         .takeIf(String::isNotEmpty)
 
 internal fun countLabel(count: Int, pluralTitle: String): String {
@@ -1143,29 +612,11 @@ internal fun countLabel(count: Int, pluralTitle: String): String {
     return "$count $noun"
 }
 
-internal fun cacheLabel(cacheState: HostingCacheState): String = when (cacheState) {
-    HostingCacheState.LIVE -> "Live"
-    HostingCacheState.CACHED_FRESH -> "Saved"
-    HostingCacheState.CACHED_STALE -> "Stale"
-}
-
-private fun resourceIcon(provider: HostingProvider): ImageVector = when (provider) {
-    HostingProvider.FIREBASE -> Icons.Rounded.Public
-    HostingProvider.RAILWAY -> Icons.Rounded.Inventory2
-    HostingProvider.RENDER -> Icons.Rounded.Dns
-    HostingProvider.DIGITAL_OCEAN, HostingProvider.HEROKU, HostingProvider.FLY, HostingProvider.AWS_AMPLIFY -> Icons.Rounded.Apps
-}
-
 /** Only absolute HTTPS links leave the app; anything else is ignored. */
 internal fun openHttpsLink(url: String, open: (String) -> Unit) {
     val uri = runCatching { URI(url) }.getOrNull() ?: return
     if (!uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank() || uri.userInfo != null) return
     runCatching { open(url) }
 }
-
-private val HostingSuccessColor = Color(0xFF2F9B55)
-private val HostingWarningColor = Color(0xFFE3A008)
-private val HostingDangerColor = Color(0xFFC53D55)
-private val HostingProgressColor = Color(0xFF3B82F6)
 
 // endregion

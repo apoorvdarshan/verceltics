@@ -389,7 +389,7 @@ class RegistrarApi internal constructor(
                     credentials.metadataValue(RegistrarMetadataKeys.USERNAME) ?: provider.displayName
                 RegistrarProvider.GANDI ->
                     credentials.metadataValue(RegistrarMetadataKeys.ORGANIZATION) ?: "Gandi Account"
-                else -> "${provider.displayName} · ${credentialFingerprint(credentials.primary).takeLast(4)}"
+                else -> "${provider.displayName} ending ${credentialFingerprint(credentials.primary).takeLast(4)}"
             }
         }
 

@@ -161,7 +161,7 @@ class CloudflareZoneOperationsViewModel(
                 title = "Request an activation check?",
                 message = "Cloudflare will re-check the nameservers for $zoneDisplayName. Cloudflare rate-limits activation checks. " +
                     "Use this after updating the domain’s nameservers.",
-                confirmLabel = "Request Check",
+                confirmLabel = "Request check",
                 resourceId = CloudflareZoneResourceIds.activationCheck(zoneId),
                 workingId = WORKING_ACTIVATION,
             ),

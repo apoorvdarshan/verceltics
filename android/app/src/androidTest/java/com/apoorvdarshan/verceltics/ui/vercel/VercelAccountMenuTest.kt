@@ -129,14 +129,14 @@ class VercelAccountMenuTest {
         clickMenuItem("workspace.hosting.accountMenu.removeCurrent")
         composeRule.onNodeWithTag("workspace.hosting.removeAccountDialog").assertIsDisplayed()
         composeRule.onNodeWithText("Remove Apoorv?").assertIsDisplayed()
-        composeRule.onNodeWithText("CANCEL").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
         composeRule.waitForIdle()
         assertEquals(0, composeRule.onAllNodesWithTag("workspace.hosting.removeAccountDialog").fetchSemanticsNodes().size)
         assertEquals("Cancelling removes nothing.", 0, gateway.removals.get())
 
         openMenu()
         clickMenuItem("workspace.hosting.accountMenu.removeCurrent")
-        composeRule.onNodeWithText("REMOVE ACCOUNT").performClick()
+        composeRule.onNodeWithText("Remove account").performClick()
 
         composeRule.waitUntil(5_000) { gateway.removals.get() == 1 }
         waitForTag("workspace.hosting.project.prj_team")
@@ -150,7 +150,7 @@ class VercelAccountMenuTest {
         openMenu()
         clickMenuItem("workspace.hosting.accountMenu.removeAll")
         composeRule.onNodeWithTag("workspace.hosting.removeAllAccountsDialog").assertIsDisplayed()
-        composeRule.onNodeWithText("REMOVE ALL ACCOUNTS").performClick()
+        composeRule.onNodeWithText("Remove all accounts").performClick()
 
         composeRule.waitUntil(5_000) { gateway.removeAllCalls.get() == 1 }
         waitForTag("workspace.hosting.empty")

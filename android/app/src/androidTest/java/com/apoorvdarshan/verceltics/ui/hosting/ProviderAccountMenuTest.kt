@@ -134,8 +134,8 @@ class ProviderAccountMenuTest {
         composeRule.onNodeWithTag("test.disconnectDialog").assertIsDisplayed()
         composeRule.onNodeWithText("Remove Primary account?").assertIsDisplayed()
         composeRule.onAllNodesWithTag("test.removeAllDialog").assertCountEquals(0)
-        composeRule.onNodeWithText("REMOVE ACCOUNT").performClick()
-        composeRule.onNodeWithText("KEEP ACCOUNT").performClick()
+        composeRule.onNodeWithText("Remove account").performClick()
+        composeRule.onNodeWithText("Keep account").performClick()
 
         composeRule.runOnIdle {
             assertEquals(1, confirmed)
@@ -168,8 +168,8 @@ class ProviderAccountMenuTest {
         composeRule.onNodeWithTag("test.removeAllDialog").assertIsDisplayed()
         composeRule.onNodeWithText("Remove all Netlify accounts?").assertIsDisplayed()
         composeRule.onAllNodesWithTag("test.disconnectDialog").assertCountEquals(0)
-        composeRule.onNodeWithText("REMOVE ALL ACCOUNTS").performClick()
-        composeRule.onNodeWithText("CANCEL").performClick()
+        composeRule.onNodeWithText("Remove all accounts").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
 
         composeRule.runOnIdle {
             assertEquals(1, confirmed)

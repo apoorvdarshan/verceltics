@@ -80,7 +80,7 @@ class CloudflareZoneOperationsScreensTest {
         compose.onNodeWithTag("cloudflare.zoneOps.dnssecToggle").performClick()
         compose.onNodeWithText("Disable DNSSEC?").assertIsDisplayed()
         assertTrue(requests.none { it == "DELETE /zones/z/dnssec" })
-        compose.onNodeWithText("DISABLE DNSSEC").performClick()
+        compose.onNodeWithTag("cloudflare.confirmation.confirm").performClick()
         compose.waitUntil(5_000) { requests.contains("DELETE /zones/z/dnssec") }
     }
 
@@ -94,12 +94,12 @@ class CloudflareZoneOperationsScreensTest {
         compose.onNodeWithText(
             "198.51.100.1 (block) will be removed from example.com. Traffic matching this rule will immediately stop using its current action.",
         ).assertIsDisplayed()
-        compose.onNodeWithText("CANCEL").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
         assertTrue(requests.none { it.startsWith("DELETE") })
 
         compose.onNodeWithTag("cloudflare.security.access.r1.delete").performClick()
-        compose.onNodeWithText("DELETE RULE").performClick()
+        compose.onNodeWithText("Delete rule").performClick()
         compose.waitUntil(5_000) { requests.any { it.startsWith("DELETE") } }
         assertEquals(listOf("DELETE /zones/z/firewall/access_rules/rules/r1"), requests.filter { it.startsWith("DELETE") })
     }

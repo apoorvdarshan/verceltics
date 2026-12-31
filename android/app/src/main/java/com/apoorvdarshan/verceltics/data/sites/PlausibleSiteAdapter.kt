@@ -127,7 +127,7 @@ internal class PlausibleSiteAdapter(private val context: SiteApiContext) {
                     query.id == "overview" -> normalized.first.firstOrNull()?.let { first ->
                         sections += SiteDetailSection(
                             "plausible.overview",
-                            "Overview · ${request.range.startDate} – ${request.range.endDate}",
+                            "Overview, ${request.range.startDate} – ${request.range.endDate}",
                             first.keys.sorted().map { SiteDetailField(it, humanized(it), first[it] ?: ProviderJsonValue.Null) },
                         )
                     }

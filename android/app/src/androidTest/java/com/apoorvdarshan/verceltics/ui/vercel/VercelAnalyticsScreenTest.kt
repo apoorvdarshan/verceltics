@@ -3,9 +3,11 @@ package com.apoorvdarshan.verceltics.ui.vercel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
@@ -71,7 +73,7 @@ class VercelAnalyticsScreenTest {
         composeRule.onNodeWithTag("workspace.hosting.analytics.range.3mo.lock", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.hosting.analytics.range.12mo.lock", useUnmergedTree = true).assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodesWithTag("workspace.hosting.analytics.range.30d.lock", useUnmergedTree = true).fetchSemanticsNodes().size)
-        composeRule.onNodeWithText("Last 3 Months").performClick()
+        composeRule.onNodeWithText("Last 3 months").performClick()
         assertEquals(VercelAnalyticsRange.QUARTER, selectedRange)
 
         state = state.copy(hasLongAnalyticsHistory = true)
@@ -84,12 +86,12 @@ class VercelAnalyticsScreenTest {
         var state by mutableStateOf(loadedState())
         composeRule.setContent { VercelticsTheme { Screen(state) } }
 
-        scrollTo("workspace.hosting.analytics.breakdown.utm-parameters")
-        composeRule.onNodeWithText("Requires Pro + Web Analytics Plus").assertIsDisplayed()
+        scrollTo("workspace.hosting.analytics.breakdown.empty")
+        composeRule.onNodeWithText("Needs Vercel Pro and Web Analytics Plus").assertIsDisplayed()
 
         state = state.copy(hasLongAnalyticsHistory = true)
-        scrollTo("workspace.hosting.analytics.breakdown.utm-parameters")
-        composeRule.onNodeWithText("Upgrade to Web Analytics Plus").assertIsDisplayed()
+        scrollTo("workspace.hosting.analytics.breakdown.empty")
+        composeRule.onNodeWithText("Needs Web Analytics Plus").assertIsDisplayed()
     }
 
     @Test
@@ -97,8 +99,7 @@ class VercelAnalyticsScreenTest {
         setScreen(loadedState())
 
         scrollTo("workspace.hosting.analytics.breakdown.countries")
-        composeRule.onNodeWithText("🇮🇳", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText(vercelCountryName("IN"), useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("🇮🇳  ${vercelCountryName("IN")}", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -107,7 +108,7 @@ class VercelAnalyticsScreenTest {
 
         composeRule.onNodeWithTag("workspace.hosting.analytics.error").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Vercel is rate limiting requests. Showing the last successful 7d · Production result.",
+            "Vercel is rate limiting requests. Showing the last 7 days of production data that loaded.",
             useUnmergedTree = true,
         ).assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.hosting.analytics.error.action").performClick()
@@ -131,7 +132,7 @@ class VercelAnalyticsScreenTest {
 
         composeRule.onNodeWithTag("workspace.hosting.analytics.loading").assertIsDisplayed()
         composeRule.onNodeWithTag("workspace.hosting.analytics.range").assertIsEnabled().performClick()
-        composeRule.onNodeWithText("Last 24 Hours").performClick()
+        composeRule.onNodeWithText("Last 24 hours").performClick()
         assertEquals(VercelAnalyticsRange.DAY, selectedRange)
     }
 
@@ -148,10 +149,11 @@ class VercelAnalyticsScreenTest {
     fun chartOffersBounceRateAndAPeak() {
         setScreen(loadedState())
 
-        composeRule.onNodeWithTag("workspace.hosting.analytics.chart.peak", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Peak 480", useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithTag("workspace.hosting.analytics.chart.metric.bounce_rate").performClick()
-        composeRule.onNodeWithText("Peak 47%", useUnmergedTree = true).assertIsDisplayed()
+        val chart = composeRule.onNodeWithTag("workspace.hosting.analytics.chart")
+        chart.assert(hasContentDescription("peak 480 on", substring = true))
+        composeRule.onNodeWithText("at the peak on", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("workspace.hosting.analytics.stat.bounce-rate").performClick()
+        chart.assert(hasContentDescription("peak 47% on", substring = true))
     }
 
     @Test
@@ -169,8 +171,8 @@ class VercelAnalyticsScreenTest {
         assertEquals(VercelTestFixtures.DEPLOYMENT, openedDeployment)
 
         scrollTo("workspace.hosting.analytics.domains")
-        composeRule.onNodeWithText("Custom Domain".uppercase(), useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText("Vercel Alias".uppercase(), useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Custom domain", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Vercel alias", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("workspace.hosting.analytics.domain.studio-web.vercel.app").performClick()
         assertEquals("https://studio-web.vercel.app", openedUrl)
     }

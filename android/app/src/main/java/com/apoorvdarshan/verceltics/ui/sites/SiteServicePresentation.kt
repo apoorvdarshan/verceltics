@@ -4,11 +4,15 @@ import com.apoorvdarshan.verceltics.data.network.ProviderJsonValue
 import com.apoorvdarshan.verceltics.data.sites.SiteMetricUnit
 import com.apoorvdarshan.verceltics.data.sites.SiteProvider
 import com.apoorvdarshan.verceltics.data.sites.UmamiSiteAdapter
+import com.apoorvdarshan.verceltics.domain.IntegrationProvider
+import com.apoorvdarshan.verceltics.ui.components.lines.StatusTone
+import com.apoorvdarshan.verceltics.ui.components.lines.midSentence
 import java.math.BigDecimal
 import java.net.URI
 import java.text.Collator
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.abs
 
 /** One connection form field. The credential field is entered through a native secret input. */
 data class SiteServiceFieldSpec(
@@ -27,8 +31,8 @@ object SiteServiceCopy {
     const val UMAMI_CLOUD_BASE_URL: String = "https://api.umami.is/v1"
 
     fun subtitle(providerId: String): String = when (providerId) {
-        "googleAnalytics" -> "GA4 visitors, sessions, traffic, events and realtime"
-        "bingWebmaster" -> "Bing search traffic, crawling and verified sites"
+        "googleAnalytics" -> "Visitors, sessions, events and realtime traffic from GA4"
+        "bingWebmaster" -> "Bing search traffic and crawling for your verified sites"
         "clarity" -> "Behavioral insights, sessions and interaction signals"
         "plausible" -> "Privacy-friendly visitors, visits, views and engagement"
         "umami" -> "30-day traffic across Cloud or self-hosted sites"
@@ -38,12 +42,12 @@ object SiteServiceCopy {
     }
 
     fun instructionOne(providerId: String): String = when (providerId) {
-        "bingWebmaster" -> "Generate an API key in Bing Webmaster Tools → API Access"
-        "clarity" -> "Generate a project token in Settings → Data Export"
+        "bingWebmaster" -> "Generate an API key in Bing Webmaster Tools, under API Access"
+        "clarity" -> "Generate a project token in Settings, under Data Export"
         "plausible" -> "Create a Stats API key in your Plausible account settings"
         "umami" -> "Create a Cloud API key or a token for your self-hosted instance"
         "uptimeRobot" -> "Create a read-only key in Integrations & API"
-        "betterStack" -> "Create a Uptime API token in Better Stack"
+        "betterStack" -> "Create an Uptime API token in Better Stack"
         else -> "Configure the Google OAuth client"
     }
 
@@ -62,8 +66,8 @@ object SiteServiceCopy {
     const val CREDENTIAL_SECURITY_NOTE: String =
         "Credentials stay encrypted on this device and are sent only to the service’s official API endpoint."
 
-    const val GOOGLE_READY_MESSAGE: String =
-        "Sign in with Google to grant read-only access. Tokens refresh securely and remain encrypted on this device."
+    const val GOOGLE_SECURITY_NOTE: String =
+        "Access is read-only. Google’s sign-in tokens stay encrypted on this device."
 
     fun credentialPageUrl(providerId: String): String = when (providerId) {
         "bingWebmaster" -> "https://www.bing.com/webmasters/home"
@@ -165,6 +169,13 @@ object SiteServiceCopy {
         return if (count == 1) singular else if (singular == "Property") "Properties" else "${singular}s"
     }
 
+    fun resourceCount(providerId: String, count: Int): String =
+        "${NumberFormat.getIntegerInstance().format(count)} ${resourceNoun(providerId, count).lowercase()}"
+
+    /** The account's own name, or null when the service has none and it is only "Bing Webmaster, 2 sites". */
+    fun accountName(dashboard: SiteServiceDashboardUi, provider: IntegrationProvider): String? =
+        dashboard.accountName.takeUnless { it.startsWith(provider.displayName) }
+
     /** Account-menu "add" action, naming what another account adds (iOS "Add Site Service"). */
     fun addAccountLabel(providerId: String): String = when (providerId) {
         "googleAnalytics" -> "Add Google account"
@@ -181,6 +192,15 @@ enum class SiteStatusTone {
     PROGRESS,
     NEUTRAL,
 }
+
+internal val SiteStatusTone.statusTone: StatusTone
+    get() = when (this) {
+        SiteStatusTone.SUCCESS -> StatusTone.HEALTHY
+        SiteStatusTone.WARNING -> StatusTone.WARNING
+        SiteStatusTone.DANGER -> StatusTone.DANGER
+        SiteStatusTone.PROGRESS -> StatusTone.PROGRESS
+        SiteStatusTone.NEUTRAL -> StatusTone.NEUTRAL
+    }
 
 data class SiteStatusPresentation(val text: String, val tone: SiteStatusTone)
 
@@ -202,8 +222,18 @@ object SiteServiceFormat {
         }
     }
 
+    /** "1,284 clicks, 41,900 impressions, 30 days": a period the labels share is said once, at the end. */
+    fun metricsLine(metrics: List<SiteMetricUi>, locale: Locale = Locale.getDefault()): String {
+        val period = metrics.map { it.label.substringAfter(", ", "") }.distinct().singleOrNull().orEmpty()
+        val values = metrics.joinToString(", ") {
+            val label = if (period.isEmpty()) it.label else it.label.substringBefore(", ")
+            "${metric(it, locale)} ${label.midSentence()}"
+        }
+        return if (period.isEmpty()) values else "$values, $period"
+    }
+
     private fun decimal(value: Double, minimumFraction: Int, maximumFraction: Int, locale: Locale): String {
-        if (!value.isFinite()) return "—"
+        if (!value.isFinite()) return "None"
         return NumberFormat.getNumberInstance(locale).apply {
             minimumFractionDigits = minimumFraction
             maximumFractionDigits = maximumFraction
@@ -224,15 +254,15 @@ object SiteServiceFormat {
 
     /** iOS `SiteDetailValueFormatter.display`. */
     fun display(value: ProviderJsonValue, locale: Locale = Locale.getDefault()): String = when (value) {
-        is ProviderJsonValue.Str -> value.value.ifEmpty { "—" }
+        is ProviderJsonValue.Str -> value.value.ifEmpty { "None" }
         is ProviderJsonValue.Num -> number(value, locale)
         is ProviderJsonValue.Bool -> if (value.value) "Yes" else "No"
-        ProviderJsonValue.Null -> "—"
+        ProviderJsonValue.Null -> "None"
         is ProviderJsonValue.Arr -> if (value.items.isEmpty()) "[]" else value.items.joinToString(", ") { display(it, locale) }
         is ProviderJsonValue.Obj -> if (value.fields.isEmpty()) {
             "{}"
         } else {
-            value.fields.keys.sorted().joinToString(" · ") { key ->
+            value.fields.keys.sorted().joinToString(", ") { key ->
                 "${humanized(key)}: ${display(value.fields[key] ?: ProviderJsonValue.Null, locale)}"
             }
         }
@@ -311,7 +341,7 @@ object SiteServiceFormat {
         dashboard?.metrics.orEmpty().filterNot(::isResourceCountMetric).take(limit)
 
     fun isResourceCountMetric(metric: SiteMetricUi): Boolean =
-        metric.label.replace(" · Partial", "").lowercase(Locale.ROOT) in setOf("properties", "sites", "monitors")
+        metric.label.replace(", partial", "").lowercase(Locale.ROOT) in setOf("properties", "sites", "monitors")
 
     /** iOS `SitesView.resources` search and name sort. */
     fun filteredResources(

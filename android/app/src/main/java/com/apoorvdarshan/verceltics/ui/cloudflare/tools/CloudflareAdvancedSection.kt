@@ -1,15 +1,13 @@
 package com.apoorvdarshan.verceltics.ui.cloudflare.tools
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material.icons.rounded.QueryStats
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.Thunderstorm
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareWriteNotice
+import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
+import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
 
 /**
  * Callbacks for the dashboard's iOS-style "Advanced" section and account-header tap. Every
@@ -23,67 +21,36 @@ data class CloudflareAdvancedToolsUi(
     val onOpenProductCenter: (() -> Unit)?,
     val onOpenExplorer: () -> Unit,
     /**
-     * Placeholder hook for "Storage & databases" (D1, Workers KV, R2), which is owned by the
+     * Placeholder hook for "Storage and databases" (D1, Workers KV, R2), which is owned by the
      * Cloudflare storage port. The row stays hidden while this is null.
      */
     val onOpenStorage: (() -> Unit)? = null,
-    /** iOS: Global API Key connections get "D1 SQL and Workers KV · R2 requires a scoped token". */
-    val storageSubtitle: String = "D1 SQL, Workers KV and R2 object storage",
+    /** iOS: Global API Key connections see that R2 needs a scoped token. */
+    val storageSubtitle: String = "D1, Workers KV and R2",
 )
 
-/** Port of the iOS `CloudflareDashboardView.advancedTools` panel. */
+/** iOS `CloudflareDashboardView.advancedTools`. */
 @Composable
 fun CloudflareAdvancedSection(tools: CloudflareAdvancedToolsUi, modifier: Modifier = Modifier) {
-    ToolPanel(modifier = modifier.fillMaxWidth(), accentAlpha = 0.045f, testTag = "cloudflare.advanced") {
-        ToolSectionHeader("Advanced", Icons.Rounded.Terminal)
-        tools.onOpenCompleteApi?.let { open ->
-            ToolNavigationRow(
-                title = "Complete Cloudflare API",
-                subtitle = "Every official REST operation · generated parameters and upload forms",
-                icon = Icons.Rounded.Hub,
-                tint = CloudflareToolsColors.success(),
-                onClick = open,
-                testTag = "cloudflare.advanced.completeApi",
-            )
-            ToolDivider(start = 64.dp)
+    Column(modifier) {
+        RowSection("Tools", testTag = "cloudflare.advanced") {
+            tools.onOpenStorage?.let { ToolRow("Storage and databases", tools.storageSubtitle, "cloudflare.advanced.storage", it) }
+            tools.onOpenProductCenter?.let {
+                ToolRow("Product operations", "Shortcuts for common Cloudflare tasks", "cloudflare.advanced.productCenter", it)
+            }
+            tools.onOpenCompleteApi?.let {
+                ToolRow("Full Cloudflare API", "Every official operation, with its parameters", "cloudflare.advanced.completeApi", it)
+            }
+            tools.onOpenGraphQL?.let {
+                ToolRow("GraphQL datasets", "Fields, retention and query limits on your plan", "cloudflare.advanced.graphql", it)
+            }
+            ToolRow("API explorer", "Send any v4 request yourself", "cloudflare.advanced.explorer", tools.onOpenExplorer)
         }
-        tools.onOpenGraphQL?.let { open ->
-            ToolNavigationRow(
-                title = "GraphQL dataset directory",
-                subtitle = "Live plan availability, fields, retention and query limits",
-                icon = Icons.Rounded.QueryStats,
-                onClick = open,
-                testTag = "cloudflare.advanced.graphql",
-            )
-            ToolDivider(start = 64.dp)
-        }
-        tools.onOpenProductCenter?.let { open ->
-            ToolNavigationRow(
-                title = "Guided product operations",
-                subtitle = "Curated shortcuts for common Cloudflare tasks",
-                icon = Icons.Rounded.Thunderstorm,
-                onClick = open,
-                testTag = "cloudflare.advanced.productCenter",
-            )
-            ToolDivider(start = 64.dp)
-        }
-        tools.onOpenStorage?.let { open ->
-            ToolNavigationRow(
-                title = "Storage & databases",
-                subtitle = tools.storageSubtitle,
-                icon = Icons.Rounded.Storage,
-                tint = CloudflareToolsColors.warning(),
-                onClick = open,
-                testTag = "cloudflare.advanced.storage",
-            )
-            ToolDivider(start = 64.dp)
-        }
-        ToolNavigationRow(
-            title = "Cloudflare API Explorer",
-            subtitle = "Any v4 REST request · JSON, text, Base64 or multipart",
-            icon = Icons.Rounded.Terminal,
-            onClick = tools.onOpenExplorer,
-            testTag = "cloudflare.advanced.explorer",
-        )
+        CloudflareWriteNotice(Modifier.padding(top = 14.dp))
     }
+}
+
+@Composable
+private fun ToolRow(title: String, subtitle: String, testTag: String, onClick: () -> Unit) {
+    GroupRow(title, subtitle = subtitle, showsChevron = true, testTag = testTag, onClick = onClick)
 }

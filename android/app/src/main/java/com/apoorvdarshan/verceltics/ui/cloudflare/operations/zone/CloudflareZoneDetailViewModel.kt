@@ -173,7 +173,7 @@ class CloudflareZoneDetailViewModel(
             CloudflareConfirmationPrompt(
                 title = if (existing == null) "Create this DNS record?" else "Save changes to this DNS record?",
                 message = "This changes live DNS for $zoneDisplayName.\n\n${describe(input)}",
-                confirmLabel = if (existing == null) "Create Record" else "Save Changes",
+                confirmLabel = if (existing == null) "Create record" else "Save changes",
                 resourceId = existing?.id ?: zoneId,
                 workingId = existing?.id ?: CloudflareZoneResourceIds.NEW_DNS_RECORD,
             ),
@@ -211,7 +211,7 @@ class CloudflareZoneDetailViewModel(
             CloudflareConfirmationPrompt(
                 title = "Delete this DNS record?",
                 message = "${record.name} → ${record.content ?: "structured data"} will be permanently removed.",
-                confirmLabel = "Delete ${record.type} Record",
+                confirmLabel = "Delete ${record.type} record",
                 resourceId = record.id,
                 destructive = true,
             ),
@@ -254,7 +254,7 @@ class CloudflareZoneDetailViewModel(
             CloudflareConfirmationPrompt(
                 title = kind.confirmationTitle(),
                 message = kind.confirmationMessage(zoneDisplayName) + detail,
-                confirmLabel = "Purge Cache",
+                confirmLabel = "Purge cache",
                 resourceId = zoneId,
                 destructive = true,
                 workingId = CloudflareZoneResourceIds.CACHE_PURGE,
@@ -405,9 +405,9 @@ class CloudflareZoneDetailViewModel(
         fun describe(input: CloudflareDnsRecordInput): String = buildString {
             append(input.type.uppercase()).append(' ').append(input.name)
             append(" → ").append(input.content ?: "structured data")
-            append(" · TTL ").append(CloudflareDnsRecordDraft.ttlLabel(input.ttl))
-            input.proxied?.let { append(if (it) " · Proxied" else " · DNS only") }
-            input.priority?.let { append(" · Priority ").append(it) }
+            append(", TTL ").append(CloudflareDnsRecordDraft.ttlLabel(input.ttl))
+            input.proxied?.let { append(if (it) ", Proxied" else ", DNS only") }
+            input.priority?.let { append(", Priority ").append(it) }
         }
     }
 }

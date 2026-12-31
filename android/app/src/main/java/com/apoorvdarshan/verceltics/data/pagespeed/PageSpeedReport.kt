@@ -308,10 +308,10 @@ object PageSpeedReportParser {
         "form_factors" to "Form factors",
         "navigation_types" to "Navigation types",
         "largest_contentful_paint_resource_type" to "LCP resource type",
-        "largest_contentful_paint_image_time_to_first_byte" to "LCP image · time to first byte",
-        "largest_contentful_paint_image_resource_load_delay" to "LCP image · resource load delay",
-        "largest_contentful_paint_image_resource_load_duration" to "LCP image · resource load duration",
-        "largest_contentful_paint_image_element_render_delay" to "LCP image · element render delay",
+        "largest_contentful_paint_image_time_to_first_byte" to "LCP image, time to first byte",
+        "largest_contentful_paint_image_resource_load_delay" to "LCP image, resource load delay",
+        "largest_contentful_paint_image_resource_load_duration" to "LCP image, resource load duration",
+        "largest_contentful_paint_image_element_render_delay" to "LCP image, element render delay",
     )
 
     private val CRUX_ORDER = listOf(

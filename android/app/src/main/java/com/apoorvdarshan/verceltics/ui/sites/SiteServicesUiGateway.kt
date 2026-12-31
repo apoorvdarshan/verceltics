@@ -137,9 +137,9 @@ object SiteServiceFieldKeys {
 }
 
 enum class SiteDetailRangePresetUi(val label: String, val days: Int?) {
-    DAYS_7("7D", 7),
-    DAYS_30("30D", 30),
-    DAYS_90("90D", 90),
+    DAYS_7("7 days", 7),
+    DAYS_30("30 days", 30),
+    DAYS_90("90 days", 90),
     CUSTOM("Custom", null),
 }
 
