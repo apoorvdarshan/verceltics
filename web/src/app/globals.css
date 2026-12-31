@@ -1464,7 +1464,7 @@ main[id] {
 
 .ipad-screen {
   position: relative;
-  aspect-ratio: 1640 / 2360;
+  aspect-ratio: 2064 / 2752;
   overflow: hidden;
   background: #000;
   border: 1px solid #3a403c;
@@ -1606,7 +1606,7 @@ main[id] {
 .signal-screen {
   position: relative;
   height: auto;
-  aspect-ratio: 1179 / 2556;
+  aspect-ratio: 1320 / 2868;
   overflow: hidden;
   background: #000;
   border: 1px solid var(--ink);
@@ -2862,7 +2862,7 @@ main[id] {
   .console-toolbar { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 8px; }
   .console-toolbar strong { min-width: 0; justify-self: end; overflow-wrap: anywhere; text-align: right; }
   .console-toolbar > span:last-child { display: none; }
-  .ipad-screen { min-height: 0; aspect-ratio: 1640 / 2360; }
+  .ipad-screen { min-height: 0; aspect-ratio: 2064 / 2752; }
   .ipad-screen img { width: 100% !important; height: 100% !important; max-width: 100%; object-fit: contain; object-position: center; }
   .ipad-gallery { grid-template-columns: 1fr; }
   .console-features { grid-template-columns: 1fr; }

@@ -96,26 +96,26 @@ const ipadScreens = [
   {
     src: "/screens/ipad/analytics.webp",
     label: "Traffic analytics",
-    detail: "Requests, visitors, cache, threats and HTTPS",
+    detail: "Visitors, page views, bounce rate and recent deployments",
     alt: "Traffic analytics workspace in Verceltics on iPad",
   },
   {
     src: "/screens/ipad/hosting.webp",
     label: "Hosting",
-    detail: "10 hosting platforms in an adaptive provider sheet",
-    alt: "Hosting platform connections in Verceltics on iPad",
+    detail: "Every project, its latest deployment and when it went out",
+    alt: "Hosting projects in Verceltics on iPad",
   },
   {
     src: "/screens/ipad/registrars.webp",
     label: "Registrars",
-    detail: "Domains, DNS, renewals, privacy and transfers",
-    alt: "Domain registrar connections in Verceltics on iPad",
+    detail: "Every domain and how long until it renews",
+    alt: "Domain renewals in Verceltics on iPad",
   },
   {
     src: "/screens/ipad/sites.webp",
     label: "Site services",
-    detail: "Search, analytics, speed and uptime connections",
-    alt: "Site intelligence service connections in Verceltics on iPad",
+    detail: "Active users and sessions for every property",
+    alt: "Google Analytics properties in Verceltics on iPad",
   },
 ] as const;
 
@@ -258,7 +258,7 @@ export default function Home() {
             <div className="console-toolbar">
               <span><i /> Live workspace</span>
               <strong>iPad / Portrait workspace</strong>
-              <span>1640 × 2360</span>
+              <span>2064 × 2752</span>
             </div>
             <div className="ipad-gallery">
               {ipadScreens.map((screen, index) => (
@@ -297,7 +297,7 @@ export default function Home() {
             </figure>
             <div aria-hidden="true" className="signal-separator"><span>→</span><i /><i /></div>
             <figure className="signal-module signal-module--analytics">
-              <figcaption><span>Live surface</span><strong>Traffic analytics</strong><p>Requests · cache · threats · HTTPS</p></figcaption>
+              <figcaption><span>Live surface</span><strong>Traffic analytics</strong><p>Visitors · page views · bounce rate · deployments</p></figcaption>
               <div className="signal-screen"><Image alt="Traffic analytics in Verceltics" fill sizes="(max-width: 640px) 86vw, (max-width: 1080px) 44vw, 31vw" src="/screens/ios/analytics.webp" /></div>
             </figure>
           </div>
