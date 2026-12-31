@@ -90,10 +90,17 @@ enum AppScreenFixtures {
             site("studio.example", users: 12_463, sessions: 18_304),
             site("commerce.example", users: 8_120, sessions: 11_562),
             site("docs.example", users: 4_047, sessions: 6_014),
-        ]
+        ] + (fillsLargeScreen ? [
+            site("launch-kit.example", users: 3_310, sessions: 4_902),
+            site("newsletter.example", users: 2_785, sessions: 3_640),
+            site("juniper.example", users: 2_214, sessions: 3_187),
+            site("handbook.example", users: 1_906, sessions: 2_455),
+            site("status.example", users: 1_122, sessions: 1_398),
+        ] : [])
+        let total = { (index: Int) in resources.reduce(0) { $0 + $1.metrics[index].value } }
         let snapshot = SiteIntegrationSnapshot(
             accountID: siteAccountID, provider: .googleAnalytics, resources: resources,
-            metrics: [metric("activeUsers", "Active users", 24_630), metric("sessions", "Sessions", 35_880)],
+            metrics: [metric("activeUsers", "Active users", total(0)), metric("sessions", "Sessions", total(1))],
             status: "Connected", updatedAt: .now
         )
         let speed = SiteIntegrationAccount(id: speedAccountID, provider: .pageSpeed, name: "juniper.example", credential: token)
@@ -173,13 +180,28 @@ enum AppScreenFixtures {
 
     // MARK: Data
 
+    /// An iPad shows about twice as many rows, so it gets more of them.
+    private static let fillsLargeScreen = UIDevice.current.userInterfaceIdiom == .pad
+
     static let projects: [Project] = [
         project("studio-web", "studio.example", "nextjs", "Ship the pricing page refresh", minutesAgo: 29),
         project("commerce-store", "commerce.example", "nextjs", "Fix cart totals rounding", minutesAgo: 190),
         project("docs", "docs.example", "astro", "Add the webhook guide", minutesAgo: 1_500),
         project("launch-kit", "launch-kit.example", "sveltekit", "Tighten the hero copy", minutesAgo: 4_400),
         project("newsletter", "newsletter.example", "remix", "Move sign-up to the edge", minutesAgo: 13_100),
-    ]
+    ] + (fillsLargeScreen ? [
+        project("status-page", "status.example", "sveltekit", "Show incidents by region", minutesAgo: 15_200),
+        project("handbook", "handbook.example", "astro", "Update the on-call guide", minutesAgo: 18_900),
+        project("brand-assets", "brand.example", "vite", "Add the new logo files", minutesAgo: 24_500),
+        project("event-landing", "events.example", "nextjs", "Swap the speaker photos", minutesAgo: 31_000),
+        project("careers", "careers.example", "nextjs", "Open two design roles", minutesAgo: 36_400),
+        project("playground", "playground.example", "vite", "Upgrade the editor", minutesAgo: 43_000),
+        project("changelog", "changelog.example", "astro", "Publish the December notes", minutesAgo: 47_800),
+        project("link-shortener", "go.example", "hono", "Block expired links", minutesAgo: 56_000),
+        project("invoice-tool", "invoices.example", "remix", "Round tax per line", minutesAgo: 64_000),
+        project("photo-archive", "photos.example", "nuxtjs", "Load thumbnails lazily", minutesAgo: 79_000),
+        project("api-reference", "api.example", "astro", "Document rate limits", minutesAgo: 88_000),
+    ] : [])
 
     private static func project(
         _ name: String, _ domain: String, _ framework: String, _ message: String, minutesAgo: Int
@@ -224,7 +246,20 @@ enum AppScreenFixtures {
         domain("studio.example", registeredDaysAgo: 1_300, daysLeft: 214),
         domain("docs.example", registeredDaysAgo: 340, daysLeft: 390),
         domain("old-campaign.example", registeredDaysAgo: 369, daysLeft: -4, autoRenew: false, locked: false),
-    ]
+    ] + (fillsLargeScreen ? [
+        domain("juniper.example", registeredDaysAgo: 2_100, daysLeft: 96),
+        domain("handbook.example", registeredDaysAgo: 610, daysLeft: 121),
+        domain("status.example", registeredDaysAgo: 580, daysLeft: 152),
+        domain("events.example", registeredDaysAgo: 540, daysLeft: 188),
+        domain("careers.example", registeredDaysAgo: 480, daysLeft: 243),
+        domain("playground.example", registeredDaysAgo: 460, daysLeft: 268),
+        domain("changelog.example", registeredDaysAgo: 430, daysLeft: 296),
+        domain("invoices.example", registeredDaysAgo: 420, daysLeft: 311),
+        domain("photos.example", registeredDaysAgo: 390, daysLeft: 338),
+        domain("brand.example", registeredDaysAgo: 370, daysLeft: 361),
+        domain("cafe.example", registeredDaysAgo: 420, daysLeft: 45),
+        domain("studio-labs.example", registeredDaysAgo: 340, daysLeft: 27),
+    ] : [])
 
     private static func domain(
         _ name: String, registeredDaysAgo: Int, daysLeft: Int, autoRenew: Bool = true, locked: Bool = true
