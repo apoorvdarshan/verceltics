@@ -43,6 +43,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -221,9 +222,10 @@ private fun LazyListScope.problem(title: String, message: String, tone: StatusTo
 @Composable
 private fun PropertyHeader(kind: String, permission: String?, onSwitch: () -> Unit) {
     val haptic = LocalHapticFeedback.current
+    val locale = LocalLocale.current.platformLocale
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            listOfNotNull(kind, permission?.lowercase(Locale.getDefault())).joinToString(", "),
+            listOfNotNull(kind, permission?.lowercase(locale)).joinToString(", "),
             modifier = Modifier.weight(1f),
             style = Lines.type.supporting,
             color = Lines.colors.textSecondary,

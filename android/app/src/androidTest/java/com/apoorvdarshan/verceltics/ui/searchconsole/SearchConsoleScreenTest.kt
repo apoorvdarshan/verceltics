@@ -342,8 +342,9 @@ class SearchConsoleScreenTest {
 
         detail.performScrollToNode(hasTestTag("searchConsole.performance.chart"))
 
-        detail.performScrollToNode(hasTestTag("searchConsole.breakdown.dimension.HOUR"))
-        composeRule.onNodeWithTag("searchConsole.breakdown.dimension.HOUR").performClick()
+        // On short phones the chips start below the screen edge, so scroll past them first.
+        detail.performScrollToNode(hasTestTag("searchConsole.breakdown.row.0"))
+        composeRule.onNodeWithTag("searchConsole.breakdown.dimension.HOUR").assertIsDisplayed().performClick()
         detail.performScrollToNode(hasTestTag("searchConsole.breakdown.sortMenu"))
         composeRule.onNodeWithTag("searchConsole.breakdown.sortMenu").performClick()
         composeRule.onNodeWithTag("searchConsole.breakdown.sort.POSITION").performClick()

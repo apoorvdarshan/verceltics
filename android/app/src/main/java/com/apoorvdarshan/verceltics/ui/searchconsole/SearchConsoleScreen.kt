@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -734,7 +735,7 @@ private fun PropertyRow(
     ) {
         RailTitle(property.displayName, value = summary?.clicks?.let { "${compactNumber(it)} clicks" })
         if (summary == null) {
-            SupportingText("${property.siteUrl.propertyKind}, ${property.permission.lowercase(Locale.getDefault())}")
+            SupportingText("${property.siteUrl.propertyKind}, ${property.permission.lowercase(LocalLocale.current.platformLocale)}")
             if (isLoadingSummary) PlaceholderBar(width = 160.dp, modifier = Modifier.padding(top = 8.dp).breathing())
             return@DotRailRow
         }
