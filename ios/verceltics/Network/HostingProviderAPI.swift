@@ -616,6 +616,9 @@ struct HostingProviderAPI {
             throw HostingProviderAPIError.invalidConfiguration("Enter a provider-relative path beginning with /.")
         }
         let requestPath = Self.normalizedRequestPath(for: provider, path: path)
+        if await RegionalAvailability.refusesAIRequest(method: normalizedMethod, path: requestPath) {
+            throw HostingProviderAPIError.invalidConfiguration(RegionalAvailability.aiMessage)
+        }
 
         let bodyData: Data?
         if bodyIsBase64, let body {

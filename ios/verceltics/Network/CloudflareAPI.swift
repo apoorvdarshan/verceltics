@@ -540,6 +540,9 @@ actor CloudflareAPI {
         confirmation: CloudflareMutationConfirmation? = nil
     ) async throws -> CloudflareRawResponse {
         let normalizedPath = try normalizeExplorerPath(path)
+        if await RegionalAvailability.refusesAIRequest(method: method.rawValue, path: normalizedPath) {
+            throw CloudflareAPIError.invalidRequest(RegionalAvailability.aiMessage)
+        }
 
         let requestBody: Data?
         if let bodyText, !bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

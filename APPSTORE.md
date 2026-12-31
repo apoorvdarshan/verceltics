@@ -53,6 +53,8 @@ The app offers Monthly ($2.99 with no trial), Yearly ($14.99 with a 7-day introd
 
 The app also offers four optional consumable tip purchases in the About tab: Coffee ($2.99), Lunch ($5.99), Big Tip ($9.99), and Huge Supporter ($19.99) in the US storefront. Tips are voluntary, processed by Apple through the RevenueCat SDK, and unlock no content, features, or functionality.
 
+Verceltics has no AI features of its own. Its API explorers send requests the user writes to their own provider account. On the China mainland storefront, requests that would run a provider's AI model or set one up are refused (`ios/verceltics/Network/RegionalAvailability.swift`).
+
 Refund decisions are made by Apple under its policies; Verceltics does not issue App Store refunds directly.
 
 Verceltics supports iPhone and iPad and requires iOS 18 or iPadOS 18 or later. iPad uses sidebar-adaptable navigation, adaptive grids, and wider detail layouts.
