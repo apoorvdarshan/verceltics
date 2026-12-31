@@ -20,6 +20,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflareP
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflarePagesDeploymentLog
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflarePagesStage
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarValues.date
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
@@ -165,6 +166,7 @@ fun CloudflarePagesDeploymentDetailScreen(viewModel: CloudflarePagesDeploymentDe
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     val uriHandler = LocalUriHandler.current
     val item = state.deployment
 
@@ -200,20 +202,20 @@ fun CloudflarePagesDeploymentDetailScreen(viewModel: CloudflarePagesDeploymentDe
                 val busy = item.id in working
                 SecondaryButton(
                     "Retry",
-                    onClick = viewModel::requestRetry,
+                    onClick = { proAccess.requestPro(viewModel::requestRetry) },
                     isBusy = busy,
                     testTag = "cloudflare.pages.deploymentDetail.retry",
                 )
                 SecondaryButton(
                     "Roll back",
-                    onClick = viewModel::requestRollback,
+                    onClick = { proAccess.requestPro(viewModel::requestRollback) },
                     enabled = !busy,
                     isDestructive = true,
                     testTag = "cloudflare.pages.deploymentDetail.rollback",
                 )
                 SecondaryButton(
                     "Delete",
-                    onClick = viewModel::requestDelete,
+                    onClick = { proAccess.requestPro(viewModel::requestDelete) },
                     enabled = !busy,
                     isDestructive = true,
                     testTag = "cloudflare.pages.deploymentDetail.delete",

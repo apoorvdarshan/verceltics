@@ -21,6 +21,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Bucket
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2CreateInput
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareR2Jurisdictions
 import com.apoorvdarshan.verceltics.data.sites.SiteDetailSupport.rows
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -80,6 +81,7 @@ fun CloudflareStorageDashboardScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     var query by rememberSaveable { mutableStateOf("") }
     CloudflareConfirmationHost(viewModel)
 
@@ -109,7 +111,7 @@ fun CloudflareStorageDashboardScreen(
             count = databases.size,
             emptyTitle = "No D1 databases",
             emptyMessage = "Create a serverless SQL database for this account.",
-            onCreate = { viewModel.openCreation(CloudflareStorageCreation.D1) },
+            onCreate = { proAccess.requestPro { viewModel.openCreation(CloudflareStorageCreation.D1) } },
         ) {
             databases.forEach { database ->
                 GroupRow(
@@ -129,7 +131,7 @@ fun CloudflareStorageDashboardScreen(
             count = namespaces.size,
             emptyTitle = "No KV namespaces",
             emptyMessage = "Create a namespace to store globally distributed key-value data.",
-            onCreate = { viewModel.openCreation(CloudflareStorageCreation.KV) },
+            onCreate = { proAccess.requestPro { viewModel.openCreation(CloudflareStorageCreation.KV) } },
         ) {
             namespaces.forEach { namespace ->
                 GroupRow(
@@ -158,7 +160,7 @@ fun CloudflareStorageDashboardScreen(
                     count = buckets.size,
                 emptyTitle = "No R2 buckets",
                 emptyMessage = "Create an object-storage bucket for this account.",
-                onCreate = { viewModel.openCreation(CloudflareStorageCreation.R2) },
+                onCreate = { proAccess.requestPro { viewModel.openCreation(CloudflareStorageCreation.R2) } },
             ) {
                 buckets.forEach { bucket ->
                     GroupRow(

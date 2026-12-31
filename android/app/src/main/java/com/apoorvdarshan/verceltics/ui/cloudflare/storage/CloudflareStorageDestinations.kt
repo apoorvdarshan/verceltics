@@ -104,10 +104,7 @@ fun CloudflareStorageDestination(route: CloudflareOperationsRoute, context: Clou
     }
 }
 
-/**
- * Dashboard entry for Storage and databases (iOS row in the account tools list). Wire it with
- * `onOpen = { proAccess.requestPro { viewModel.openStorage() } }`.
- */
+/** Dashboard entry for Storage and databases (iOS row in the account tools list). */
 @Composable
 fun CloudflareStorageEntryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     RowGroup(modifier = modifier, testTag = "cloudflare.storage.entry") {

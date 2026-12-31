@@ -304,15 +304,13 @@ fun VercelticsApp(
     // The pending tap lives only in composition, like iOS @State: it is never restored later.
     val proGate = remember { ProAccessGate<() -> Unit>() }
     var isPaywallVisible by rememberSaveable { mutableStateOf(false) }
-    // Sample data is a preview with fictional accounts, so its detail screens stay open to all.
+    // Sample data is a read-only preview with fictional accounts, so nothing in it asks for Pro.
     val isProUnlocked = proState == null || proState.hasPro || isSampleData
-    val isProConfirmedLocked = proState != null && !isSampleData &&
-        proState.hasCheckedEntitlements && !proState.hasPro
-    val proAccess = remember(proState == null, isProUnlocked, isProConfirmedLocked) {
+    val proAccess = remember(proState == null, isProUnlocked) {
         if (proState == null) {
             ProAccess.Unlocked
         } else {
-            ProAccess(isUnlocked = isProUnlocked, isConfirmedLocked = isProConfirmedLocked) { onUnlocked ->
+            ProAccess(isUnlocked = isProUnlocked) { onUnlocked ->
                 if (proGate.request(onUnlocked, hasProAccess = false) == null) isPaywallVisible = true
             }
         }

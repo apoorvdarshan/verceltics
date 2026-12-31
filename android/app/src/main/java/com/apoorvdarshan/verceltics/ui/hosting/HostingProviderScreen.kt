@@ -56,8 +56,8 @@ import com.apoorvdarshan.verceltics.ui.theme.Lines
 import java.net.URI
 
 /**
- * App-shell entry point for one generic hosting provider. Lists, search, refresh, connect and
- * disconnect are free; resource details and the provider console link require Verceltics Pro.
+ * App-shell entry point for one generic hosting provider. Viewing is free; the deployment action
+ * asks for Verceltics Pro before its confirmation opens.
  */
 @Composable
 fun HostingProviderRoute(
@@ -81,15 +81,9 @@ fun HostingProviderRoute(
     val apiWorkspace = remember(viewModel, providerId) { viewModel.apiWorkspace(providerId) }
     val isApiOpen = apiWorkspace?.state?.collectAsStateWithLifecycle()?.value?.isOpen == true
 
-    // Resource details are Pro: close one restored from saved state once access is locked.
-    LaunchedEffect(proAccess.isConfirmedLocked, state.selectedResourceId) {
-        if (proAccess.isConfirmedLocked && state.selectedResourceId != null) viewModel.closeResource(providerId)
-    }
-    // Full API is Pro too, and needs a live connection.
-    LaunchedEffect(proAccess.isConfirmedLocked, isApiOpen, state.status) {
-        if (isApiOpen && (proAccess.isConfirmedLocked || state.status == HostingConnectionStatus.DISCONNECTED)) {
-            viewModel.closeApiWorkspace(providerId)
-        }
+    // Full API needs a live connection.
+    LaunchedEffect(isApiOpen, state.status) {
+        if (isApiOpen && state.status == HostingConnectionStatus.DISCONNECTED) viewModel.closeApiWorkspace(providerId)
     }
     DisposableEffect(viewModel, providerId) {
         viewModel.setRouteVisible(providerId, true)
@@ -128,18 +122,18 @@ fun HostingProviderRoute(
             onConnect = viewModel::connect,
             onRefresh = { viewModel.refresh(providerId) },
             onCancel = { viewModel.cancelOperation(providerId) },
-            onOpenResource = { resourceId -> proAccess.requestPro { viewModel.openResource(providerId, resourceId) } },
+            onOpenResource = { resourceId -> viewModel.openResource(providerId, resourceId) },
             onRefreshResource = { viewModel.refreshSelectedResource(providerId) },
-            onOpenDashboard = { url -> proAccess.requestPro { openLink(url) } },
+            onOpenDashboard = openLink,
             onOpenLink = openLink,
             onRequestDisconnect = { viewModel.requestDisconnectConfirmation(providerId) },
             onDismissDisconnect = { viewModel.dismissDisconnectConfirmation(providerId) },
             onConfirmDisconnect = { viewModel.confirmDisconnect(providerId) },
-            onRequestPrimaryAction = { viewModel.requestPrimaryAction(providerId) },
+            onRequestPrimaryAction = { proAccess.requestPro { viewModel.requestPrimaryAction(providerId) } },
             onDismissPrimaryAction = { viewModel.dismissPrimaryAction(providerId) },
             onConfirmPrimaryAction = { viewModel.confirmPrimaryAction(providerId) },
             onContinueWithGoogle = { viewModel.requestGoogleSignIn(providerId) },
-            onOpenCompleteApi = { resourceId -> proAccess.requestPro { viewModel.openApiWorkspace(providerId, resourceId) } },
+            onOpenCompleteApi = { resourceId -> viewModel.openApiWorkspace(providerId, resourceId) },
             onSwitchAccount = { accountId -> viewModel.switchAccount(providerId, accountId) },
             onAddAccount = { viewModel.startAddingAccount(providerId) },
             onCancelAddAccount = { viewModel.cancelAddingAccount(providerId) },
@@ -160,7 +154,7 @@ class HostingProviderScreenCallbacks(
     val onCancel: () -> Unit = {},
     val onOpenResource: (resourceId: String) -> Unit = {},
     val onRefreshResource: () -> Unit = {},
-    /** Pro-gated provider console link (iOS "Dashboard"). */
+    /** Provider console link (iOS "Dashboard"). */
     val onOpenDashboard: (url: String) -> Unit = {},
     /** Ungated links: credential help pages and the resource's own public URL. */
     val onOpenLink: (url: String) -> Unit = {},
@@ -171,7 +165,7 @@ class HostingProviderScreenCallbacks(
     val onDismissPrimaryAction: () -> Unit = {},
     val onConfirmPrimaryAction: () -> Unit = {},
     val onContinueWithGoogle: () -> Unit = {},
-    /** Pro-gated iOS "Complete API": the dashboard passes null, a resource detail its id. */
+    /** iOS "Complete API": the dashboard passes null, a resource detail its id. */
     val onOpenCompleteApi: (resourceId: String?) -> Unit = {},
     /** Account menu (iOS `ProviderAccountMenu`). */
     val onSwitchAccount: (accountId: String) -> Unit = {},

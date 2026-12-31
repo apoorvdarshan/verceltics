@@ -30,6 +30,8 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareFormat
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestClient
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareD1QueryResult
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.cloudflareStorageDisplayValue
+import com.apoorvdarshan.verceltics.data.cloudflare.storage.isReadOnlySql
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
@@ -69,6 +71,7 @@ fun CloudflareD1DatabaseScreen(viewModel: CloudflareD1DatabaseViewModel, modifie
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     var sql by rememberSaveable { mutableStateOf(CloudflareD1DatabaseViewModel.DEFAULT_SQL) }
     val database = state.database
     CloudflareConfirmationHost(viewModel)
@@ -117,7 +120,7 @@ fun CloudflareD1DatabaseScreen(viewModel: CloudflareD1DatabaseViewModel, modifie
                     Text("Queries run directly against this live database.", style = Lines.type.supporting, color = Lines.colors.textSecondary)
                     SecondaryButton(
                         "Run SQL",
-                        onClick = { viewModel.requestRun(sql) },
+                        onClick = { if (isReadOnlySql(sql)) viewModel.requestRun(sql) else proAccess.requestPro { viewModel.requestRun(sql) } },
                         enabled = sql.isNotBlank(),
                         isBusy = CloudflareD1DatabaseViewModel.QUERY_WORKING_ID in working,
                         testTag = "cloudflare.storage.d1.run",
@@ -141,7 +144,7 @@ fun CloudflareD1DatabaseScreen(viewModel: CloudflareD1DatabaseViewModel, modifie
                     trailing = {
                         SecondaryButton(
                             "Delete",
-                            onClick = viewModel::requestDelete,
+                            onClick = { proAccess.requestPro(viewModel::requestDelete) },
                             isBusy = CloudflareD1DatabaseViewModel.DELETE_WORKING_ID in working,
                             isDestructive = true,
                             testTag = "cloudflare.storage.d1.delete",

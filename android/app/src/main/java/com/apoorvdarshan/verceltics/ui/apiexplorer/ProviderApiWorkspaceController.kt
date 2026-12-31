@@ -414,7 +414,7 @@ class ProviderApiWorkspaceController(
         _state.update { it.copy(requestError = message) }
     }
 
-    /** True when the explorer would ask for confirmation before sending (iOS "Review … request"). */
+    /** True when sending would ask for confirmation first, because the request likely writes. */
     fun explorerRequiresConfirmation(): Boolean {
         val explorer = _state.value.explorer ?: return false
         return profile.requiresConfirmation(explorer.method, explorer.path, explorer.body)
@@ -425,7 +425,7 @@ class ProviderApiWorkspaceController(
         val current = _state.value
         val explorer = current.explorer ?: return
         if (current.isSending || explorer.path.isBlank()) return
-        if (profile.requiresConfirmation(explorer.method, explorer.path, explorer.body)) {
+        if (explorerRequiresConfirmation()) {
             _state.update { it.copy(showWriteConfirmation = true) }
         } else {
             send()

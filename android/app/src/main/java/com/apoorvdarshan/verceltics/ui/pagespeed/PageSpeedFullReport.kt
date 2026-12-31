@@ -678,7 +678,7 @@ internal fun PageSpeedRawExplorerDialog(report: PageSpeedReport, onDismiss: () -
     }
 }
 
-/** Missing full report (restored cache or Pro preview): run the live audit to build it. */
+/** Missing full report (restored cache): run the live audit to build it. */
 @Composable
 internal fun FullReportPending(isBusy: Boolean, onRunAudit: () -> Unit) {
     Column(Modifier.padding(top = SectionGap).testTag("pagespeed.report.pending")) {

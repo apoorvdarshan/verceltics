@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestClient
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflarePagesDeployment
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflarePagesEnvironment
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.CloudflarePagesProjectUi
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -85,6 +86,7 @@ fun CloudflarePagesProjectDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     val uriHandler = LocalUriHandler.current
     val project = state.project
     val name = project?.name ?: summary.name
@@ -178,9 +180,9 @@ fun CloudflarePagesProjectDetailScreen(
                                 isWorking = deployment.id in working,
                                 onOpen = { onOpenDeployment(deployment) },
                                 onOpenUrl = { uriHandler.openPagesUrl(deployment.url) },
-                                onRetry = { viewModel.requestRetry(deployment) },
-                                onRollback = { viewModel.requestRollback(deployment) },
-                                onDelete = { viewModel.requestDelete(deployment) },
+                                onRetry = { proAccess.requestPro { viewModel.requestRetry(deployment) } },
+                                onRollback = { proAccess.requestPro { viewModel.requestRollback(deployment) } },
+                                onDelete = { proAccess.requestPro { viewModel.requestDelete(deployment) } },
                             )
                         }
                     }

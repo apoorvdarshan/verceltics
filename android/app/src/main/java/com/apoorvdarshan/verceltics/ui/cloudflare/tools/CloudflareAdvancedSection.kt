@@ -10,8 +10,7 @@ import com.apoorvdarshan.verceltics.ui.components.lines.GroupRow
 import com.apoorvdarshan.verceltics.ui.components.lines.RowSection
 
 /**
- * Callbacks for the dashboard's iOS-style "Advanced" section and account-header tap. Every
- * callback is expected to already be wrapped in `proAccess.requestPro { ... }` by the route.
+ * Callbacks for the dashboard's iOS-style "Advanced" section and account-header tap.
  * Account-scoped entries are null when no Cloudflare account is selected.
  */
 data class CloudflareAdvancedToolsUi(

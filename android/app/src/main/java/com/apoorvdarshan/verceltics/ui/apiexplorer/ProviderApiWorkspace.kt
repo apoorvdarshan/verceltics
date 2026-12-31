@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalogSource
 import com.apoorvdarshan.verceltics.data.apicatalog.ProviderApiCatalogStore
 import com.apoorvdarshan.verceltics.data.apicatalog.hasMissingRequiredParameters
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.components.BackAction
 import com.apoorvdarshan.verceltics.ui.components.RefreshAction
 import com.apoorvdarshan.verceltics.ui.components.lines.EmptyState
@@ -20,7 +21,7 @@ import com.apoorvdarshan.verceltics.ui.hosting.ProviderPage
 /**
  * The full API workspace for one provider: catalog → operation → explorer (→ multipart),
  * with its own back stack. Provider routes render it in place of their dashboard while
- * [ProviderApiWorkspaceState.isOpen]; opening it is Pro-gated by the caller.
+ * [ProviderApiWorkspaceState.isOpen].
  */
 @Composable
 fun ProviderApiWorkspace(
@@ -30,6 +31,7 @@ fun ProviderApiWorkspace(
     catalogSource: ProviderApiCatalogSource = ProviderApiCatalogStore.shared(LocalContext.current),
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     LaunchedEffect(controller, state.isOpen) {
         if (state.isOpen) controller.loadCatalog(catalogSource)
     }
@@ -116,7 +118,13 @@ fun ProviderApiWorkspace(
                             onHeadersChange = controller::setHeadersText,
                             onContentTypeChange = controller::setContentType,
                             onShowOptionalBody = controller::setShowOptionalBody,
-                            onSend = controller::requestSend,
+                            onSend = {
+                                if (controller.explorerRequiresConfirmation()) {
+                                    proAccess.requestPro(controller::requestSend)
+                                } else {
+                                    controller.requestSend()
+                                }
+                            },
                             onConfirmSend = controller::confirmSend,
                             onDismissConfirmation = controller::dismissWriteConfirmation,
                             onBuildMultipart = controller::openMultipartComposer,

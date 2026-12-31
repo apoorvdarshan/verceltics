@@ -38,6 +38,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflareP
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflarePagesProjectDetail
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.pages.CloudflarePagesProjectEditDraft
 import com.apoorvdarshan.verceltics.data.registrar.RegistrarValues.date
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareOperationsContext
@@ -126,6 +127,7 @@ fun CloudflarePagesOperationsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     val uriHandler = LocalUriHandler.current
     val project = state.project
     val isWorking = working.isNotEmpty()
@@ -169,10 +171,10 @@ fun CloudflarePagesOperationsScreen(
                         domains = state.domains,
                         error = state.domainsError,
                         working = working,
-                        onAdd = viewModel::openAddDomain,
+                        onAdd = { proAccess.requestPro(viewModel::openAddDomain) },
                         onOpen = viewModel::openDomain,
-                        onRetry = viewModel::requestRetryValidation,
-                        onDelete = viewModel::requestDeleteDomain,
+                        onRetry = { domain -> proAccess.requestPro { viewModel.requestRetryValidation(domain) } },
+                        onDelete = { domain -> proAccess.requestPro { viewModel.requestDeleteDomain(domain) } },
                     )
                 }
                 item("deploy") {
@@ -182,9 +184,9 @@ fun CloudflarePagesOperationsScreen(
                         deploymentsPath = viewModel.deploymentsPath,
                         uploading = CloudflarePagesPrompts.DIRECT_UPLOAD_WORKING_ID in working,
                         isWorking = isWorking,
-                        onUpload = viewModel::openUpload,
+                        onUpload = { proAccess.requestPro(viewModel::openUpload) },
                         onCancelUpload = viewModel::cancelUpload,
-                        onRedeploy = viewModel::requestRedeploy,
+                        onRedeploy = { proAccess.requestPro(viewModel::requestRedeploy) },
                         onGuide = { uriHandler.openPagesUrl("https://developers.cloudflare.com/pages/get-started/direct-upload/") },
                     )
                 }
@@ -192,9 +194,9 @@ fun CloudflarePagesOperationsScreen(
                     MaintenancePanel(
                         project = project,
                         isWorking = isWorking,
-                        onEdit = viewModel::openEditor,
-                        onPurge = viewModel::requestPurgeBuildCache,
-                        onDelete = viewModel::requestDeleteProject,
+                        onEdit = { proAccess.requestPro(viewModel::openEditor) },
+                        onPurge = { proAccess.requestPro(viewModel::requestPurgeBuildCache) },
+                        onDelete = { proAccess.requestPro(viewModel::requestDeleteProject) },
                     )
                 }
             }

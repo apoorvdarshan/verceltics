@@ -23,6 +23,7 @@ import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareFormat
 import com.apoorvdarshan.verceltics.data.cloudflare.operations.CloudflareRestClient
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.CloudflareKVKey
 import com.apoorvdarshan.verceltics.data.cloudflare.storage.cloudflareStorageDisplayValue
+import com.apoorvdarshan.verceltics.ui.billing.LocalProAccess
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareActionResultBanner
 import com.apoorvdarshan.verceltics.ui.cloudflare.operations.CloudflareConfirmationHost
@@ -73,6 +74,7 @@ fun CloudflareKVNamespaceScreen(viewModel: CloudflareKVNamespaceViewModel, modif
     val state by viewModel.state.collectAsStateWithLifecycle()
     val banner by viewModel.banner.collectAsStateWithLifecycle()
     val working by viewModel.working.collectAsStateWithLifecycle()
+    val proAccess = LocalProAccess.current
     var query by rememberSaveable { mutableStateOf("") }
     CloudflareConfirmationHost(viewModel)
 
@@ -81,7 +83,8 @@ fun CloudflareKVNamespaceScreen(viewModel: CloudflareKVNamespaceViewModel, modif
             editor = editor,
             isSaving = editor.keyName.trim() in working,
             onChange = viewModel::updateEditor,
-            onSave = viewModel::requestSaveValue,
+            // The editor also shows existing values, so only saving asks for Pro.
+            onSave = { proAccess.requestPro(viewModel::requestSaveValue) },
             onDismiss = viewModel::dismissEditor,
         )
     }
@@ -108,7 +111,7 @@ fun CloudflareKVNamespaceScreen(viewModel: CloudflareKVNamespaceViewModel, modif
     ) {
         item("hero") {
             DetailHeader("Workers KV namespace, ${countLabel(state.keys.size, "keys")}") {
-                SecondaryButton("Rename", onClick = viewModel::openRename, testTag = "cloudflare.storage.kv.rename")
+                SecondaryButton("Rename", onClick = { proAccess.requestPro(viewModel::openRename) }, testTag = "cloudflare.storage.kv.rename")
             }
         }
         item("id") {
@@ -121,7 +124,7 @@ fun CloudflareKVNamespaceScreen(viewModel: CloudflareKVNamespaceViewModel, modif
                 SectionTitle(
                     "Keys",
                     count = keys.size.takeIf { it > 0 }?.let { CloudflareFormat.grouped(it.toLong()) },
-                    trailing = { TextAction("Write", { viewModel.openEditor(null) }, testTag = "cloudflare.storage.kv.write") },
+                    trailing = { TextAction("Write", { proAccess.requestPro { viewModel.openEditor(null) } }, testTag = "cloudflare.storage.kv.write") },
                 )
                 ControlSearchField(
                     value = query,
@@ -148,7 +151,7 @@ fun CloudflareKVNamespaceScreen(viewModel: CloudflareKVNamespaceViewModel, modif
                     key = key,
                     isWorking = key.name in working,
                     onOpen = { viewModel.openEditor(key) },
-                    onDelete = { viewModel.requestDeleteKey(key) },
+                    onDelete = { proAccess.requestPro { viewModel.requestDeleteKey(key) } },
                 )
             }
         }
@@ -160,7 +163,7 @@ fun CloudflareKVNamespaceScreen(viewModel: CloudflareKVNamespaceViewModel, modif
                     trailing = {
                         SecondaryButton(
                             "Delete",
-                            onClick = viewModel::requestDeleteNamespace,
+                            onClick = { proAccess.requestPro(viewModel::requestDeleteNamespace) },
                             isBusy = CloudflareKVNamespaceViewModel.DELETE_WORKING_ID in working,
                             isDestructive = true,
                             testTag = "cloudflare.storage.kv.deleteNamespace",
